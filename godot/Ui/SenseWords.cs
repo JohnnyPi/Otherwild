@@ -1,13 +1,13 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
-using BlueHarvest.Sim;
-using BlueHarvest.Sim.Actors;
-using BlueHarvest.Sim.Perception;
-using BlueHarvest.Sim.World;
+using Otherwild.Sim;
+using Otherwild.Sim.Actors;
+using Otherwild.Sim.Perception;
+using Otherwild.Sim.World;
 using Godot;
 
-namespace BlueHarvest.Game.Ui;
+namespace Otherwild.Game.Ui;
 
 /// <summary>
 /// Puts the player's sense cues into words: what it is, where (an arrow and how far), and the colour

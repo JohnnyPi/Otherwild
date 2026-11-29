@@ -1,8 +1,8 @@
 #nullable enable
 using System.Collections.Generic;
-using BlueHarvest.Sim.Injuries;
+using Otherwild.Sim.Injuries;
 
-namespace BlueHarvest.Game.Ui;
+namespace Otherwild.Game.Ui;
 
 /// <summary>How worried your exposure should make you: nothing, a feeling of being watched, or found.</summary>
 public enum Alarm

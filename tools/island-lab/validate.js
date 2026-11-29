@@ -1,7 +1,7 @@
 'use strict';
 // `island validate` in the lab: generates count seeds from first at a scale, measures each one, walks the
 // routes between its key sites and runs the seed checks (checks.js, a port of IslandStats, Reachability
-// and IslandChecks). Matches BlueHarvest.Runner's `island validate [first] [count] [scale]`.
+// and IslandChecks). Matches Otherwild.Runner's `island validate [first] [count] [scale]`.
 //   node tools/island-lab/validate.js [first seed] [count] [scale] [--out folder] [--workers n]
 // Prints the runner's console summary; with --out, writes seeds.csv there.
 const path = require('path');
@@ -79,7 +79,7 @@ async function run() {
   if (opt.out) {
     const fs = require('fs'); fs.mkdirSync(opt.out, { recursive: true });
     const keys = ok.length ? ok[0].keys : [];
-    // the same columns as BlueHarvest.Runner's seeds.csv (IslandReport.Csv), so the two can be compared (compare-validate.js)
+    // the same columns as Otherwild.Runner's seeds.csv (IslandReport.Csv), so the two can be compared (compare-validate.js)
     const CK = require('./checks.js');
     const lines = ['seed,seconds,' + keys.join(',') + ',' + CK.REACH_KEYS.join(',') + ',' + CK.PROGRAM_KEYS.join(',') + ',passed,failed_checks,warned_checks,error'];
     for (const r of results) lines.push(r.error ? `${r.seed},${r.seconds.toFixed(2)},${','.repeat(keys.length + CK.REACH_KEYS.length + CK.PROGRAM_KEYS.length + 2)},${r.error.split('\n')[0].replace(/,/g, ';')}`

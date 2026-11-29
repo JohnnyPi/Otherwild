@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 
-namespace BlueHarvest.Game.Ui;
+namespace Otherwild.Game.Ui;
 
 /// <summary>One line of the inventory panel: a section heading (no item), or an item, indented as deep as it sits in bags.</summary>
 public readonly record struct InventoryRow(string Text, int? ItemId = null, int Indent = 0, Color? Color = null);

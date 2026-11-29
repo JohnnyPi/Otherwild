@@ -1,14 +1,14 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
-using BlueHarvest.Game.Ui;
-using BlueHarvest.Sim;
-using BlueHarvest.Sim.Actors;
+using Otherwild.Game.Ui;
+using Otherwild.Sim;
+using Otherwild.Sim.Actors;
 using Godot;
-using BlueHarvest.Content;
-using BlueHarvest.Sim.ContentIntegration;
+using Otherwild.Content;
+using Otherwild.Sim.ContentIntegration;
 
-namespace BlueHarvest.Game;
+namespace Otherwild.Game;
 
 /// <summary>
 /// The inventory panel (I): what you carry, and what you can do with each thing. Everything you do
@@ -76,8 +76,8 @@ public partial class Main
         string weight = $"{inventory.Grams / 1000.0:0.0} kg";
         return inventory.Load switch
         {
-            BlueHarvest.Sim.Actors.Load.Heavy => $"[color={HudTheme.Hex(HudTheme.Danger)}]{weight}: heavily laden, no sprinting or climbing[/color]",
-            BlueHarvest.Sim.Actors.Load.Burdened => $"[color={HudTheme.Hex(HudTheme.Amber)}]{weight}: burdened, sprinting is harder[/color]",
+            Otherwild.Sim.Actors.Load.Heavy => $"[color={HudTheme.Hex(HudTheme.Danger)}]{weight}: heavily laden, no sprinting or climbing[/color]",
+            Otherwild.Sim.Actors.Load.Burdened => $"[color={HudTheme.Hex(HudTheme.Amber)}]{weight}: burdened, sprinting is harder[/color]",
             _ => $"[color={HudTheme.Hex(HudTheme.Muted)}]{weight} carried[/color]",
         };
     }

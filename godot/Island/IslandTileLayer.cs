@@ -4,10 +4,10 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using BlueHarvest.Sim.World.Generation;
+using Otherwild.Sim.World.Generation;
 using Godot;
 
-namespace BlueHarvest.Game.Island;
+namespace Otherwild.Game.Island;
 
 /// <summary>
 /// The island at 1 m per tile, streamed: builds the 64 m chunks in view on worker threads and shows

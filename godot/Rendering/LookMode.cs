@@ -1,5 +1,5 @@
 #nullable enable
-namespace BlueHarvest.Game.Rendering;
+namespace Otherwild.Game.Rendering;
 
 /// <summary>
 /// How richly the map is drawn (the design guide's presentation levels). Saved in user://ui.cfg; F3

@@ -1,16 +1,16 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
-using BlueHarvest.Game.Rendering;
-using BlueHarvest.Game.Ui;
-using BlueHarvest.Sim;
-using BlueHarvest.Sim.Actors;
-using BlueHarvest.Sim.World;
+using Otherwild.Game.Rendering;
+using Otherwild.Game.Ui;
+using Otherwild.Sim;
+using Otherwild.Sim.Actors;
+using Otherwild.Sim.World;
 using Godot;
-using BlueHarvest.Content;
-using BlueHarvest.Sim.ContentIntegration;
+using Otherwild.Content;
+using Otherwild.Sim.ContentIntegration;
 
-namespace BlueHarvest.Game;
+namespace Otherwild.Game;
 
 /// <summary>Items in the log, the menu, the tooltips and the sidebar's inventory.</summary>
 public partial class Main
@@ -199,10 +199,10 @@ public partial class Main
     }
 
     /// <summary>
-    /// The flare the player would throw: the first one carried. With none, the core flare, so that the sim says
+    /// The flare the player would throw: the first one carried. With none, the default pack's flare, so that the sim says
     /// there are no flares left.
     /// </summary>
-    private ContentId FlareToThrow() => _playerActor.Inventory.FirstWith(ItemHandlers.Flare)?.Kind ?? CoreItems.Flare;
+    private ContentId FlareToThrow() => _playerActor.Inventory.FirstWith(ItemHandlers.Flare)?.Kind ?? OtherwildItems.Flare;
 
     /// <summary>The sidebar's inventory: hands, pockets, what's worn and in it, and the weight.</summary>
     private string InventoryText()
@@ -246,8 +246,8 @@ public partial class Main
         string weight = $"{grams / 1000.0:0.0} kg";
         lines.Add(inventory.Load switch
         {
-            BlueHarvest.Sim.Actors.Load.Heavy => $"[color={HudTheme.Hex(HudTheme.Danger)}]{weight}: heavily laden, no sprinting or climbing[/color]",
-            BlueHarvest.Sim.Actors.Load.Burdened => $"[color={HudTheme.Hex(HudTheme.Amber)}]{weight}: burdened, sprinting is harder[/color]",
+            Otherwild.Sim.Actors.Load.Heavy => $"[color={HudTheme.Hex(HudTheme.Danger)}]{weight}: heavily laden, no sprinting or climbing[/color]",
+            Otherwild.Sim.Actors.Load.Burdened => $"[color={HudTheme.Hex(HudTheme.Amber)}]{weight}: burdened, sprinting is harder[/color]",
             _ => $"[color={muted}]{weight} carried · {KeyCap("Shift")} sprint[/color]",
         });
         return string.Join("\n", lines);

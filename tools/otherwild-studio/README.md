@@ -47,11 +47,11 @@ The three companion documents, in the project:
 2. `Otherwild_Studio_UX_Design_Bible_v1_0.md`: layout, navigation, accessibility and the authoring experience.
 3. `Otherwild_Studio_Implementation_Plan_v1_0.md`: the VA.0–VA.15 dependencies and gates.
 
-The native `BlueHarvest.Content` code remains the authority for pack parsing, IDs, schema validation, handler declarations and fingerprints. The Studio is **not** allowed to invent executable native kinds, effects or save formats.
+The native `Otherwild.Content` code remains the authority for pack parsing, IDs, schema validation, handler declarations and fingerprints. The Studio is **not** allowed to invent executable native kinds, effects or save formats.
 
 ## Technical branding rule
 
-Otherwild is the public product name. `JohnnyPi/BlueHarvest`, the `BlueHarvest.*` C# identifiers, `blueharvest.pack/v1`, `blueharvest.content/v1` and `.bhs` stay unchanged. `Otherwild Script` and `.ows` are not supported runtime formats.
+Otherwild is the product name everywhere since the rename of 29 Nov 2026: the repo (`JohnnyPi/Otherwild`), the `Otherwild.*` C# projects and namespaces, the formats (`otherwild.pack/v1`, `otherwild.content/v1`), maps (`.owmap`) and scripts (`.ows`). The base game's pack is `content/packs/otherwild_default_pack/`, with pack ID and namespace `otherwild`. `Otherwild Script` and `.ows` are not supported runtime formats yet.
 
 ## Next
 

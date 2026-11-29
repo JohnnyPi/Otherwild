@@ -1,7 +1,7 @@
 #nullable enable
 using Godot;
 
-namespace BlueHarvest.Game.Ui;
+namespace Otherwild.Game.Ui;
 
 /// <summary>
 /// A bar for a score with a threshold: green while well under it, amber close to it, red at or past it,

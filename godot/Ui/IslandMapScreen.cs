@@ -1,12 +1,12 @@
 #nullable enable
 using System;
 using System.Linq;
-using BlueHarvest.Game.Island;
-using BlueHarvest.Sim.World;
-using BlueHarvest.Sim.World.Generation;
+using Otherwild.Game.Island;
+using Otherwild.Sim.World;
+using Otherwild.Sim.World.Generation;
 using Godot;
 
-namespace BlueHarvest.Game.Ui;
+namespace Otherwild.Game.Ui;
 
 /// <summary>
 /// The survivor's map of the island (step 25b-3), on M: full screen, over everything but the menu.

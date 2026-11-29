@@ -2,21 +2,21 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using BlueHarvest.Game.Rendering;
-using BlueHarvest.Game.Ui;
-using BlueHarvest.Sim;
-using BlueHarvest.Sim.Actors;
-using BlueHarvest.Sim.Ai;
-using BlueHarvest.Sim.Core;
-using BlueHarvest.Sim.Injuries;
-using BlueHarvest.Sim.Navigation;
-using BlueHarvest.Sim.Perception;
-using BlueHarvest.Sim.World;
+using Otherwild.Game.Rendering;
+using Otherwild.Game.Ui;
+using Otherwild.Sim;
+using Otherwild.Sim.Actors;
+using Otherwild.Sim.Ai;
+using Otherwild.Sim.Core;
+using Otherwild.Sim.Injuries;
+using Otherwild.Sim.Navigation;
+using Otherwild.Sim.Perception;
+using Otherwild.Sim.World;
 using Godot;
-using Direction = BlueHarvest.Sim.World.Direction;
-using BlueHarvest.Sim.ContentIntegration;
+using Direction = Otherwild.Sim.World.Direction;
+using Otherwild.Sim.ContentIntegration;
 
-namespace BlueHarvest.Game;
+namespace Otherwild.Game;
 
 /// <summary>
 /// The mouse: the tile under it (outlined, with a tooltip and the walk there previewed), left-click to
@@ -501,7 +501,7 @@ public partial class Main
     {
         if (_sim.RoomAt(tile) is not { } room)
             return;
-        facts.Add((BlueHarvest.Sim.World.Generation.RoomIndex.Describe(room), HudTheme.Amber));
+        facts.Add((Otherwild.Sim.World.Generation.RoomIndex.Describe(room), HudTheme.Amber));
         if (room.KeycardLevel > 0)
             facts.Add(($"Behind a security door: level {room.KeycardLevel} keycard", HudTheme.Muted));
     }

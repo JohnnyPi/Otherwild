@@ -13,8 +13,8 @@ param(
 
 # ---------- find the repo root ----------
 $root = $PSScriptRoot
-while ($root -and -not (Test-Path (Join-Path $root 'BlueHarvest.sln'))) { $root = Split-Path $root -Parent }
-if (-not $root) { Write-Host 'Could not find BlueHarvest.sln above this script.' -ForegroundColor Red; exit 2 }
+while ($root -and -not (Test-Path (Join-Path $root 'Otherwild.sln'))) { $root = Split-Path $root -Parent }
+if (-not $root) { Write-Host 'Could not find Otherwild.sln above this script.' -ForegroundColor Red; exit 2 }
 Set-Location $root
 $lab = Join-Path $root 'tools\island-lab'
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
@@ -30,7 +30,7 @@ function Add-Result([string]$name, [bool]$ok, [string]$detail) {
 }
 function Section([string]$title) { Write-Host ''; Write-Host "==== $title ====" -ForegroundColor Cyan }
 $clock = [System.Diagnostics.Stopwatch]::StartNew()
-Write-Host "Blue Harvest checks: $Count seeds; output in $outDir"
+Write-Host "Otherwild checks: $Count seeds; output in $outDir"
 Write-Host 'With 200 seeds this takes roughly 25-40 minutes (the C# validations and the site report are the long parts).'
 
 # ---------- 0. tools ----------
@@ -76,7 +76,7 @@ $checksLog | Out-File -Encoding utf8 (Join-Path $outDir 'checks.log')
 
 # ---------- 3. golden scripts: every hash they print must be pinned in the C# tests ----------
 Section 'golden scripts'
-$testText = (Get-ChildItem (Join-Path $root 'src\BlueHarvest.Sim.Tests') -Filter *.cs | ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
+$testText = (Get-ChildItem (Join-Path $root 'src\Otherwild.Sim.Tests') -Filter *.cs | ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
 $goldens = 'golden', 'golden-shape', 'golden-climate', 'golden-sites', 'golden-roads', 'golden-transit', 'golden-wild', 'golden-chunks', 'golden-rooms', 'golden-knowledge', 'golden-areas'
 $allHashes = 0; $missing = 0; $goldenDir = Join-Path $outDir 'golden'
 New-Item -ItemType Directory -Force -Path $goldenDir | Out-Null
@@ -93,7 +93,7 @@ Add-Result 'Golden hashes pinned in the C# tests (expect 296)' (($missing -eq 0)
 
 # ---------- 3b. the content packs (content/packs, as the game loads them) ----------
 Section 'content validate content\packs'
-& dotnet run --project src\BlueHarvest.Runner -- content validate --path content\packs 2>&1 | Tee-Object -Variable contentLog
+& dotnet run --project src\Otherwild.Runner -- content validate --path content\packs 2>&1 | Tee-Object -Variable contentLog
 $contentExit = $LASTEXITCODE
 $contentLog | Out-File -Encoding utf8 (Join-Path $outDir 'content-validate.log')
 $contentLine = $contentLog | Select-String -Pattern '^Result:.*' | Select-Object -Last 1
@@ -106,12 +106,12 @@ Add-Result 'Content packs validate (authoring mode)' (($contentExit -eq 0) -and 
 $timings = @{}
 if (-not $SkipValidate) {
     Section 'building the runner (Release)'
-    & dotnet build -c Release src\BlueHarvest.Runner | Out-File -Encoding utf8 (Join-Path $outDir 'runner-build.log')
+    & dotnet build -c Release src\Otherwild.Runner | Out-File -Encoding utf8 (Join-Path $outDir 'runner-build.log')
     if ($LASTEXITCODE -ne 0) { Add-Result 'Runner build (Release)' $false 'see runner-build.log' }
     else {
         foreach ($scale in 75, 100) {
             Section "island validate 1 $Count $scale (C#)"
-            & dotnet run -c Release --no-build --project src\BlueHarvest.Runner -- island validate 1 $Count $scale 2>&1 | Tee-Object -Variable csLog
+            & dotnet run -c Release --no-build --project src\Otherwild.Runner -- island validate 1 $Count $scale 2>&1 | Tee-Object -Variable csLog
             $csLog | Out-File -Encoding utf8 (Join-Path $outDir "csharp-validate-$scale.log")
             $done = $csLog | Select-String -Pattern 'Done in (\d+)s' | Select-Object -Last 1
             $seeds = $csLog | Select-String -Pattern '^Seeds:\s+(.+)$' | Select-Object -Last 1
@@ -164,7 +164,7 @@ if (-not $SkipSites) {
 # ---------- summary ----------
 $clock.Stop()
 $lines = New-Object System.Collections.Generic.List[string]
-$lines.Add("# Blue Harvest checks, $stamp")
+$lines.Add("# Otherwild checks, $stamp")
 $lines.Add('')
 $lines.Add("Commit: $commit; node $nodeVersion; $Count seeds; took $([int]$clock.Elapsed.TotalMinutes) min.")
 $lines.Add('')

@@ -1,12 +1,12 @@
 #nullable enable
-using BlueHarvest.Game.ContentIntegration;
-using BlueHarvest.Game.Saves;
-using BlueHarvest.Game.Ui;
-using BlueHarvest.Sim.Campaigns;
-using BlueHarvest.Sim.Core;
+using Otherwild.Game.ContentIntegration;
+using Otherwild.Game.Saves;
+using Otherwild.Game.Ui;
+using Otherwild.Sim.Campaigns;
+using Otherwild.Sim.Core;
 using Godot;
 
-namespace BlueHarvest.Game.Island;
+namespace Otherwild.Game.Island;
 
 /// <summary>
 /// The first screen: continue the latest campaign, pick a campaign slot, play the testbed, or open the island generator
@@ -47,7 +47,7 @@ public partial class FrontMenu : Control
         var subtitle = HudTheme.Text("The Impossible Eden", HudTheme.TextSize, HudTheme.Ink);
         subtitle.HorizontalAlignment = HorizontalAlignment.Center;
         column.AddChild(subtitle);
-        var sub = HudTheme.Text("Blue Harvest build", HudTheme.SmallSize, HudTheme.Muted);
+        var sub = HudTheme.Text("Otherwild build", HudTheme.SmallSize, HudTheme.Muted);
         sub.HorizontalAlignment = HorizontalAlignment.Center;
         column.AddChild(sub);
         // The content packs load here, once per run (nothing reads them yet); the line says whether they did.

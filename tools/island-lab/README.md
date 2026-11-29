@@ -1,7 +1,7 @@
 # Island lab reference generator
 
 `gen.js` is the island lab's world generator: the reference that the C# port in
-`src/BlueHarvest.Sim/World/Generation/` must match bit for bit.
+`src/Otherwild.Sim/World/Generation/` must match bit for bit.
 
 The golden scripts print the expected values used by the port's tests:
 

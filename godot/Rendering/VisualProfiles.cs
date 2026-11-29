@@ -1,10 +1,10 @@
 #nullable enable
 using System.Collections.Generic;
-using BlueHarvest.Sim.World;
-using BlueHarvest.Sim.World.Generation;
+using Otherwild.Sim.World;
+using Otherwild.Sim.World.Generation;
 using Godot;
 
-namespace BlueHarvest.Game.Rendering;
+namespace Otherwild.Game.Rendering;
 
 /// <summary>
 /// The Layered mode's profiles for natural ground, and the tints biomes give them. Structures (walls,

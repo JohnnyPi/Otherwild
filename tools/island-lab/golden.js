@@ -2,7 +2,7 @@
 // Golden values for the C# port's stage 1 tests, computed from the lab's reference generator.
 const G = require('./gen.js'), I = G._internal, D = I.D;
 const PRIME = 1099511628211n, MASK = (1n << 64n) - 1n;
-// Same as BlueHarvest.Sim.Core.StateHasher: FNV-1a over each ulong's 8 bytes, little-endian.
+// Same as Otherwild.Sim.Core.StateHasher: FNV-1a over each ulong's 8 bytes, little-endian.
 function hasher() {
   let h = 14695981039346656037n;
   const add = (u) => { for (let i = 0n; i < 8n; i++) { h ^= (u >> (i * 8n)) & 255n; h = (h * PRIME) & MASK; } };

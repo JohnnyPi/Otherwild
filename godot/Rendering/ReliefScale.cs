@@ -1,8 +1,8 @@
 #nullable enable
 using System;
-using BlueHarvest.Sim.World.Generation;
+using Otherwild.Sim.World.Generation;
 
-namespace BlueHarvest.Game.Rendering;
+namespace Otherwild.Game.Rendering;
 
 /// <summary>
 /// The height tint's scale on a generated island. The tint shows how high a tile stands among the

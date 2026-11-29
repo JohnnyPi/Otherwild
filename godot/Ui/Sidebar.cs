@@ -2,7 +2,7 @@
 using System.Linq;
 using Godot;
 
-namespace BlueHarvest.Game.Ui;
+namespace Otherwild.Game.Ui;
 
 /// <summary>
 /// The field sidebar on the right: the clock and weather, how exposed you feel, what you see, hear,

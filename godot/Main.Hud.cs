@@ -2,22 +2,22 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using BlueHarvest.Game.Rendering;
-using BlueHarvest.Game.Ui;
-using BlueHarvest.Sim;
-using BlueHarvest.Sim.Actors;
-using BlueHarvest.Sim.Ai;
-using BlueHarvest.Sim.Core;
-using BlueHarvest.Sim.Injuries;
-using BlueHarvest.Sim.Navigation;
-using BlueHarvest.Sim.Perception;
-using BlueHarvest.Sim.World;
+using Otherwild.Game.Rendering;
+using Otherwild.Game.Ui;
+using Otherwild.Sim;
+using Otherwild.Sim.Actors;
+using Otherwild.Sim.Ai;
+using Otherwild.Sim.Core;
+using Otherwild.Sim.Injuries;
+using Otherwild.Sim.Navigation;
+using Otherwild.Sim.Perception;
+using Otherwild.Sim.World;
 using Godot;
-using Direction = BlueHarvest.Sim.World.Direction;
-using Sky = BlueHarvest.Sim.World.Sky; // Godot has a Sky of its own
-using BlueHarvest.Sim.ContentIntegration;
+using Direction = Otherwild.Sim.World.Direction;
+using Sky = Otherwild.Sim.World.Sky; // Godot has a Sky of its own
+using Otherwild.Sim.ContentIntegration;
 
-namespace BlueHarvest.Game;
+namespace Otherwild.Game;
 
 /// <summary>The sidebar, the log, the prompt line, the debug readout and the end screens.</summary>
 public partial class Main
@@ -165,7 +165,7 @@ public partial class Main
         }
         var world = _island.World;
         var (x, y) = _sim.ToIsland(_playerActor.Position);
-        BlueHarvest.Sim.World.Generation.FacilityAreas areas = world.Areas();
+        Otherwild.Sim.World.Generation.FacilityAreas areas = world.Areas();
         int cell = areas.CellAt(x, y), area = areas.AreaOf(cell);
         if (area < 0)
         {
@@ -173,9 +173,9 @@ public partial class Main
             return;
         }
         int sheet = areas.SheetOf(cell);
-        Item map = _sim.CreateItem(CoreItems.ParkMap, tag: BlueHarvest.Sim.World.Generation.ParkMaps.Tag(world.Works.Sites[area], sheet));
+        Item map = _sim.CreateItem(OtherwildItems.ParkMap, tag: Otherwild.Sim.World.Generation.ParkMaps.Tag(world.Works.Sites[area], sheet));
         _sim.PlaceItem(map, _playerActor.Position, _playerActor.OnDeck);
-        Say($"Debug: a park map of sheet {sheet + 1} of {BlueHarvest.Sim.World.Generation.FacilityAreas.SheetCount} round {world.Works.Sites[area].Name}.", quiet: true);
+        Say($"Debug: a park map of sheet {sheet + 1} of {Otherwild.Sim.World.Generation.FacilityAreas.SheetCount} round {world.Works.Sites[area].Name}.", quiet: true);
         Submit(new PickUpAction(map.Id));
     }
 
@@ -500,7 +500,7 @@ public partial class Main
         var here = _playerActor.Position;
         bool moving = _playerActor.MovedRecently(_sim.CurrentTick, PerceptionSystem.MotionWindowTicks);
         string text =
-            $"Blue Harvest {SimInfo.Version}   time {Ticks.Format(_sim.CurrentTick)}   seed {Seed}   turn {_turn}   drawing {_map.DrawnTiles} tiles ({_map.DrawMs:0.0} ms), {_ambient.DrawnTiles} moving ({_ambient.DrawMs:0.0} ms)\n" +
+            $"Otherwild {SimInfo.Version}   time {Ticks.Format(_sim.CurrentTick)}   seed {Seed}   turn {_turn}   drawing {_map.DrawnTiles} tiles ({_map.DrawMs:0.0} ms), {_ambient.DrawnTiles} moving ({_ambient.DrawMs:0.0} ms)\n" +
             $"You at {here}   ground {Units.FormatMeters(_sim.Terrain[here])}   light {_sim.Light.LevelAt(here)}%   " +
             $"{(moving ? "moving" : "still")}\n" +
             (_sim.Clock is { } readoutClock

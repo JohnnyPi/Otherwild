@@ -1,8 +1,8 @@
 #nullable enable
-using BlueHarvest.Sim.Injuries;
+using Otherwild.Sim.Injuries;
 using Godot;
 
-namespace BlueHarvest.Game.Ui;
+namespace Otherwild.Game.Ui;
 
 /// <summary>
 /// The paper doll: head, torso, arms and legs, each outlined green, yellow or red, with a thick red

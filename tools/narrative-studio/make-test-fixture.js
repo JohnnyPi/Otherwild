@@ -1,4 +1,4 @@
-// Rebuilds src/BlueHarvest.Sim.Tests/Content/Fixtures/packs/narrative with the Narrative Studio's own code,
+// Rebuilds src/Otherwild.Sim.Tests/Content/Fixtures/packs/narrative with the Narrative Studio's own code,
 // so the C# tests load exactly what the Studio writes. Run from the repo root:
 //   node tools/narrative-studio/make-test-fixture.js
 // It loads the Studio's script with a stand-in for the browser, enters three entries, then exports the two
@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const here = __dirname, root = path.join(here, '..', '..');
-const html = fs.readFileSync(path.join(here, 'BlueHarvest_Narrative_Studio.html'), 'utf8');
+const html = fs.readFileSync(path.join(here, 'Otherwild_Narrative_Studio.html'), 'utf8');
 let js = html.slice(html.indexOf('<script>') + 8, html.lastIndexOf('</script>'));
 const hook = 'init();\n})();';
 if (!js.includes(hook)) throw Error('The Studio script no longer ends with init(); update make-test-fixture.js.');
@@ -33,7 +33,7 @@ const dialogue = S.normalize({
 });
 const terminal = S.normalize({
   id: 'NAR-TERM-0001', form: 'document', presentation: 'terminal', status: 'ready', title: 'Enclosure monitor',
-  source: { kind: 'device', ref: 'DEV-ADM-001' }, // written bare; the Studio exports it as core:DEV-ADM-001
+  source: { kind: 'device', ref: 'DEV-ADM-001' }, // written bare; the Studio exports it as otherwild:DEV-ADM-001
   document: { author: 'Enclosure Security', recipient: 'Maintenance', subject: 'EVENT REPORT / 16:22', severity: 'warning',
     body: 'WARNING: "CAMERA" CLOCK\n\nFrame timestamps preserved.' },
 });
@@ -49,7 +49,7 @@ for (const e of S.store().entries) {
 
 const files = S.packFiles();
 files.push(['narrative/documents/nar-txt-0001.yaml', S.exportDefinition(draft)]);
-const out = path.join(root, 'src', 'BlueHarvest.Sim.Tests', 'Content', 'Fixtures', 'packs', 'narrative');
+const out = path.join(root, 'src', 'Otherwild.Sim.Tests', 'Content', 'Fixtures', 'packs', 'narrative');
 fs.rmSync(out, { recursive: true, force: true });
 for (const [name, text] of files) {
   const file = path.join(out, name);

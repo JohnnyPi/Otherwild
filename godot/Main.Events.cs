@@ -2,15 +2,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using BlueHarvest.Sim;
-using BlueHarvest.Sim.Actors;
-using BlueHarvest.Sim.Core;
-using BlueHarvest.Sim.Injuries;
-using BlueHarvest.Sim.World;
-using BlueHarvest.Content;
-using BlueHarvest.Sim.ContentIntegration;
+using Otherwild.Sim;
+using Otherwild.Sim.Actors;
+using Otherwild.Sim.Core;
+using Otherwild.Sim.Injuries;
+using Otherwild.Sim.World;
+using Otherwild.Content;
+using Otherwild.Sim.ContentIntegration;
 
-namespace BlueHarvest.Game;
+namespace Otherwild.Game;
 
 /// <summary>What the simulation's events say in the log.</summary>
 public partial class Main
@@ -273,16 +273,16 @@ public partial class Main
     private long _lastLeftTick = long.MinValue;
 
     /// <summary>The player walks into a room: one quiet line naming the facility and the room.</summary>
-    private void OnEnteredRoom(Actor actor, BlueHarvest.Sim.World.Generation.IndexedRoom room)
+    private void OnEnteredRoom(Actor actor, Otherwild.Sim.World.Generation.IndexedRoom room)
     {
         if (actor != _playerActor)
             return;
         if (room.Id == _lastLeftRoom && _sim.CurrentTick - _lastLeftTick <= RoomRepeatTicks)
             return;
-        Say(BlueHarvest.Sim.World.Generation.RoomIndex.Describe(room), quiet: true);
+        Say(Otherwild.Sim.World.Generation.RoomIndex.Describe(room), quiet: true);
     }
 
-    private void OnLeftRoom(Actor actor, BlueHarvest.Sim.World.Generation.IndexedRoom room)
+    private void OnLeftRoom(Actor actor, Otherwild.Sim.World.Generation.IndexedRoom room)
     {
         if (actor != _playerActor)
             return;

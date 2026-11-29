@@ -1,10 +1,10 @@
 'use strict';
 // Golden values for step 25a-1 (RoomIndex): every named room of every building, read the way
 // RoomIndex.Build reads the C# generator's primitives. Prints the C# table used by RoomIndexTests.
-// The room rules below must match src/BlueHarvest.Sim/World/Generation/RoomRules.cs.
+// The room rules below must match src/Otherwild.Sim/World/Generation/RoomRules.cs.
 const G = require('./gen.js');
 const PRIME = 1099511628211n, MASK = (1n << 64n) - 1n;
-function hasher() { // BlueHarvest.Sim.Core.StateHasher
+function hasher() { // Otherwild.Sim.Core.StateHasher
   let h = 14695981039346656037n;
   const add = (u) => { for (let i = 0n; i < 8n; i++) { h ^= (u >> (i * 8n)) & 255n; h = (h * PRIME) & MASK; } };
   const api = {

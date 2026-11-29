@@ -1,15 +1,15 @@
 #nullable enable
 using System;
 using System.IO;
-using BlueHarvest.Game.Saves;
-using BlueHarvest.Sim;
-using BlueHarvest.Sim.Actors;
-using BlueHarvest.Sim.Campaigns;
-using BlueHarvest.Sim.Snapshots;
-using BlueHarvest.Sim.World.Generation;
+using Otherwild.Game.Saves;
+using Otherwild.Sim;
+using Otherwild.Sim.Actors;
+using Otherwild.Sim.Campaigns;
+using Otherwild.Sim.Snapshots;
+using Otherwild.Sim.World.Generation;
 using Godot;
 
-namespace BlueHarvest.Game;
+namespace Otherwild.Game;
 
 /// <summary>
 /// Campaigns in the play scene (P3d). A new campaign starts where the explorer's walk lands; Continue puts a slot's

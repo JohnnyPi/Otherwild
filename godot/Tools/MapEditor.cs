@@ -3,17 +3,17 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using BlueHarvest.Sim;
-using BlueHarvest.Sim.World;
+using Otherwild.Sim;
+using Otherwild.Sim.World;
 using Godot;
 
-namespace BlueHarvest.Game.Tools;
+namespace Otherwild.Game.Tools;
 
 /// <summary>
 /// Editor-only map tool. Put it on the root of a scene, click "Import from file" in the Inspector,
 /// paint the Heights, Cover, Roofs, Decks, Ladders, Doors and Markers layers with Godot's TileMap tools, then
-/// "Export to file". The .bhmap file is the source of truth; this scene is just a way to edit it.
-/// Export always writes map format v3 (item markers name content IDs, core:locker); Import reads v1 to v3.
+/// "Export to file". The .owmap file is the source of truth; this scene is just a way to edit it.
+/// Export always writes map format v3 (item markers name content IDs, otherwild:locker); Import reads v1 to v3.
 /// </summary>
 [Tool]
 public partial class MapEditor : Node2D
@@ -28,8 +28,8 @@ public partial class MapEditor : Node2D
 
     private Vector2I _mapSize = new(96, 64);
 
-    [Export(PropertyHint.File, "*.bhmap")]
-    public string MapPath { get; set; } = "res://Maps/testbed.bhmap";
+    [Export(PropertyHint.File, "*.owmap")]
+    public string MapPath { get; set; } = "res://Maps/testbed.owmap";
 
     /// <summary>Map size in tiles. Set by Import; change it to grow or shrink the map before exporting.</summary>
     [Export]
@@ -54,7 +54,7 @@ public partial class MapEditor : Node2D
 
     /// <summary>Where the wind blows from (it carries scent the other way).</summary>
     [Export(PropertyHint.Enum, "N,NE,E,SE,S,SW,W,NW")]
-    public int WindFrom { get; set; } = (int)BlueHarvest.Sim.World.Direction.East;
+    public int WindFrom { get; set; } = (int)Otherwild.Sim.World.Direction.East;
 
     /// <summary>Wind speed in m/s, 0 calm to 20.</summary>
     [Export(PropertyHint.Range, "0,20")]
@@ -300,7 +300,7 @@ public partial class MapEditor : Node2D
             string? name = MarkerNames.TryGetValue(cell, out var named) ? named : null;
             if ((MarkerKind)kind == MarkerKind.Item && string.IsNullOrWhiteSpace(name))
             {
-                GD.PushWarning($"Skipping item marker at {position}: give it a spec in Marker Names (\"core:locker; >core:flashlight\").");
+                GD.PushWarning($"Skipping item marker at {position}: give it a spec in Marker Names (\"otherwild:locker; >otherwild:flashlight\").");
                 continue;
             }
             list.Add(new MapMarker((MarkerKind)kind, position, name));
@@ -319,7 +319,7 @@ public partial class MapEditor : Node2D
 
         var vehicles = VehicleSpecs(map);
         string path = ProjectSettings.GlobalizePath(MapPath);
-        var weather = new WeatherSettings(Rain, (BlueHarvest.Sim.World.Direction)Math.Clamp(WindFrom, 0, 7), WindSpeed, Fog, Storm).Clamped();
+        var weather = new WeatherSettings(Rain, (Otherwild.Sim.World.Direction)Math.Clamp(WindFrom, 0, 7), WindSpeed, Fog, Storm).Clamped();
         File.WriteAllText(path, MapFile.Serialize(new MapData(map, sorted, Math.Clamp(AmbientLight, 0, 100), vehicles, weather)));
         GD.Print($"Exported {MapPath} (format v{MapFile.FormatVersion}): {map.Width}x{map.Height}, {sorted.Count} markers, {vehicles.Count} named vehicles.");
     }

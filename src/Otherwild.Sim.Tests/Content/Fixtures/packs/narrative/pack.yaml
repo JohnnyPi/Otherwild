@@ -1,0 +1,9 @@
+schema: "otherwild.pack/v1"
+id: "otherwild.narrative"
+version: "0.1.0"
+requires_game: ">=0.1.0"
+dependencies:
+  - "otherwild"
+priority: 0
+content_roots:
+  - "narrative"

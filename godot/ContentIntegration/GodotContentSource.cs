@@ -1,14 +1,14 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
-using BlueHarvest.Content;
+using Otherwild.Content;
 using Godot;
 
-namespace BlueHarvest.Game.ContentIntegration;
+namespace Otherwild.Game.ContentIntegration;
 
 /// <summary>
 /// Content packs read through Godot's own file access, from <c>res://Content/packs</c>: the copy of the repo's
-/// <c>content/packs</c> that the build makes (the CopyContentPacks target in BlueHarvest.csproj). It gives the same
+/// <c>content/packs</c> that the build makes (the CopyContentPacks target in Otherwild.csproj). It gives the same
 /// relative paths and bytes as <see cref="FileSystemContentSource"/> on <c>content/packs</c>, so both load the
 /// same registry and fingerprint. Hidden files are skipped, as there.
 /// In an exported game the YAML files are in the .pck only if the export preset includes <c>*.yaml</c> among

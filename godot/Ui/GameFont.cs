@@ -1,8 +1,8 @@
 #nullable enable
-using BlueHarvest.Game.Rendering;
+using Otherwild.Game.Rendering;
 using Godot;
 
-namespace BlueHarvest.Game.Ui;
+namespace Otherwild.Game.Ui;
 
 /// <summary>
 /// The game's one font: DejaVu Sans Mono 2.37, bundled in godot/Fonts with its licence, so the map

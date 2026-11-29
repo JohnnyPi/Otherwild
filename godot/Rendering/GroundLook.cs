@@ -1,10 +1,10 @@
 #nullable enable
 using System;
-using BlueHarvest.Sim.World;
-using BlueHarvest.Sim.World.Generation;
+using Otherwild.Sim.World;
+using Otherwild.Sim.World.Generation;
 using Godot;
 
-namespace BlueHarvest.Game.Rendering;
+namespace Otherwild.Game.Rendering;
 
 /// <summary>What the Layered mode draws on one tile of natural ground.</summary>
 /// <param name="Shadow">Draw a faint copy of the glyph a pixel or two down and right (tall growth).</param>

@@ -2,13 +2,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using BlueHarvest.Game.Ui;
-using BlueHarvest.Sim.Actors;
-using BlueHarvest.Sim.Power;
-using BlueHarvest.Sim.World;
+using Otherwild.Game.Ui;
+using Otherwild.Sim.Actors;
+using Otherwild.Sim.Power;
+using Otherwild.Sim.World;
 using Godot;
 
-namespace BlueHarvest.Game;
+namespace Otherwild.Game;
 
 /// <summary>
 /// The island's power in the front end: what you can do with the equipment where you stand (the

@@ -2,18 +2,18 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using BlueHarvest.Game.Rendering;
-using BlueHarvest.Game.Ui;
-using BlueHarvest.Sim;
-using BlueHarvest.Sim.Actors;
-using BlueHarvest.Sim.Injuries;
-using BlueHarvest.Sim.World;
+using Otherwild.Game.Rendering;
+using Otherwild.Game.Ui;
+using Otherwild.Sim;
+using Otherwild.Sim.Actors;
+using Otherwild.Sim.Injuries;
+using Otherwild.Sim.World;
 using Godot;
-using Direction = BlueHarvest.Sim.World.Direction;
-using BlueHarvest.Content;
-using BlueHarvest.Sim.ContentIntegration;
+using Direction = Otherwild.Sim.World.Direction;
+using Otherwild.Content;
+using Otherwild.Sim.ContentIntegration;
 
-namespace BlueHarvest.Game;
+namespace Otherwild.Game;
 
 /// <summary>Fire in the log, the menu, the tooltips and the F9 readout.</summary>
 public partial class Main
@@ -126,7 +126,7 @@ public partial class Main
         foreach (ItemDef flameDef in flames)
         {
             ContentId kind = flameDef.Id;
-            string tool = kind == CoreItems.Matches ? "a match" : $"the {flameDef.Name}";
+            string tool = kind == OtherwildItems.Matches ? "a match" : $"the {flameDef.Name}";
             string hint = burnable + FireRules.LighterHeat >= FireRules.IgnitionThreshold + FireRules.IgnitionRoll ? "it should catch"
                 : burnable + FireRules.LighterHeat >= FireRules.IgnitionThreshold - FireRules.IgnitionRoll ? "it might catch"
                 : "too damp or tough for a small flame";

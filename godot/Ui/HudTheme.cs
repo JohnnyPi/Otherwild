@@ -1,8 +1,8 @@
 #nullable enable
-using BlueHarvest.Sim.Injuries;
+using Otherwild.Sim.Injuries;
 using Godot;
 
-namespace BlueHarvest.Game.Ui;
+namespace Otherwild.Game.Ui;
 
 /// <summary>
 /// The HUD's look in one place: a dark field-station palette, the shared Theme and a few small

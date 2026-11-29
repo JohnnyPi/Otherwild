@@ -1,12 +1,12 @@
 #nullable enable
 using System;
-using BlueHarvest.Game.Saves;
-using BlueHarvest.Game.Ui;
-using BlueHarvest.Sim.Core;
-using BlueHarvest.Sim.Campaigns;
+using Otherwild.Game.Saves;
+using Otherwild.Game.Ui;
+using Otherwild.Sim.Core;
+using Otherwild.Sim.Campaigns;
 using Godot;
 
-namespace BlueHarvest.Game.Island;
+namespace Otherwild.Game.Island;
 
 /// <summary>
 /// The slot picker (P3d): the three campaign slots, each with what it keeps. Continue goes back to a slot's game;

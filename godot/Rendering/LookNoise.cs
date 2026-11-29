@@ -1,7 +1,7 @@
 #nullable enable
 using System;
 
-namespace BlueHarvest.Game.Rendering;
+namespace Otherwild.Game.Rendering;
 
 /// <summary>
 /// Seeded randomness for looks only: a hash and smooth value noise over island metres. The guide's

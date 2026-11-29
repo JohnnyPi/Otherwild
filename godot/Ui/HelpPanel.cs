@@ -1,7 +1,7 @@
 #nullable enable
 using Godot;
 
-namespace BlueHarvest.Game.Ui;
+namespace Otherwild.Game.Ui;
 
 /// <summary>The controls, on F1. Centred over the map; F1 or Esc closes it.</summary>
 public partial class HelpPanel : PanelContainer

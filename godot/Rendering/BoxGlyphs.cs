@@ -1,7 +1,7 @@
 #nullable enable
 using Godot;
 
-namespace BlueHarvest.Game.Rendering;
+namespace Otherwild.Game.Rendering;
 
 /// <summary>
 /// Box-drawing and block glyphs (U+2500–U+259F) drawn as lines and rectangles instead of text. A font

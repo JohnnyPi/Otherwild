@@ -2,22 +2,22 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using BlueHarvest.Game.Rendering;
-using BlueHarvest.Game.Ui;
-using BlueHarvest.Sim;
-using BlueHarvest.Sim.Actors;
-using BlueHarvest.Sim.Ai;
-using BlueHarvest.Sim.Demo;
-using BlueHarvest.Sim.Navigation;
-using BlueHarvest.Sim.Perception;
-using BlueHarvest.Sim.Scenarios;
-using BlueHarvest.Sim.World;
-using BlueHarvest.Sim.World.Generation;
+using Otherwild.Game.Rendering;
+using Otherwild.Game.Ui;
+using Otherwild.Sim;
+using Otherwild.Sim.Actors;
+using Otherwild.Sim.Ai;
+using Otherwild.Sim.Demo;
+using Otherwild.Sim.Navigation;
+using Otherwild.Sim.Perception;
+using Otherwild.Sim.Scenarios;
+using Otherwild.Sim.World;
+using Otherwild.Sim.World.Generation;
 using Godot;
-using Direction = BlueHarvest.Sim.World.Direction;
-using BlueHarvest.Sim.ContentIntegration;
+using Direction = Otherwild.Sim.World.Direction;
+using Otherwild.Sim.ContentIntegration;
 
-namespace BlueHarvest.Game;
+namespace Otherwild.Game;
 
 /// <summary>
 /// Turn-based front end: loads the testbed map, draws it, and turns keys and clicks into player actions.
@@ -28,7 +28,7 @@ namespace BlueHarvest.Game;
 public partial class Main : Node2D
 {
     private const ulong Seed = 12345;
-    private const string MapPath = "res://Maps/testbed.bhmap";
+    private const string MapPath = "res://Maps/testbed.owmap";
 
     /// <summary>WASD panning speed in screen pixels per second.</summary>
     private const float PanSpeed = 900f;

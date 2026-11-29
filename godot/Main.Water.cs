@@ -1,14 +1,14 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
-using BlueHarvest.Game.Ui;
-using BlueHarvest.Sim;
-using BlueHarvest.Sim.Actors;
-using BlueHarvest.Sim.Core;
-using BlueHarvest.Sim.World;
+using Otherwild.Game.Ui;
+using Otherwild.Sim;
+using Otherwild.Sim.Actors;
+using Otherwild.Sim.Core;
+using Otherwild.Sim.World;
 using Godot;
 
-namespace BlueHarvest.Game;
+namespace Otherwild.Game;
 
 /// <summary>The tide, the rivers and the surf in the log, the tooltips and the F9 readout.</summary>
 public partial class Main

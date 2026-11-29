@@ -1,10 +1,10 @@
 #nullable enable
-using BlueHarvest.Sim;
-using BlueHarvest.Sim.World;
+using Otherwild.Sim;
+using Otherwild.Sim.World;
 using Godot;
-using Sky = BlueHarvest.Sim.World.Sky; // Godot has a Sky of its own
+using Sky = Otherwild.Sim.World.Sky; // Godot has a Sky of its own
 
-namespace BlueHarvest.Game.Rendering;
+namespace Otherwild.Game.Rendering;
 
 /// <summary>
 /// Rain streaks slanted by the wind, a grey veil for fog, and in daylight under broken cloud, soft

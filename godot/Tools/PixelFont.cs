@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using Godot;
 
-namespace BlueHarvest.Game.Tools;
+namespace Otherwild.Game.Tools;
 
 /// <summary>A tiny 3x5 bitmap font for labelling editor tiles with their height level or map character.</summary>
 public static class PixelFont

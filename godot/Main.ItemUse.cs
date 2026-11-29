@@ -1,13 +1,13 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
-using BlueHarvest.Game.Ui;
-using BlueHarvest.Sim;
-using BlueHarvest.Sim.Actors;
-using BlueHarvest.Sim.World;
-using BlueHarvest.Sim.ContentIntegration;
+using Otherwild.Game.Ui;
+using Otherwild.Sim;
+using Otherwild.Sim.Actors;
+using Otherwild.Sim.World;
+using Otherwild.Sim.ContentIntegration;
 
-namespace BlueHarvest.Game;
+namespace Otherwild.Game;
 
 /// <summary>Using items in the log and the menu: eating, drinking, combining, unloading, keys and crowbars.</summary>
 public partial class Main

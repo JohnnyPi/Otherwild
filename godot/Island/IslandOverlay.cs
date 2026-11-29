@@ -2,12 +2,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using BlueHarvest.Game.Ui;
-using BlueHarvest.Sim.World;
-using BlueHarvest.Sim.World.Generation;
+using Otherwild.Game.Ui;
+using Otherwild.Sim.World;
+using Otherwild.Sim.World.Generation;
 using Godot;
 
-namespace BlueHarvest.Game.Island;
+namespace Otherwild.Game.Island;
 
 /// <summary>
 /// Draws what stands on the island over the map picture: rivers, roads, paddocks, power, transit,

@@ -1,8 +1,8 @@
 #nullable enable
-using BlueHarvest.Sim.World;
+using Otherwild.Sim.World;
 using Godot;
 
-namespace BlueHarvest.Game.Rendering;
+namespace Otherwild.Game.Rendering;
 
 /// <summary>
 /// How each kind of ground looks: its colours and glyph, its varied glyphs, how far it stands up in the

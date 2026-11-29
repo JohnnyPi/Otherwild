@@ -1,8 +1,8 @@
 #nullable enable
-using BlueHarvest.Sim.World;
+using Otherwild.Sim.World;
 using Godot;
 
-namespace BlueHarvest.Game.Tools;
+namespace Otherwild.Game.Tools;
 
 /// <summary>
 /// Builds the editor's tile palettes in code, so there are no tileset files to maintain.

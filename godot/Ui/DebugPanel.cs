@@ -1,10 +1,10 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
-using BlueHarvest.Game.Rendering;
+using Otherwild.Game.Rendering;
 using Godot;
 
-namespace BlueHarvest.Game.Ui;
+namespace Otherwild.Game.Ui;
 
 /// <summary>
 /// Everything that isn't the game: the map overlays, the omniscient creature, the weather presets and a

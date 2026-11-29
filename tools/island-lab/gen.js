@@ -23,7 +23,7 @@ var IslandGen = (function () {
 
   // ---------- portable maths ----------
   // Built only from + - * / and sqrt, which IEEE 754 makes identical on every machine,
-  // so the C# port (BlueHarvest.Sim.World.Generation.GenMath) reproduces every bit.
+  // so the C# port (Otherwild.Sim.World.Generation.GenMath) reproduces every bit.
   const D = (function () {
     const LN2_HI = 0.6931471803691238, LN2_LO = 1.9082149292705877e-10, LN2 = 0.6931471805599453, PI = 3.141592653589793, TWO_PI = 6.283185307179586, HALF_PI = 1.5707963267948966;
     function round(x) { return Math.floor(x + 0.5); }
@@ -3079,7 +3079,7 @@ var IslandGen = (function () {
     return { size, x0: ccx * CHUNK, y0: ccy * CHUNK, height: outH, cover, water: lvl, shade, biome: tBiome, label, ley };
   }
 
-  // ---------- facility areas (step 25b-2): BlueHarvest.Sim.World.Generation.FacilityAreas ----------
+  // ---------- facility areas (step 25b-2): Otherwild.Sim.World.Generation.FacilityAreas ----------
   // Every land cell goes to the facility quickest to walk to, minor facilities' times counting double;
   // cells nobody can walk to go to the nearest facility in a straight line. A facility's footprint (its
   // compound's square) is always its own, and some kinds hold a guaranteed radius. Each area is cut like a pie

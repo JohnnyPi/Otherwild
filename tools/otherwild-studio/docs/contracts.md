@@ -6,11 +6,11 @@
 
 - **Architecture Bible**: definition identity, typed relationships, transactions, workspace metadata, preservation, native ownership.
 - **UX Bible**: visual grammar, navigation, layout, keyboard/focus, accessible alternatives, reader/writer behavior.
-- **Implementation Plan**: order VA.0–VA.15 and gates G0–G6. The BlueHarvest Master Implementation Sequence continues to govern game-side dependencies.
+- **Implementation Plan**: order VA.0–VA.15 and gates G0–G6. The Otherwild Master Implementation Sequence continues to govern game-side dependencies.
 - **C# Content library**: the actual pack/definition schema, ID acceptance, semantic reference validation, handlers, readiness and canonical fingerprint. Do not treat a TypeScript implementation as equivalent without native fixture conformance.
 - **C# simulation**: the only authority for game facts, acquisition, inventory, events, world mutations, persistence and mission completion.
 
-All work is local-first, without telemetry, mandatory accounts, CDN loading or cloud-hosted build services. Otherwild is presentation branding only; keep `.bhs`, `BlueHarvest.*`, `blueharvest.pack/v1`, `blueharvest.content/v1`, and existing qualified IDs unchanged. No invented story text or character canon.
+All work is local-first, without telemetry, mandatory accounts, CDN loading or cloud-hosted build services. Otherwild is presentation branding only; keep `.ows`, `Otherwild.*`, `otherwild.pack/v1`, `otherwild.content/v1`, and existing qualified IDs unchanged. No invented story text or character canon.
 
 ## 2. Initial adapter support and visible capability labels
 
@@ -18,7 +18,7 @@ All work is local-first, without telemetry, mandatory accounts, CDN loading or c
 
 | Domain / kind | Current native schema? | Initial Studio treatment (planned) | Runtime support claim |
 |---|---|---|---|
-| Pack manifest | Yes, `blueharvest.pack/v1` | Parse/import; show dependencies, roots, replacements; preserve original | Loader can validate manifest; not a gameplay mechanic |
+| Pack manifest | Yes, `otherwild.pack/v1` | Parse/import; show dependencies, roots, replacements; preserve original | Loader can validate manifest; not a gameplay mechanic |
 | Narrative: document/dialogue | Yes, `kind: narrative` | **First editable structured adapter**, after VA.2 transactional source repository; source preserved until parity | Readable authoring definitions; playable dialogue/acquisition not certified by loader alone |
 | Item | Yes, `kind: item` | Reference index and read-only inspector initially; richer editor deferred | Supported item handlers present in `SimContent`; test actual action integration per domain |
 | Recipe | Yes | Reference or opaque/read-only initially | Default `process.*` handlers marked not implemented at inspected head |
@@ -26,7 +26,7 @@ All work is local-first, without telemetry, mandatory accounts, CDN loading or c
 | Resource source | Yes | Reference or opaque/read-only initially | Default `resource.harvest` declared not implemented |
 | Device | Yes | Reference or opaque/read-only initially | Default `device.install_and_activate` declared not implemented |
 | NPC/characters, evidence, knowledge, history, placement, situations, missions | **No registered native content kind** in `ContentKinds.cs` | **Design-only** Studio storage with explicit status once phases arrive | None by declaring frontend data; native milestone/adapter required |
-| `.bhs` scripting | Blueprint only in supplied scripting documents; no native kind registered here | Deferred to VA.14 and native compiler/runtime prerequisites | Never assert executable capability from a visual graph |
+| `.ows` scripting | Blueprint only in supplied scripting documents; no native kind registered here | Deferred to VA.14 and native compiler/runtime prerequisites | Never assert executable capability from a visual graph |
 | `otherwild.studio.graph/v1` | **Proposed Studio-only workspace document** | Layout and view metadata only | Not a native content pack format |
 
 **No design-only file** may be slipped into a native `content_roots` folder or have unsupported fields silently stripped to satisfy export. No `.ows` runtime format is authorized.
@@ -34,7 +34,7 @@ All work is local-first, without telemetry, mandatory accounts, CDN loading or c
 ## 3. Stable identity and reference rules
 
 - Pack ID is the namespace, lower-case dotted segments, max **40** characters. Definition ID is `namespace:local`, max **64** characters total, **case sensitive**. Local IDs are native-accepted kebab or catalog form, exactly as `IdRules.cs` defines.
-- Native bare IDs resolve to the **current reading pack**. Legacy Narrative Studio item/device bare refs used its **selected `refPack`** (default `core`) and export as qualified refs; migration must preserve that distinction.
+- Native bare IDs resolve to the **current reading pack**. Legacy Narrative Studio item/device bare refs used its **selected `refPack`** (default `otherwild`) and export as qualified refs; migration must preserve that distinction.
 - Pack dependencies are explicit. Priority sorts independent packs but **does not** authorize replacing definitions; `replaces` must explicitly declare replacements.
 - Definition identity is not a filename, title, node coordinate, array index, or runtime instance ID. Display-title edits do not change content IDs.
 - Graph IDs, node occurrences, edge occurrences and semantic relation keys are separate. A connection is gameplay-semantic only when a typed owning field/relation adapter explicitly supports it.

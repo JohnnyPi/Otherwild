@@ -1,8 +1,8 @@
 #nullable enable
-using BlueHarvest.Sim.Campaigns;
-using BlueHarvest.Sim.World.Generation;
+using Otherwild.Sim.Campaigns;
+using Otherwild.Sim.World.Generation;
 
-namespace BlueHarvest.Game.Island;
+namespace Otherwild.Game.Island;
 
 /// <summary>
 /// What the play scene should start on. The island explorer fills this in before switching scenes

@@ -1,12 +1,12 @@
 #nullable enable
 using System;
-using BlueHarvest.Sim;
-using BlueHarvest.Sim.Power;
-using BlueHarvest.Sim.World;
-using BlueHarvest.Sim.World.Generation;
+using Otherwild.Sim;
+using Otherwild.Sim.Power;
+using Otherwild.Sim.World;
+using Otherwild.Sim.World.Generation;
 using Godot;
 
-namespace BlueHarvest.Game.Rendering;
+namespace Otherwild.Game.Rendering;
 
 /// <summary>
 /// Everything on the map that moves on its own: water (glints on lakes and the open sea, streaks

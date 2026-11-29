@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 
-namespace BlueHarvest.Game.Rendering;
+namespace Otherwild.Game.Rendering;
 
 /// <summary>
 /// The map's glyph vocabulary (design guide §04, settled 21 Nov 2026): which glyphs may be drawn, which
@@ -73,7 +73,7 @@ public static class GlyphSet
             GD.PushWarning("Glyph check: the items didn't load, so their glyphs weren't checked.");
             problems++;
         }
-        foreach (var def in ContentIntegration.GameContent.Catalog?.All ?? System.Array.Empty<BlueHarvest.Sim.Actors.ItemDef>())
+        foreach (var def in ContentIntegration.GameContent.Catalog?.All ?? System.Array.Empty<Otherwild.Sim.Actors.ItemDef>())
         {
             char c = def.Glyph;
             if (!IsApproved(c) || IsReserved(c) || ground.Contains(c))

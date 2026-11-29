@@ -3,7 +3,7 @@
 // Prints the C# table used by IslandWorksTests.
 const G = require('./gen.js');
 const PRIME = 1099511628211n, MASK = (1n << 64n) - 1n;
-function hasher() { // BlueHarvest.Sim.Core.StateHasher
+function hasher() { // Otherwild.Sim.Core.StateHasher
   let h = 14695981039346656037n;
   const add = (u) => { for (let i = 0n; i < 8n; i++) { h ^= (u >> (i * 8n)) & 255n; h = (h * PRIME) & MASK; } };
   const f64 = new Float64Array(1), u64 = new BigUint64Array(f64.buffer);

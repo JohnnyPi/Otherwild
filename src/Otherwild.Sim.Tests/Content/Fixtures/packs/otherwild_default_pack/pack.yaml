@@ -1,0 +1,15 @@
+# A test fixture, not the real default pack (that's P1b, at content/packs/otherwild_default_pack in the repo root).
+schema: otherwild.pack/v1
+id: otherwild
+name: Otherwild default pack (test fixture)
+version: 1.0.0
+requires_game: ">=0.1.0"
+dependencies: []
+priority: 0
+content_roots:
+  - items
+  - recipes
+  - resource-sources
+  - stations
+  - devices
+  - narrative

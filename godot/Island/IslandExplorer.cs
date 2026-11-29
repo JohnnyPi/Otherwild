@@ -3,12 +3,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using BlueHarvest.Game.Saves;
-using BlueHarvest.Game.Ui;
-using BlueHarvest.Sim.World.Generation;
+using Otherwild.Game.Saves;
+using Otherwild.Game.Ui;
+using Otherwild.Sim.World.Generation;
 using Godot;
 
-namespace BlueHarvest.Game.Island;
+namespace Otherwild.Game.Island;
 
 /// <summary>
 /// Island generator and map. Type a seed (or roll one) and generate; drag to pan, wheel to zoom.
@@ -230,7 +230,7 @@ public partial class IslandExplorer : Node2D
         column.AddChild(_hover);
 
         column.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
-        column.AddChild(HudTheme.Text("Drag to pan, wheel to zoom, Home to fit. In the debug view, zoom far in to see the 1 m tiles; E saves the 320 m around the cursor as a .bhmap.", HudTheme.SmallSize, HudTheme.Muted));
+        column.AddChild(HudTheme.Text("Drag to pan, wheel to zoom, Home to fit. In the debug view, zoom far in to see the 1 m tiles; E saves the 320 m around the cursor as a .owmap.", HudTheme.SmallSize, HudTheme.Muted));
         column.AddChild(HudTheme.Text("Click a spot to pick it, then press Enter to walk there.", HudTheme.SmallSize, HudTheme.Amber));
         Button back = HudTheme.PlainButton("Back to menu  (Esc)");
         back.Pressed += () => GetTree().ChangeSceneToFile(FrontMenu.MenuScene);
@@ -466,17 +466,17 @@ public partial class IslandExplorer : Node2D
         _hover.Text = string.Join("\n", lines);
     }
 
-    /// <summary>Debug view: writes the 320 m of island around the cursor as a game map (.bhmap) in the user folder.</summary>
+    /// <summary>Debug view: writes the 320 m of island around the cursor as a game map (.owmap) in the user folder.</summary>
     private void ExportHere()
     {
         if (_world == null) return;
         Vector2 at = MouseCell();
         double xm = at.X * _world.Shape.Cell, ym = at.Y * _world.Shape.Cell;
         if (xm < 0 || ym < 0 || xm >= _world.WidthM || ym >= _world.HeightM) return;
-        string path = $"user://island_{_world.Params.Seed}_{(int)xm}_{(int)ym}.bhmap";
+        string path = $"user://island_{_world.Params.Seed}_{(int)xm}_{(int)ym}.owmap";
         try
         {
-            string text = IslandWindow.ExportBhmap(_world, new IslandChunker(_world), xm, ym);
+            string text = IslandWindow.ExportOwmap(_world, new IslandChunker(_world), xm, ym);
             using FileAccess? file = FileAccess.Open(path, FileAccess.ModeFlags.Write);
             if (file == null) { _status.Text = "Could not write " + path; return; }
             file.StoreString(text);

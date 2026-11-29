@@ -1,5 +1,5 @@
 'use strict';
-// Seed validation in the lab: a port of BlueHarvest.Sim.World.Generation.IslandStats.Measure,
+// Seed validation in the lab: a port of Otherwild.Sim.World.Generation.IslandStats.Measure,
 // IslandWorks.Reachability and IslandChecks (steps 24a–24d), so `island validate` can be run where there
 // is no .NET SDK. Reads a world made with generate({ ..., keepInternals: true }) and never changes it.
 //   node tools/island-lab/checks.js            self-test: the four test islands against the rows the C# tests pin

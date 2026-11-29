@@ -1,12 +1,12 @@
 #nullable enable
 using System.Linq;
-using BlueHarvest.Content;
-using BlueHarvest.Sim;
-using BlueHarvest.Sim.Actors;
-using BlueHarvest.Sim.ContentIntegration;
+using Otherwild.Content;
+using Otherwild.Sim;
+using Otherwild.Sim.Actors;
+using Otherwild.Sim.ContentIntegration;
 using Godot;
 
-namespace BlueHarvest.Game.ContentIntegration;
+namespace Otherwild.Game.ContentIntegration;
 
 /// <summary>
 /// The game's content: the packs in <c>res://Content/packs</c>, loaded once per run, the first time anything asks.

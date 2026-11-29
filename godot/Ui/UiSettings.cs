@@ -1,8 +1,8 @@
 #nullable enable
-using BlueHarvest.Game.Rendering;
+using Otherwild.Game.Rendering;
 using Godot;
 
-namespace BlueHarvest.Game.Ui;
+namespace Otherwild.Game.Ui;
 
 /// <summary>HUD preferences kept between runs in user://ui.cfg: the log's corner and the map's look and motion.</summary>
 public static class UiSettings

@@ -1,7 +1,7 @@
 #nullable enable
 using Godot;
 
-namespace BlueHarvest.Game.Island;
+namespace Otherwild.Game.Island;
 
 /// <summary>
 /// The spot picked on the island explorer's map: a bright outline round its map cell and a crosshair on

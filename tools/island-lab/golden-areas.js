@@ -3,7 +3,7 @@
 // sheets, from gen.js's facilityAreas. Prints the C# table used by FacilityAreasTests.
 const G = require('./gen.js');
 const PRIME = 1099511628211n, MASK = (1n << 64n) - 1n;
-function hasher() { // BlueHarvest.Sim.Core.StateHasher (GenHasher.I)
+function hasher() { // Otherwild.Sim.Core.StateHasher (GenHasher.I)
   let h = 14695981039346656037n;
   const add = (u) => { for (let i = 0n; i < 8n; i++) { h ^= (u >> (i * 8n)) & 255n; h = (h * PRIME) & MASK; } };
   const api = { int(v) { add(BigInt.asUintN(64, BigInt(v))); return api; }, hex() { return '0x' + h.toString(16).toUpperCase().padStart(16, '0') + 'UL'; } };

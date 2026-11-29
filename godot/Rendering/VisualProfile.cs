@@ -1,8 +1,8 @@
 #nullable enable
-using BlueHarvest.Sim.World;
+using Otherwild.Sim.World;
 using Godot;
 
-namespace BlueHarvest.Game.Rendering;
+namespace Otherwild.Game.Rendering;
 
 /// <summary>
 /// How one kind of natural ground looks in the Layered mode: the design guide's visual profile, kept as

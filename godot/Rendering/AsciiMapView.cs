@@ -2,15 +2,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using BlueHarvest.Sim;
-using BlueHarvest.Sim.Actors;
-using BlueHarvest.Sim.Ai;
-using BlueHarvest.Sim.Perception;
-using BlueHarvest.Sim.World;
-using BlueHarvest.Sim.World.Generation;
+using Otherwild.Sim;
+using Otherwild.Sim.Actors;
+using Otherwild.Sim.Ai;
+using Otherwild.Sim.Perception;
+using Otherwild.Sim.World;
+using Otherwild.Sim.World.Generation;
 using Godot;
 
-namespace BlueHarvest.Game.Rendering;
+namespace Otherwild.Game.Rendering;
 
 /// <summary>One remembered contact, as the [6] overlay draws it.</summary>
 /// <param name="Radius">Uncertainty in tiles: the ring's size.</param>
@@ -1288,7 +1288,7 @@ public partial class AsciiMapView : Node2D
 
     private static string Clock(long ticks)
     {
-        long seconds = ticks / BlueHarvest.Sim.Core.Ticks.PerSecond;
+        long seconds = ticks / Otherwild.Sim.Core.Ticks.PerSecond;
         return $"{seconds / 60}:{seconds % 60:D2}";
     }
 

@@ -1,7 +1,7 @@
 #nullable enable
-using BlueHarvest.Sim.Campaigns;
+using Otherwild.Sim.Campaigns;
 
-namespace BlueHarvest.Game.Saves;
+namespace Otherwild.Game.Saves;
 
 /// <summary>
 /// The game's saves, shared by every scene (P3d): the store over <c>user://</c> and the profile, read once and kept.

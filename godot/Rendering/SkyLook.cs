@@ -1,9 +1,9 @@
 #nullable enable
-using BlueHarvest.Sim.World;
+using Otherwild.Sim.World;
 using Godot;
-using Sky = BlueHarvest.Sim.World.Sky; // Godot has a Sky of its own
+using Sky = Otherwild.Sim.World.Sky; // Godot has a Sky of its own
 
-namespace BlueHarvest.Game.Rendering;
+namespace Otherwild.Game.Rendering;
 
 /// <summary>
 /// The colour of the light by time of day: blue at night, rose at sunrise, gold in the low sun, plain

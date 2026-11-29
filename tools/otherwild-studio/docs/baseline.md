@@ -1,7 +1,7 @@
 # VA.0 — read-only source rebaseline
 
 **Date:** 2026-11-24  
-**Target:** `JohnnyPi/BlueHarvest`, **branch `main`**, commit `59dbaa7bcdd3adbf781f338b65174cfc41f3575c`  
+**Target:** `JohnnyPi/Otherwild`, **branch `main`**, commit `59dbaa7bcdd3adbf781f338b65174cfc41f3575c`  
 **Method:** Read-only GitHub connector tree and targeted file inspection; no repository code edits or fixture rewrite.  
 **Status:** Source inventory complete for initial Studio scope. Native build, xUnit, console validation and Godot smoke **not run** in this environment. Local verification and design approval are outstanding.
 
@@ -9,23 +9,23 @@
 
 - The repository metadata identifies **`master` as default**, but **`main` is the working branch**. Always pass `main` explicitly; do not inherit the default branch.
 - `main` head was confirmed by the branch API at the SHA above. Recursive tree contained **627 entries** and reported `truncated: false`.
-- `BlueHarvest.sln`, `src/BlueHarvest.Content/`, `src/BlueHarvest.Sim/`, `src/BlueHarvest.Sim.Tests/`, `src/BlueHarvest.Runner/`, `godot/`, `tools/island-lab/` and `tools/narrative-studio/` exist.
+- `Otherwild.sln`, `src/Otherwild.Content/`, `src/Otherwild.Sim/`, `src/Otherwild.Sim.Tests/`, `src/Otherwild.Runner/`, `godot/`, `tools/island-lab/` and `tools/narrative-studio/` exist.
 - No `tools/otherwild-studio/` existed in that tree. This baseline package proposes that new location; it is not evidence of an existing app.
 
 ## Native source ownership and reviewed contracts
 
 | Existing path | Verified role | Immediate Studio implication |
 |---|---|---|
-| `src/BlueHarvest.Content/Ids/IdRules.cs` and `Ids/ContentId.cs` | Case-sensitive qualified IDs, 64-character total limit; namespace limit 40; exact regexes; bare IDs resolve against current reading pack. | Mirror for *fast* UI checks, then test against native. Do not lowercase IDs. |
+| `src/Otherwild.Content/Ids/IdRules.cs` and `Ids/ContentId.cs` | Case-sensitive qualified IDs, 64-character total limit; namespace limit 40; exact regexes; bare IDs resolve against current reading pack. | Mirror for *fast* UI checks, then test against native. Do not lowercase IDs. |
 | `Definitions/ContentKinds.cs` | Exactly six accepted native `kind` values: `item`, `recipe`, `station`, `resource_source`, `device`, `narrative`. | No NPC, evidence, historical event, placement, situation, or script kind emitted into native packs. |
 | `Definitions/NarrativeDefinition.cs` | `form: document|dialogue`, binding, facts, ordered nodes and choices. | First structured authoring adapter: narrative. |
 | `Schema/DefinitionReader.cs`, `Schema/FieldReader.cs` | Typed field validation and graph validation, including draft/ready differences and unrecognized-field diagnostics. | Native parser is authoritative; UI predictions are not certification. |
-| `Schema/ManifestReader.cs`, `Loading/PackManifest.cs` | `blueharvest.pack/v1`, dependency/version/roots/priority/explicit `replaces`. | Keep all pack manifest semantics; no priority-based implicit replacement. |
+| `Schema/ManifestReader.cs`, `Loading/PackManifest.cs` | `otherwild.pack/v1`, dependency/version/roots/priority/explicit `replaces`. | Keep all pack manifest semantics; no priority-based implicit replacement. |
 | `Yaml/StrictYamlReader.cs`, `Yaml/YamlLimits.cs` | Strict UTF-8, single YAML document, duplicate key and explicit tag rejection; limits 1 MiB, depth 32, node weight 100,000. | Preserve bytes and invalid buffers; never deserialize YAML as code. |
 | `Loading/ContentLoader.cs`, `Registry/ContentRegistry.cs` | Deterministic, ordered pack and reference loading; authoring vs runtime modes; immutable registry and fingerprint. | Keep reference lookup separate from graph visual layout and runtime simulation. |
 | `Handlers/HandlerRegistry.cs` | Default handlers `process.transform`, `process.repair`, `resource.harvest`, `device.install_and_activate` declared **unimplemented**. | A declared handler is not necessarily executable. |
-| `src/BlueHarvest.Sim/ContentIntegration/SimContent.cs` | Adds implemented item handler contracts; `LoadForPlay` currently calls **authoring mode**, with item readiness checked by the session. | Do not present `LoadForPlay` success as universal runtime readiness. |
-| `src/BlueHarvest.Content/Diagnostics/ContentDiagnostic.cs` | Code, severity, file, 1-based line/column, definition ID, message. | Preserve all fields and mode/fingerprint when displaying diagnostics. |
+| `src/Otherwild.Sim/ContentIntegration/SimContent.cs` | Adds implemented item handler contracts; `LoadForPlay` currently calls **authoring mode**, with item readiness checked by the session. | Do not present `LoadForPlay` success as universal runtime readiness. |
+| `src/Otherwild.Content/Diagnostics/ContentDiagnostic.cs` | Code, severity, file, 1-based line/column, definition ID, message. | Preserve all fields and mode/fingerprint when displaying diagnostics. |
 | `tools/narrative-studio/README.md` | Existing browser editor v1.1 with ID, item/device qualification, `location`→`site` migration. | Migration source; keep legacy editor working through parity gate. |
 | `tools/narrative-studio/make-test-fixture.js` | Deletes/recreates the native narrative fixture directory. | **Do not run in a normal baseline pass**; use isolated output for future comparisons. |
 
@@ -39,7 +39,7 @@
 
 ## Fixture inventory and negative cases
 
-**Existing positive fixture**: `src/BlueHarvest.Sim.Tests/Content/Fixtures/packs/` contains `core` and `narrative` packs. `FixturePackTests.cs` asserts **14 definitions** (native authoring mode), fixed content/pack identity, multiline dialogue and terminal content, and **four not-runtime-ready definitions** (`blueharvest.narrative:NAR-TXT-0001`, `core:DEV-ADM-001`, `core:RCP-022`, `core:SRC-005`). These are **source assertions, not a freshly passing test run**.
+**Existing positive fixture**: `src/Otherwild.Sim.Tests/Content/Fixtures/packs/` contains `otherwild_default_pack` and `narrative` packs. `FixturePackTests.cs` asserts **14 definitions** (native authoring mode), fixed content/pack identity, multiline dialogue and terminal content, and **four not-runtime-ready definitions** (`otherwild.narrative:NAR-TXT-0001`, `otherwild:DEV-ADM-001`, `otherwild:RCP-022`, `otherwild:SRC-005`). These are **source assertions, not a freshly passing test run**.
 
 **Existing negative/conformance coverage**: `NarrativeTests.cs`, `StrictYamlTests.cs`, `ContentIdTests.cs` cover invalid starts/targets, duplicates, unreachable nodes, draft/ready behavior, malicious/ambiguous YAML, newline and BOM normalization, precise diagnostics, case sensitivity, and length limits.
 
@@ -54,10 +54,10 @@ git status --short
 git branch --show-current
 git rev-parse HEAD
 dotnet --info
-dotnet build BlueHarvest.sln
-dotnet test BlueHarvest.sln
-dotnet run --project src/BlueHarvest.Runner -- content validate --path src/BlueHarvest.Sim.Tests/Content/Fixtures/packs
-dotnet run --project src/BlueHarvest.Runner -- island validate 1 3
+dotnet build Otherwild.sln
+dotnet test Otherwild.sln
+dotnet run --project src/Otherwild.Runner -- content validate --path src/Otherwild.Sim.Tests/Content/Fixtures/packs
+dotnet run --project src/Otherwild.Runner -- island validate 1 3
 ```
 
 The runner's `content validate --runtime` option is real, but the fixture deliberately includes unsupported definitions. Its nonzero result must be recorded as an **expected readiness failure**, not a broken authoring fixture. `island validate` writes a timestamped report under `reports/` (ignored by Git). See `scripts/collect-baseline.ps1` for log collection. Do not run the destructive legacy fixture generator.

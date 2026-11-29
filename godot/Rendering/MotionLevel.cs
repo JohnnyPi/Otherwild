@@ -1,5 +1,5 @@
 #nullable enable
-namespace BlueHarvest.Game.Rendering;
+namespace Otherwild.Game.Rendering;
 
 /// <summary>
 /// How much the map moves (the design guide's reduced-motion setting). Saved in user://ui.cfg; F4

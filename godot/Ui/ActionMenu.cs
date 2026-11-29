@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 
-namespace BlueHarvest.Game.Ui;
+namespace Otherwild.Game.Ui;
 
 /// <summary>One line in the right-click menu: what it says, an optional hint after it, and what it does.</summary>
 public sealed record MenuChoice(string Text, Action Run, string? Hint = null, bool Enabled = true);

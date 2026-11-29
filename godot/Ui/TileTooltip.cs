@@ -1,7 +1,7 @@
 #nullable enable
 using Godot;
 
-namespace BlueHarvest.Game.Ui;
+namespace Otherwild.Game.Ui;
 
 /// <summary>
 /// The card that follows the mouse over the map: what the tile is, its height against yours, its

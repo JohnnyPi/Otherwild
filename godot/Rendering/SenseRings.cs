@@ -1,11 +1,11 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
-using BlueHarvest.Sim.Perception;
-using BlueHarvest.Sim.World;
+using Otherwild.Sim.Perception;
+using Otherwild.Sim.World;
 using Godot;
 
-namespace BlueHarvest.Game.Rendering;
+namespace Otherwild.Game.Rendering;
 
 /// <summary>
 /// The senses drawn on the map (view option "Sense cues"): where a sound, a smell or a tremor comes

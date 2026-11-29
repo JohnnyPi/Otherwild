@@ -2,13 +2,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using BlueHarvest.Game.Ui;
-using BlueHarvest.Sim;
-using BlueHarvest.Sim.Actors;
-using BlueHarvest.Sim.World;
-using Sky = BlueHarvest.Sim.World.Sky; // Godot has a Sky of its own
+using Otherwild.Game.Ui;
+using Otherwild.Sim;
+using Otherwild.Sim.Actors;
+using Otherwild.Sim.World;
+using Sky = Otherwild.Sim.World.Sky; // Godot has a Sky of its own
 
-namespace BlueHarvest.Game;
+namespace Otherwild.Game;
 
 /// <summary>
 /// Waiting for the light to change: Z sits the player down until the next dawn or dusk, a game minute

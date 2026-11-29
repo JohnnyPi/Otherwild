@@ -1,10 +1,10 @@
 #nullable enable
 using System.IO;
-using BlueHarvest.Sim.Campaigns;
+using Otherwild.Sim.Campaigns;
 using Godot;
 using FileAccess = Godot.FileAccess;
 
-namespace BlueHarvest.Game.Saves;
+namespace Otherwild.Game.Saves;
 
 /// <summary>
 /// The saves on disk, under <c>user://</c> (P3d). A write goes to <c>.tmp</c> first; only once it's complete does it

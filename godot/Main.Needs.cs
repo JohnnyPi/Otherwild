@@ -1,13 +1,13 @@
 #nullable enable
 using System.Collections.Generic;
-using BlueHarvest.Game.Ui;
-using BlueHarvest.Sim;
-using BlueHarvest.Sim.Actors;
-using BlueHarvest.Sim.World;
-using Direction = BlueHarvest.Sim.World.Direction;
-using BlueHarvest.Sim.ContentIntegration;
+using Otherwild.Game.Ui;
+using Otherwild.Sim;
+using Otherwild.Sim.Actors;
+using Otherwild.Sim.World;
+using Direction = Otherwild.Sim.World.Direction;
+using Otherwild.Sim.ContentIntegration;
 
-namespace BlueHarvest.Game;
+namespace Otherwild.Game;
 
 /// <summary>Hunger, thirst, sleep, pain, breath, warmth and sickness in the log, the sidebar and the menu; drinking from streams.</summary>
 public partial class Main

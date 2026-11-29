@@ -1,8 +1,8 @@
 #nullable enable
-using BlueHarvest.Sim.World;
+using Otherwild.Sim.World;
 using Godot;
 
-namespace BlueHarvest.Game.Rendering;
+namespace Otherwild.Game.Rendering;
 
 /// <summary>
 /// Which built world a tile belongs to, for the Layered look (design guide §07–08, decisions of 21 Nov
