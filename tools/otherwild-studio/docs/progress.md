@@ -29,3 +29,25 @@
 - No changes to the C# simulation/native content schema or the legacy editor.
 
 **Never report a task passed just because a source fixture specifies its expected result.**
+
+## VA.1-A — scaffold and pinned toolchain
+
+- **Base:** `feature/otherwild-studio` @ f6584c6.
+- **Evidence (user's machine, 29 Nov 2026):** `npm ci` (244 packages, 0 vulnerabilities), `npm run lint` clean, and `npm run build` (vite 8.3.8, 20 modules). `npm test` ran vitest 4.1.12 with 2 files and **3/3** passing. Node 22.14.0.
+- **Result:** the toolchain is installed and pinned. `App.tsx` was still Vite's starter page.
+
+## VA.1-B — shell landmarks and responsive docks
+
+- **Base:** `feature/otherwild-studio` @ e18c7db.
+- **Scope:**
+  - **The regions:** the shell (`src/app/Shell.tsx`), with top bar, workspace navigation, explorer, editor, inspector, problems and status line as labelled landmarks.
+  - **The layouts:** wide, intermediate and compact (`src/app/layout.ts`; 1280 and 900 px, the UX bible's proposed values). Each layout's arrangement lives in a pure reducer (`src/app/shellState.ts`) and survives a resize across breakpoints.
+  - **The workspace list:** `src/app/workspaces.ts`. Only Project opens; the rest are labelled with their plan phase and have no controls.
+  - **The palette:** design tokens from UX §4.1 (`src/styles/tokens.css`), with selection, focus, warning and error as separate tokens.
+  - **The starter page is gone:** Vite's starter assets and styles are removed, and the favicon replaced.
+- **Non-goals:** tabs and the sample project (VA.1-C), keyboard shortcuts and the offline proof (VA.1-D), browser end-to-end tests (VA.1-E), resizable splitters and panel-size persistence (later in VA.1, or VA.3), and any content, graph or native bridge.
+- **Tests:**
+  - `src/test/layout.test.ts` (4) and `src/test/shellState.test.ts` (7). These were type-checked with TypeScript 7.0.2 and run against a stand-in for vitest where the work was written: **11/11**.
+  - `src/test/shell.test.tsx` (7, jsdom): landmarks, planned workspaces without controls, panel toggles, problems collapse, the intermediate overlay with Escape and Pin, compact surfaces, and no external links.
+  - **Expect 21 in all** (3 from VA.1-A plus 18 new).
+- **Result:** **delivered, waiting for the user's run.**

@@ -1,0 +1,1913 @@
+diff --git a/tools/otherwild-studio/README.md b/tools/otherwild-studio/README.md
+index fab1334..1588ed9 100644
+--- a/tools/otherwild-studio/README.md
++++ b/tools/otherwild-studio/README.md
+@@ -2,31 +2,62 @@
+ 
+ > Reality is optional. Survival is not.
+ 
+-**Phase: VA.0 — repository rebaseline and contract lock (review pending).**
++**Phase: VA.1-B, the application shell.** (VA.0's docs are in; VA.1-A's pinned scaffold passed on 29 Nov 2026.)
+ 
+-Otherwild Studio is the planned offline-first React/TypeScript/Vite authoring application for *Otherwild: The Impossible Eden*. It will live at `tools/otherwild-studio/`, alongside the existing `tools/narrative-studio/`. This folder currently contains **planning, audit, and reproducibility artifacts only**. There is **no running React app**, no graph editor, and no installed native bridge yet.
++Otherwild Studio is the offline-first React/TypeScript/Vite authoring application for *Otherwild: The Impossible Eden*. It lives at `tools/otherwild-studio/`, alongside the existing `tools/narrative-studio/`, which stays in use until the Studio reaches parity (G3).
++
++## What runs today
++
++The application shell (UX §3):
++
++- **Regions:** a top bar, workspace navigation, an explorer, the editor, an inspector, a collapsible problems panel and a status line, each a labelled landmark.
++- **Three layouts by width:**
++  - **wide (1280 px and up):** all three columns docked;
++  - **intermediate (900–1279 px):** a side panel opens over the editor, Escape closes it, and one panel can be pinned;
++  - **compact (below 900 px):** one surface at a time, switched between Explorer, Editor and Inspector.
++- **Each layout keeps its own arrangement,** so resizing across a breakpoint and back loses nothing.
++- **Workspaces:** only **Project** can be opened. The other ten are listed under *Planned* with the phase that brings each one, and have no controls.
++- **No project is open yet.** A labelled sample project comes in VA.1-C; real projects need the content repository (VA.2) and project safety (VA.5).
++- **Local only:** system fonts, nothing fetched, no external links.
++
++## Commands (from this folder)
++
++```powershell
++npm ci
++npm run lint
++npm run build
++npm test
++npm run dev        # http://127.0.0.1:5174
++```
++
++Node 22.14.0 and npm 11 (see `.nvmrc` and `package.json` engines). Dependencies are pinned exactly (`.npmrc` has `save-exact=true`), with `package-lock.json` committed.
+ 
+ ## Start here
+ 
+-- [`docs/baseline.md`](docs/baseline.md) — observed `main` source inventory, CLI contracts, environment limitations, and baseline commands.
+-- [`docs/contracts.md`](docs/contracts.md) — authority boundaries, first supported adapter, identity, content and graph rules, proposed decisions for review.
+-- [`docs/progress.md`](docs/progress.md) — VA.0 evidence, pending gates, and the bounded VA.1 sequence.
+-- [`scripts/collect-baseline.ps1`](scripts/collect-baseline.ps1) — optional Windows PowerShell collection of *actual local* build, test, and content validation results. Does not rewrite fixture packs.
++- [`docs/baseline.md`](docs/baseline.md): the observed source inventory, CLI contracts, environment limits and baseline commands.
++- [`docs/contracts.md`](docs/contracts.md): authority boundaries, the first supported adapter, identity, content and graph rules, and proposed decisions for review.
++- [`docs/progress.md`](docs/progress.md): the delivery ledger.
++- [`scripts/collect-baseline.ps1`](scripts/collect-baseline.ps1): an optional collection of local build, test and content-validation results. It doesn't rewrite fixture packs.
+ 
+ ## Source authority
+ 
+-The three companions supplied for this milestone are:
++The three companion documents, in the project:
+ 
+-1. `Otherwild_Studio_Architecture_Bible_v1_0.md` — identity, semantic graphs, edit and storage boundaries.
+-2. `Otherwild_Studio_UX_Design_Bible_v1_0.md` — layout, navigation, accessibility and authoring experience.
+-3. `Otherwild_Studio_Implementation_Plan_v1_0.md` — VA.0–VA.15 dependencies and gates.
++1. `Otherwild_Studio_Architecture_Bible_v1_0.md`: identity, semantic graphs, edit and storage boundaries.
++2. `Otherwild_Studio_UX_Design_Bible_v1_0.md`: layout, navigation, accessibility and the authoring experience.
++3. `Otherwild_Studio_Implementation_Plan_v1_0.md`: the VA.0–VA.15 dependencies and gates.
+ 
+-The native `BlueHarvest.Content` code remains the authority for pack parsing, IDs, schema validation, handler declarations and fingerprints. The Studio is **not** allowed to invent executable native kinds, effects, or save formats.
++The native `BlueHarvest.Content` code remains the authority for pack parsing, IDs, schema validation, handler declarations and fingerprints. The Studio is **not** allowed to invent executable native kinds, effects or save formats.
+ 
+ ## Technical branding rule
+ 
+-Otherwild is the public product name. `JohnnyPi/BlueHarvest`, `BlueHarvest.*` C# identifiers, `blueharvest.pack/v1`, `blueharvest.content/v1`, and `.bhs` stay unchanged. `Otherwild Script` and `.ows` are not supported runtime formats.
++Otherwild is the public product name. `JohnnyPi/BlueHarvest`, the `BlueHarvest.*` C# identifiers, `blueharvest.pack/v1`, `blueharvest.content/v1` and `.bhs` stay unchanged. `Otherwild Script` and `.ows` are not supported runtime formats.
++
++## Next
+ 
+-## Next milestone
++VA.1 continues, step by step:
++- **C:** tabs, navigation state and the labelled sample project;
++- **D:** keyboard and focus, and proof that nothing is fetched;
++- **E:** a browser smoke test and the build gate.
+ 
+-Once the baseline is run and reviewed, VA.1 builds a real React/TypeScript/Vite shell with tested explorer, tabs, inspector, problems, status, responsive behavior, local-only asset loading and a synthetic fixture. Commit a verified `package-lock.json` and pinned dependencies *with* the app. Do not mark VA.1 done based on an uninstalled scaffold.
++VA.2, the content repository, follows once VA.1's gate passes.
+diff --git a/tools/otherwild-studio/docs/progress.md b/tools/otherwild-studio/docs/progress.md
+index c508a52..24a088f 100644
+--- a/tools/otherwild-studio/docs/progress.md
++++ b/tools/otherwild-studio/docs/progress.md
+@@ -29,3 +29,25 @@
+ - No changes to the C# simulation/native content schema or the legacy editor.
+ 
+ **Never report a task passed just because a source fixture specifies its expected result.**
++
++## VA.1-A — scaffold and pinned toolchain
++
++- **Base:** `feature/otherwild-studio` @ f6584c6.
++- **Evidence (user's machine, 29 Nov 2026):** `npm ci` (244 packages, 0 vulnerabilities), `npm run lint` clean, and `npm run build` (vite 8.3.8, 20 modules). `npm test` ran vitest 4.1.12 with 2 files and **3/3** passing. Node 22.14.0.
++- **Result:** the toolchain is installed and pinned. `App.tsx` was still Vite's starter page.
++
++## VA.1-B — shell landmarks and responsive docks
++
++- **Base:** `feature/otherwild-studio` @ e18c7db.
++- **Scope:**
++  - **The regions:** the shell (`src/app/Shell.tsx`), with top bar, workspace navigation, explorer, editor, inspector, problems and status line as labelled landmarks.
++  - **The layouts:** wide, intermediate and compact (`src/app/layout.ts`; 1280 and 900 px, the UX bible's proposed values). Each layout's arrangement lives in a pure reducer (`src/app/shellState.ts`) and survives a resize across breakpoints.
++  - **The workspace list:** `src/app/workspaces.ts`. Only Project opens; the rest are labelled with their plan phase and have no controls.
++  - **The palette:** design tokens from UX §4.1 (`src/styles/tokens.css`), with selection, focus, warning and error as separate tokens.
++  - **The starter page is gone:** Vite's starter assets and styles are removed, and the favicon replaced.
++- **Non-goals:** tabs and the sample project (VA.1-C), keyboard shortcuts and the offline proof (VA.1-D), browser end-to-end tests (VA.1-E), resizable splitters and panel-size persistence (later in VA.1, or VA.3), and any content, graph or native bridge.
++- **Tests:**
++  - `src/test/layout.test.ts` (4) and `src/test/shellState.test.ts` (7). These were type-checked with TypeScript 7.0.2 and run against a stand-in for vitest where the work was written: **11/11**.
++  - `src/test/shell.test.tsx` (7, jsdom): landmarks, planned workspaces without controls, panel toggles, problems collapse, the intermediate overlay with Escape and Pin, compact surfaces, and no external links.
++  - **Expect 21 in all** (3 from VA.1-A plus 18 new).
++- **Result:** **delivered, waiting for the user's run.**
+diff --git a/tools/otherwild-studio/index.html b/tools/otherwild-studio/index.html
+index 385da79..fe965b1 100644
+--- a/tools/otherwild-studio/index.html
++++ b/tools/otherwild-studio/index.html
+@@ -4,7 +4,7 @@
+     <meta charset="UTF-8" />
+     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+-    <title>otherwild-studio-scaffold</title>
++    <title>Otherwild Studio</title>
+   </head>
+   <body>
+     <div id="root"></div>
+diff --git a/tools/otherwild-studio/public/favicon.svg b/tools/otherwild-studio/public/favicon.svg
+index 6893eb1..d80cb90 100644
+--- a/tools/otherwild-studio/public/favicon.svg
++++ b/tools/otherwild-studio/public/favicon.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="48" height="46" fill="none" viewBox="0 0 48 46"><path fill="#863bff" d="M25.946 44.938c-.664.845-2.021.375-2.021-.698V33.937a2.26 2.26 0 0 0-2.262-2.262H10.287c-.92 0-1.456-1.04-.92-1.788l7.48-10.471c1.07-1.497 0-3.578-1.842-3.578H1.237c-.92 0-1.456-1.04-.92-1.788L10.013.474c.214-.297.556-.474.92-.474h28.894c.92 0 1.456 1.04.92 1.788l-7.48 10.471c-1.07 1.498 0 3.579 1.842 3.579h11.377c.943 0 1.473 1.088.89 1.83L25.947 44.94z" style="fill:#863bff;fill:color(display-p3 .5252 .23 1);fill-opacity:1"/><mask id="a" width="48" height="46" x="0" y="0" maskUnits="userSpaceOnUse" style="mask-type:alpha"><path fill="#000" d="M25.842 44.938c-.664.844-2.021.375-2.021-.698V33.937a2.26 2.26 0 0 0-2.262-2.262H10.183c-.92 0-1.456-1.04-.92-1.788l7.48-10.471c1.07-1.498 0-3.579-1.842-3.579H1.133c-.92 0-1.456-1.04-.92-1.787L9.91.473c.214-.297.556-.474.92-.474h28.894c.92 0 1.456 1.04.92 1.788l-7.48 10.471c-1.07 1.498 0 3.578 1.842 3.578h11.377c.943 0 1.473 1.088.89 1.832L25.843 44.94z" style="fill:#000;fill-opacity:1"/></mask><g mask="url(#a)"><g filter="url(#b)"><ellipse cx="5.508" cy="14.704" fill="#ede6ff" rx="5.508" ry="14.704" style="fill:#ede6ff;fill:color(display-p3 .9275 .9033 1);fill-opacity:1" transform="matrix(.00324 1 1 -.00324 -4.47 31.516)"/></g><g filter="url(#c)"><ellipse cx="10.399" cy="29.851" fill="#ede6ff" rx="10.399" ry="29.851" style="fill:#ede6ff;fill:color(display-p3 .9275 .9033 1);fill-opacity:1" transform="matrix(.00324 1 1 -.00324 -39.328 7.883)"/></g><g filter="url(#d)"><ellipse cx="5.508" cy="30.487" fill="#7e14ff" rx="5.508" ry="30.487" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(89.814 -25.913 -14.639)scale(1 -1)"/></g><g filter="url(#e)"><ellipse cx="5.508" cy="30.599" fill="#7e14ff" rx="5.508" ry="30.599" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(89.814 -32.644 -3.334)scale(1 -1)"/></g><g filter="url(#f)"><ellipse cx="5.508" cy="30.599" fill="#7e14ff" rx="5.508" ry="30.599" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="matrix(.00324 1 1 -.00324 -34.34 30.47)"/></g><g filter="url(#g)"><ellipse cx="14.072" cy="22.078" fill="#ede6ff" rx="14.072" ry="22.078" style="fill:#ede6ff;fill:color(display-p3 .9275 .9033 1);fill-opacity:1" transform="rotate(93.35 24.506 48.493)scale(-1 1)"/></g><g filter="url(#h)"><ellipse cx="3.47" cy="21.501" fill="#7e14ff" rx="3.47" ry="21.501" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(89.009 28.708 47.59)scale(-1 1)"/></g><g filter="url(#i)"><ellipse cx="3.47" cy="21.501" fill="#7e14ff" rx="3.47" ry="21.501" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(89.009 28.708 47.59)scale(-1 1)"/></g><g filter="url(#j)"><ellipse cx=".387" cy="8.972" fill="#7e14ff" rx="4.407" ry="29.108" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(39.51 .387 8.972)"/></g><g filter="url(#k)"><ellipse cx="47.523" cy="-6.092" fill="#7e14ff" rx="4.407" ry="29.108" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(37.892 47.523 -6.092)"/></g><g filter="url(#l)"><ellipse cx="41.412" cy="6.333" fill="#47bfff" rx="5.971" ry="9.665" style="fill:#47bfff;fill:color(display-p3 .2799 .748 1);fill-opacity:1" transform="rotate(37.892 41.412 6.333)"/></g><g filter="url(#m)"><ellipse cx="-1.879" cy="38.332" fill="#7e14ff" rx="4.407" ry="29.108" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(37.892 -1.88 38.332)"/></g><g filter="url(#n)"><ellipse cx="-1.879" cy="38.332" fill="#7e14ff" rx="4.407" ry="29.108" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(37.892 -1.88 38.332)"/></g><g filter="url(#o)"><ellipse cx="35.651" cy="29.907" fill="#7e14ff" rx="4.407" ry="29.108" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(37.892 35.651 29.907)"/></g><g filter="url(#p)"><ellipse cx="38.418" cy="32.4" fill="#47bfff" rx="5.971" ry="15.297" style="fill:#47bfff;fill:color(display-p3 .2799 .748 1);fill-opacity:1" transform="rotate(37.892 38.418 32.4)"/></g></g><defs><filter id="b" width="60.045" height="41.654" x="-19.77" y="16.149" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="7.659"/></filter><filter id="c" width="90.34" height="51.437" x="-54.613" y="-7.533" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="7.659"/></filter><filter id="d" width="79.355" height="29.4" x="-49.64" y="2.03" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="e" width="79.579" height="29.4" x="-45.045" y="20.029" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="f" width="79.579" height="29.4" x="-43.513" y="21.178" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="g" width="74.749" height="58.852" x="15.756" y="-17.901" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="7.659"/></filter><filter id="h" width="61.377" height="25.362" x="23.548" y="2.284" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="i" width="61.377" height="25.362" x="23.548" y="2.284" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="j" width="56.045" height="63.649" x="-27.636" y="-22.853" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="k" width="54.814" height="64.646" x="20.116" y="-38.415" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="l" width="33.541" height="35.313" x="24.641" y="-11.323" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="m" width="54.814" height="64.646" x="-29.286" y="6.009" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="n" width="54.814" height="64.646" x="-29.286" y="6.009" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="o" width="54.814" height="64.646" x="8.244" y="-2.416" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="p" width="39.409" height="43.623" x="18.713" y="10.588" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter></defs></svg>
+\ No newline at end of file
++<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#42694c"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="#faf8f2" stroke-width="3"/><path d="M16 9.5v13" stroke="#faf8f2" stroke-width="2" stroke-linecap="round"/></svg>
+diff --git a/tools/otherwild-studio/public/icons.svg b/tools/otherwild-studio/public/icons.svg
+deleted file mode 100644
+index e952219..0000000
+--- a/tools/otherwild-studio/public/icons.svg
++++ /dev/null
+@@ -1,24 +0,0 @@
+-<svg xmlns="http://www.w3.org/2000/svg">
+-  <symbol id="bluesky-icon" viewBox="0 0 16 17">
+-    <g clip-path="url(#bluesky-clip)"><path fill="#08060d" d="M7.75 7.735c-.693-1.348-2.58-3.86-4.334-5.097-1.68-1.187-2.32-.981-2.74-.79C.188 2.065.1 2.812.1 3.251s.241 3.602.398 4.13c.52 1.744 2.367 2.333 4.07 2.145-2.495.37-4.71 1.278-1.805 4.512 3.196 3.309 4.38-.71 4.987-2.746.608 2.036 1.307 5.91 4.93 2.746 2.72-2.746.747-4.143-1.747-4.512 1.702.189 3.55-.4 4.07-2.145.156-.528.397-3.691.397-4.13s-.088-1.186-.575-1.406c-.42-.19-1.06-.395-2.741.79-1.755 1.24-3.64 3.752-4.334 5.099"/></g>
+-    <defs><clipPath id="bluesky-clip"><path fill="#fff" d="M.1.85h15.3v15.3H.1z"/></clipPath></defs>
+-  </symbol>
+-  <symbol id="discord-icon" viewBox="0 0 20 19">
+-    <path fill="#08060d" d="M16.224 3.768a14.5 14.5 0 0 0-3.67-1.153c-.158.286-.343.67-.47.976a13.5 13.5 0 0 0-4.067 0c-.128-.306-.317-.69-.476-.976A14.4 14.4 0 0 0 3.868 3.77C1.546 7.28.916 10.703 1.231 14.077a14.7 14.7 0 0 0 4.5 2.306q.545-.748.965-1.587a9.5 9.5 0 0 1-1.518-.74q.191-.14.372-.293c2.927 1.369 6.107 1.369 8.999 0q.183.152.372.294-.723.437-1.52.74.418.838.963 1.588a14.6 14.6 0 0 0 4.504-2.308c.37-3.911-.63-7.302-2.644-10.309m-9.13 8.234c-.878 0-1.599-.82-1.599-1.82 0-.998.705-1.82 1.6-1.82.894 0 1.614.82 1.599 1.82.001 1-.705 1.82-1.6 1.82m5.91 0c-.878 0-1.599-.82-1.599-1.82 0-.998.705-1.82 1.6-1.82.893 0 1.614.82 1.599 1.82 0 1-.706 1.82-1.6 1.82"/>
+-  </symbol>
+-  <symbol id="documentation-icon" viewBox="0 0 21 20">
+-    <path fill="none" stroke="#aa3bff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.35" d="m15.5 13.333 1.533 1.322c.645.555.967.833.967 1.178s-.322.623-.967 1.179L15.5 18.333m-3.333-5-1.534 1.322c-.644.555-.966.833-.966 1.178s.322.623.966 1.179l1.534 1.321"/>
+-    <path fill="none" stroke="#aa3bff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.35" d="M17.167 10.836v-4.32c0-1.41 0-2.117-.224-2.68-.359-.906-1.118-1.621-2.08-1.96-.599-.21-1.349-.21-2.848-.21-2.623 0-3.935 0-4.983.369-1.684.591-3.013 1.842-3.641 3.428C3 6.449 3 7.684 3 10.154v2.122c0 2.558 0 3.838.706 4.726q.306.383.713.671c.76.536 1.79.64 3.581.66"/>
+-    <path fill="none" stroke="#aa3bff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.35" d="M3 10a2.78 2.78 0 0 1 2.778-2.778c.555 0 1.209.097 1.748-.047.48-.129.854-.503.982-.982.145-.54.048-1.194.048-1.749a2.78 2.78 0 0 1 2.777-2.777"/>
+-  </symbol>
+-  <symbol id="github-icon" viewBox="0 0 19 19">
+-    <path fill="#08060d" fill-rule="evenodd" d="M9.356 1.85C5.05 1.85 1.57 5.356 1.57 9.694a7.84 7.84 0 0 0 5.324 7.44c.387.079.528-.168.528-.376 0-.182-.013-.805-.013-1.454-2.165.467-2.616-.935-2.616-.935-.349-.91-.864-1.143-.864-1.143-.71-.48.051-.48.051-.48.787.051 1.2.805 1.2.805.695 1.194 1.817.857 2.268.649.064-.507.27-.857.49-1.052-1.728-.182-3.545-.857-3.545-3.87 0-.857.31-1.558.8-2.104-.078-.195-.349-1 .077-2.078 0 0 .657-.208 2.14.805a7.5 7.5 0 0 1 1.946-.26c.657 0 1.328.092 1.946.26 1.483-1.013 2.14-.805 2.14-.805.426 1.078.155 1.883.078 2.078.502.546.799 1.247.799 2.104 0 3.013-1.818 3.675-3.558 3.87.284.247.528.714.528 1.454 0 1.052-.012 1.896-.012 2.156 0 .208.142.455.528.377a7.84 7.84 0 0 0 5.324-7.441c.013-4.338-3.48-7.844-7.773-7.844" clip-rule="evenodd"/>
+-  </symbol>
+-  <symbol id="social-icon" viewBox="0 0 20 20">
+-    <path fill="none" stroke="#aa3bff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.35" d="M12.5 6.667a4.167 4.167 0 1 0-8.334 0 4.167 4.167 0 0 0 8.334 0"/>
+-    <path fill="none" stroke="#aa3bff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.35" d="M2.5 16.667a5.833 5.833 0 0 1 8.75-5.053m3.837.474.513 1.035c.07.144.257.282.414.309l.93.155c.596.1.736.536.307.965l-.723.73a.64.64 0 0 0-.152.531l.207.903c.164.715-.213.991-.84.618l-.872-.52a.63.63 0 0 0-.577 0l-.872.52c-.624.373-1.003.094-.84-.618l.207-.903a.64.64 0 0 0-.152-.532l-.723-.729c-.426-.43-.289-.864.306-.964l.93-.156a.64.64 0 0 0 .412-.31l.513-1.034c.28-.562.735-.562 1.012 0"/>
+-  </symbol>
+-  <symbol id="x-icon" viewBox="0 0 19 19">
+-    <path fill="#08060d" fill-rule="evenodd" d="M1.893 1.98c.052.072 1.245 1.769 2.653 3.77l2.892 4.114c.183.261.333.48.333.486s-.068.089-.152.183l-.522.593-.765.867-3.597 4.087c-.375.426-.734.834-.798.905a1 1 0 0 0-.118.148c0 .01.236.017.664.017h.663l.729-.83c.4-.457.796-.906.879-.999a692 692 0 0 0 1.794-2.038c.034-.037.301-.34.594-.675l.551-.624.345-.392a7 7 0 0 1 .34-.374c.006 0 .93 1.306 2.052 2.903l2.084 2.965.045.063h2.275c1.87 0 2.273-.003 2.266-.021-.008-.02-1.098-1.572-3.894-5.547-2.013-2.862-2.28-3.246-2.273-3.266.008-.019.282-.332 2.085-2.38l2-2.274 1.567-1.782c.022-.028-.016-.03-.65-.03h-.674l-.3.342a871 871 0 0 1-1.782 2.025c-.067.075-.405.458-.75.852a100 100 0 0 1-.803.91c-.148.172-.299.344-.99 1.127-.304.343-.32.358-.345.327-.015-.019-.904-1.282-1.976-2.808L6.365 1.85H1.8zm1.782.91 8.078 11.294c.772 1.08 1.413 1.973 1.425 1.984.016.017.241.02 1.05.017l1.03-.004-2.694-3.766L7.796 5.75 5.722 2.852l-1.039-.004-1.039-.004z" clip-rule="evenodd"/>
+-  </symbol>
+-</svg>
+diff --git a/tools/otherwild-studio/src/App.css b/tools/otherwild-studio/src/App.css
+deleted file mode 100644
+index f90339d..0000000
+--- a/tools/otherwild-studio/src/App.css
++++ /dev/null
+@@ -1,184 +0,0 @@
+-.counter {
+-  font-size: 16px;
+-  padding: 5px 10px;
+-  border-radius: 5px;
+-  color: var(--accent);
+-  background: var(--accent-bg);
+-  border: 2px solid transparent;
+-  transition: border-color 0.3s;
+-  margin-bottom: 24px;
+-
+-  &:hover {
+-    border-color: var(--accent-border);
+-  }
+-  &:focus-visible {
+-    outline: 2px solid var(--accent);
+-    outline-offset: 2px;
+-  }
+-}
+-
+-.hero {
+-  position: relative;
+-
+-  .base,
+-  .framework,
+-  .vite {
+-    inset-inline: 0;
+-    margin: 0 auto;
+-  }
+-
+-  .base {
+-    width: 170px;
+-    position: relative;
+-    z-index: 0;
+-  }
+-
+-  .framework,
+-  .vite {
+-    position: absolute;
+-  }
+-
+-  .framework {
+-    z-index: 1;
+-    top: 34px;
+-    height: 28px;
+-    transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg)
+-      scale(1.4);
+-  }
+-
+-  .vite {
+-    z-index: 0;
+-    top: 107px;
+-    height: 26px;
+-    width: auto;
+-    transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg)
+-      scale(0.8);
+-  }
+-}
+-
+-#center {
+-  display: flex;
+-  flex-direction: column;
+-  gap: 25px;
+-  place-content: center;
+-  place-items: center;
+-  flex-grow: 1;
+-
+-  @media (max-width: 1024px) {
+-    padding: 32px 20px 24px;
+-    gap: 18px;
+-  }
+-}
+-
+-#next-steps {
+-  display: flex;
+-  border-top: 1px solid var(--border);
+-  text-align: left;
+-
+-  & > div {
+-    flex: 1 1 0;
+-    padding: 32px;
+-    @media (max-width: 1024px) {
+-      padding: 24px 20px;
+-    }
+-  }
+-
+-  .icon {
+-    margin-bottom: 16px;
+-    width: 22px;
+-    height: 22px;
+-  }
+-
+-  @media (max-width: 1024px) {
+-    flex-direction: column;
+-    text-align: center;
+-  }
+-}
+-
+-#docs {
+-  border-right: 1px solid var(--border);
+-
+-  @media (max-width: 1024px) {
+-    border-right: none;
+-    border-bottom: 1px solid var(--border);
+-  }
+-}
+-
+-#next-steps ul {
+-  list-style: none;
+-  padding: 0;
+-  display: flex;
+-  gap: 8px;
+-  margin: 32px 0 0;
+-
+-  .logo {
+-    height: 18px;
+-  }
+-
+-  a {
+-    color: var(--text-h);
+-    font-size: 16px;
+-    border-radius: 6px;
+-    background: var(--social-bg);
+-    display: flex;
+-    padding: 6px 12px;
+-    align-items: center;
+-    gap: 8px;
+-    text-decoration: none;
+-    transition: box-shadow 0.3s;
+-
+-    &:hover {
+-      box-shadow: var(--shadow);
+-    }
+-    .button-icon {
+-      height: 18px;
+-      width: 18px;
+-    }
+-  }
+-
+-  @media (max-width: 1024px) {
+-    margin-top: 20px;
+-    flex-wrap: wrap;
+-    justify-content: center;
+-
+-    li {
+-      flex: 1 1 calc(50% - 8px);
+-    }
+-
+-    a {
+-      width: 100%;
+-      justify-content: center;
+-      box-sizing: border-box;
+-    }
+-  }
+-}
+-
+-#spacer {
+-  height: 88px;
+-  border-top: 1px solid var(--border);
+-  @media (max-width: 1024px) {
+-    height: 48px;
+-  }
+-}
+-
+-.ticks {
+-  position: relative;
+-  width: 100%;
+-
+-  &::before,
+-  &::after {
+-    content: '';
+-    position: absolute;
+-    top: -4.5px;
+-    border: 5px solid transparent;
+-  }
+-
+-  &::before {
+-    left: 0;
+-    border-left-color: var(--border);
+-  }
+-  &::after {
+-    right: 0;
+-    border-right-color: var(--border);
+-  }
+-}
+diff --git a/tools/otherwild-studio/src/App.tsx b/tools/otherwild-studio/src/App.tsx
+deleted file mode 100644
+index 9ca8e8d..0000000
+--- a/tools/otherwild-studio/src/App.tsx
++++ /dev/null
+@@ -1,122 +0,0 @@
+-import { useState } from 'react'
+-import heroImg from './assets/hero.png'
+-import reactLogo from './assets/react.svg'
+-import viteLogo from './assets/vite.svg'
+-import './App.css'
+-
+-function App() {
+-  const [count, setCount] = useState(0)
+-
+-  return (
+-    <>
+-      <section id="center">
+-        <div className="hero">
+-          <img src={heroImg} className="base" width="170" height="179" alt="" />
+-          <img src={reactLogo} className="framework" alt="React logo" />
+-          <img src={viteLogo} className="vite" alt="Vite logo" />
+-        </div>
+-        <div>
+-          <h1>Get started</h1>
+-          <p>
+-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
+-          </p>
+-        </div>
+-        <button
+-          type="button"
+-          className="counter"
+-          onClick={() => setCount((count) => count + 1)}
+-        >
+-          Count is {count}
+-        </button>
+-      </section>
+-
+-      <div className="ticks"></div>
+-
+-      <section id="next-steps">
+-        <div id="docs">
+-          <svg className="icon" role="presentation" aria-hidden="true">
+-            <use href="/icons.svg#documentation-icon"></use>
+-          </svg>
+-          <h2>Documentation</h2>
+-          <p>Your questions, answered</p>
+-          <ul>
+-            <li>
+-              <a href="https://vite.dev/" target="_blank">
+-                <img className="logo" src={viteLogo} alt="" />
+-                Explore Vite
+-              </a>
+-            </li>
+-            <li>
+-              <a href="https://react.dev/" target="_blank">
+-                <img className="button-icon" src={reactLogo} alt="" />
+-                Learn more
+-              </a>
+-            </li>
+-          </ul>
+-        </div>
+-        <div id="social">
+-          <svg className="icon" role="presentation" aria-hidden="true">
+-            <use href="/icons.svg#social-icon"></use>
+-          </svg>
+-          <h2>Connect with us</h2>
+-          <p>Join the Vite community</p>
+-          <ul>
+-            <li>
+-              <a href="https://github.com/vitejs/vite" target="_blank">
+-                <svg
+-                  className="button-icon"
+-                  role="presentation"
+-                  aria-hidden="true"
+-                >
+-                  <use href="/icons.svg#github-icon"></use>
+-                </svg>
+-                GitHub
+-              </a>
+-            </li>
+-            <li>
+-              <a href="https://chat.vite.dev/" target="_blank">
+-                <svg
+-                  className="button-icon"
+-                  role="presentation"
+-                  aria-hidden="true"
+-                >
+-                  <use href="/icons.svg#discord-icon"></use>
+-                </svg>
+-                Discord
+-              </a>
+-            </li>
+-            <li>
+-              <a href="https://x.com/vite_js" target="_blank">
+-                <svg
+-                  className="button-icon"
+-                  role="presentation"
+-                  aria-hidden="true"
+-                >
+-                  <use href="/icons.svg#x-icon"></use>
+-                </svg>
+-                X.com
+-              </a>
+-            </li>
+-            <li>
+-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
+-                <svg
+-                  className="button-icon"
+-                  role="presentation"
+-                  aria-hidden="true"
+-                >
+-                  <use href="/icons.svg#bluesky-icon"></use>
+-                </svg>
+-                Bluesky
+-              </a>
+-            </li>
+-          </ul>
+-        </div>
+-      </section>
+-
+-      <div className="ticks"></div>
+-      <section id="spacer"></section>
+-    </>
+-  )
+-}
+-
+-export default App
+diff --git a/tools/otherwild-studio/src/app/App.tsx b/tools/otherwild-studio/src/app/App.tsx
+new file mode 100644
+index 0000000..a81e26b
+--- /dev/null
++++ b/tools/otherwild-studio/src/app/App.tsx
+@@ -0,0 +1,6 @@
++import { Shell } from './Shell'
++
++/** The Studio: for now, its shell (VA.1-B). */
++export function App() {
++  return <Shell />
++}
+diff --git a/tools/otherwild-studio/src/app/Shell.tsx b/tools/otherwild-studio/src/app/Shell.tsx
+new file mode 100644
+index 0000000..2278389
+--- /dev/null
++++ b/tools/otherwild-studio/src/app/Shell.tsx
+@@ -0,0 +1,227 @@
++import { useReducer, useSyncExternalStore } from 'react'
++import type { KeyboardEvent, ReactNode } from 'react'
++import { layoutFor, WIDE_FROM } from './layout'
++import type { LayoutMode } from './layout'
++import { editorVisible, initialShell, placement, shellReducer } from './shellState'
++import type { Placement, ShellAction, SidePanel, Surface } from './shellState'
++import { plannedLabel, workspaceById, WORKSPACES } from './workspaces'
++
++/**
++ * The application shell (VA.1-B, UX §3): top bar, workspace navigation, explorer, editor, inspector, problems and
++ * status line, each a labelled landmark. Wide windows dock all three columns; intermediate ones open a side panel
++ * over the editor (one can be pinned); compact ones show one surface at a time. No project is open yet: the
++ * labelled sample project arrives in VA.1-C, real projects with the repository (VA.2) and saving (VA.5).
++ */
++export interface ShellProps {
++  /** The width to lay out for. Left out, the window's width is used (tests pass one). */
++  readonly width?: number
++}
++
++function subscribeToResize(onChange: () => void): () => void {
++  window.addEventListener('resize', onChange)
++  return () => window.removeEventListener('resize', onChange)
++}
++
++const windowWidth = (): number => window.innerWidth
++const unmeasuredWidth = (): number => WIDE_FROM
++
++export function Shell({ width }: ShellProps) {
++  const measured = useSyncExternalStore(subscribeToResize, windowWidth, unmeasuredWidth)
++  const mode = layoutFor(width ?? measured)
++  const [state, dispatch] = useReducer(shellReducer, initialShell)
++  const workspace = workspaceById(state.workspace)
++  const explorer = placement(state, mode, 'explorer')
++  const inspector = placement(state, mode, 'inspector')
++  const available = WORKSPACES.filter((w) => w.available)
++  const planned = WORKSPACES.filter((w) => !w.available)
++
++  return (
++    <div className={`shell shell--${mode}`} data-layout={mode}>
++      <header className="shell-topbar">
++        <span className="shell-brand">Otherwild Studio</span>
++        <span className="shell-project">No project open</span>
++        {mode !== 'compact' && (
++          <div className="shell-panel-toggles" role="group" aria-label="Side panels">
++            <PanelToggle panel="explorer" label="Explorer" shown={explorer} mode={mode} dispatch={dispatch} />
++            <PanelToggle panel="inspector" label="Inspector" shown={inspector} mode={mode} dispatch={dispatch} />
++          </div>
++        )}
++        <span className="shell-save" role="status">
++          Nothing to save
++        </span>
++      </header>
++
++      <nav className="shell-workspaces" aria-label="Workspaces">
++        <ul className="workspace-list">
++          {available.map((w) => (
++            <li key={w.id}>
++              <button
++                type="button"
++                className="workspace-button"
++                aria-current={w.id === state.workspace ? 'page' : undefined}
++                onClick={() => dispatch({ type: 'selectWorkspace', workspace: w.id })}
++              >
++                {w.title}
++              </button>
++            </li>
++          ))}
++        </ul>
++        <span className="workspace-planned-heading" id="planned-workspaces">
++          Planned
++        </span>
++        <ul className="workspace-list workspace-list--planned" aria-labelledby="planned-workspaces">
++          {planned.map((w) => (
++            <li key={w.id} className="workspace-planned">
++              <span className="workspace-planned-title">{w.title}</span>
++              <span className="workspace-planned-status">{plannedLabel(w)}</span>
++            </li>
++          ))}
++        </ul>
++      </nav>
++
++      {mode === 'compact' && (
++        <div className="shell-surfaces" role="group" aria-label="Surface">
++          {(['explorer', 'editor', 'inspector'] as const).map((surface) => (
++            <button
++              key={surface}
++              type="button"
++              className="surface-button"
++              aria-pressed={state.surface === surface}
++              onClick={() => dispatch({ type: 'showSurface', surface })}
++            >
++              {surfaceName(surface)}
++            </button>
++          ))}
++        </div>
++      )}
++
++      <div className="shell-body">
++        {explorer !== 'hidden' && (
++          <Dock panel="explorer" title="Explorer" shown={explorer} mode={mode} dispatch={dispatch}>
++            <p className="empty-note">Nothing to explore yet. A labelled sample project arrives in VA.1-C.</p>
++          </Dock>
++        )}
++        {editorVisible(state, mode) && (
++          <main className="shell-editor" id="editor">
++            <h1 className="editor-title">{workspace.title}</h1>
++            <p className="editor-landing">{workspace.landing}</p>
++            <p>
++              No project is open. Opening and saving projects come with the content repository (VA.2) and project
++              safety (VA.5); until then nothing here reads or writes your files.
++            </p>
++          </main>
++        )}
++        {inspector !== 'hidden' && (
++          <Dock panel="inspector" title="Inspector" shown={inspector} mode={mode} dispatch={dispatch}>
++            <p className="empty-note">Nothing selected.</p>
++          </Dock>
++        )}
++      </div>
++
++      <section className="shell-problems" aria-label="Problems">
++        <h2 className="problems-heading">
++          <button
++            type="button"
++            className="problems-toggle"
++            aria-expanded={state.problemsOpen}
++            aria-controls="problems-body"
++            onClick={() => dispatch({ type: 'toggleProblems' })}
++          >
++            <span className="problems-chevron" aria-hidden="true">
++              {state.problemsOpen ? '▾' : '▸'}
++            </span>
++            Problems
++          </button>
++        </h2>
++        {state.problemsOpen && (
++          <div className="problems-body" id="problems-body">
++            <p className="empty-note">No problems reported: nothing has been validated yet.</p>
++          </div>
++        )}
++      </section>
++
++      <footer className="shell-status">
++        <span>No project</span>
++        <span>Local only</span>
++        <span>Native validation: not run</span>
++      </footer>
++    </div>
++  )
++}
++
++function surfaceName(surface: Surface): string {
++  return surface === 'explorer' ? 'Explorer' : surface === 'editor' ? 'Editor' : 'Inspector'
++}
++
++interface PanelToggleProps {
++  readonly panel: SidePanel
++  readonly label: string
++  readonly shown: Placement
++  readonly mode: LayoutMode
++  readonly dispatch: (action: ShellAction) => void
++}
++
++/** Shows or hides a side panel in the wide and intermediate layouts. */
++function PanelToggle({ panel, label, shown, mode, dispatch }: PanelToggleProps) {
++  return (
++    <button
++      type="button"
++      className="panel-toggle"
++      aria-pressed={shown !== 'hidden'}
++      aria-controls={panel}
++      onClick={() => dispatch({ type: 'togglePanel', panel, mode })}
++    >
++      {label}
++    </button>
++  )
++}
++
++interface DockProps {
++  readonly panel: SidePanel
++  readonly title: string
++  readonly shown: Placement
++  readonly mode: LayoutMode
++  readonly dispatch: (action: ShellAction) => void
++  readonly children: ReactNode
++}
++
++/** A side panel: docked beside the editor, or open over it (Escape closes it; Pin docks it). */
++function Dock({ panel, title, shown, mode, dispatch, children }: DockProps) {
++  const overlay = shown === 'overlay'
++  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
++    if (overlay && event.key === 'Escape') {
++      event.stopPropagation()
++      dispatch({ type: 'closeOverlay' })
++    }
++  }
++  return (
++    <aside id={panel} className={`dock dock--${panel} dock--${shown}`} aria-label={title} onKeyDown={onKeyDown}>
++      <div className="dock-header">
++        <h2 className="dock-title">{title}</h2>
++        {mode === 'intermediate' && (
++          <span className="dock-actions">
++            <button
++              type="button"
++              className="dock-action"
++              aria-label={overlay ? `Pin ${title.toLowerCase()}` : `Unpin ${title.toLowerCase()}`}
++              onClick={() => dispatch({ type: 'pin', panel: overlay ? panel : null })}
++            >
++              {overlay ? 'Pin' : 'Unpin'}
++            </button>
++            {overlay && (
++              <button
++                type="button"
++                className="dock-action"
++                aria-label={`Close ${title.toLowerCase()}`}
++                onClick={() => dispatch({ type: 'closeOverlay' })}
++              >
++                Close
++              </button>
++            )}
++          </span>
++        )}
++      </div>
++      <div className="dock-body">{children}</div>
++    </aside>
++  )
++}
+diff --git a/tools/otherwild-studio/src/app/layout.ts b/tools/otherwild-studio/src/app/layout.ts
+new file mode 100644
+index 0000000..d370181
+--- /dev/null
++++ b/tools/otherwild-studio/src/app/layout.ts
+@@ -0,0 +1,22 @@
++/**
++ * The shell's three layouts (UX §3.2), chosen by the width available to it. The breakpoints and dock sizes are the
++ * UX bible's proposed starting values, to be tested at zoom and with long labels.
++ */
++
++export type LayoutMode = 'wide' | 'intermediate' | 'compact'
++
++/** From this width the explorer, the editor and the inspector are all docked side by side. */
++export const WIDE_FROM = 1280
++
++/** From this width (up to wide) side panels open over the editor, and one of them can be pinned. */
++export const INTERMEDIATE_FROM = 900
++
++/** The docks' starting sizes in pixels (UX §3.1). */
++export const DOCK_SIZES = { explorer: 260, inspector: 340, problems: 180 } as const
++
++/** The layout for a width. A width that can't be measured counts as wide. */
++export function layoutFor(width: number): LayoutMode {
++  if (!Number.isFinite(width) || width >= WIDE_FROM) return 'wide'
++  if (width >= INTERMEDIATE_FROM) return 'intermediate'
++  return 'compact'
++}
+diff --git a/tools/otherwild-studio/src/app/shellState.ts b/tools/otherwild-studio/src/app/shellState.ts
+new file mode 100644
+index 0000000..b6a92ac
+--- /dev/null
++++ b/tools/otherwild-studio/src/app/shellState.ts
+@@ -0,0 +1,100 @@
++/**
++ * The shell's layout state, as a pure reducer (no React): which workspace is open, and where the explorer and the
++ * inspector are in each of the three layouts. Each layout keeps its own arrangement, so a window resized across a
++ * breakpoint and back finds its panels as it left them (UX §3.2: reflow never loses state).
++ */
++
++import type { LayoutMode } from './layout'
++import type { WorkspaceId } from './workspaces'
++import { workspaceById } from './workspaces'
++
++/** The two side panels. */
++export type SidePanel = 'explorer' | 'inspector'
++
++/** What a compact layout shows: one surface at a time. */
++export type Surface = 'explorer' | 'editor' | 'inspector'
++
++/** Where a side panel is: docked beside the editor, open over it, or not shown. */
++export type Placement = 'docked' | 'overlay' | 'hidden'
++
++export interface ShellState {
++  readonly workspace: WorkspaceId
++  /** Wide: which side panels are docked open. */
++  readonly wide: { readonly explorer: boolean; readonly inspector: boolean }
++  /** Intermediate: the one side panel pinned beside the editor, if any. */
++  readonly pinned: SidePanel | null
++  /** Intermediate: the side panel open over the editor, if any (one at a time). */
++  readonly overlay: SidePanel | null
++  /** Compact: the surface shown. */
++  readonly surface: Surface
++  /** Whether the problems panel is expanded. */
++  readonly problemsOpen: boolean
++}
++
++export const initialShell: ShellState = {
++  workspace: 'project',
++  wide: { explorer: true, inspector: true },
++  pinned: null,
++  overlay: null,
++  surface: 'editor',
++  problemsOpen: true,
++}
++
++export type ShellAction =
++  | { readonly type: 'togglePanel'; readonly panel: SidePanel; readonly mode: LayoutMode }
++  | { readonly type: 'pin'; readonly panel: SidePanel | null }
++  | { readonly type: 'closeOverlay' }
++  | { readonly type: 'showSurface'; readonly surface: Surface }
++  | { readonly type: 'toggleProblems' }
++  | { readonly type: 'selectWorkspace'; readonly workspace: WorkspaceId }
++
++export function shellReducer(state: ShellState, action: ShellAction): ShellState {
++  switch (action.type) {
++    case 'togglePanel':
++      return togglePanel(state, action.panel, action.mode)
++    case 'pin':
++      if (action.panel === null) return { ...state, pinned: null }
++      return { ...state, pinned: action.panel, overlay: state.overlay === action.panel ? null : state.overlay }
++    case 'closeOverlay':
++      return state.overlay === null ? state : { ...state, overlay: null }
++    case 'showSurface':
++      return { ...state, surface: action.surface }
++    case 'toggleProblems':
++      return { ...state, problemsOpen: !state.problemsOpen }
++    case 'selectWorkspace':
++      // a planned workspace can't be opened; opening one in a compact layout shows the editor
++      if (!workspaceById(action.workspace).available) return state
++      return { ...state, workspace: action.workspace, surface: 'editor' }
++  }
++}
++
++function togglePanel(state: ShellState, panel: SidePanel, mode: LayoutMode): ShellState {
++  switch (mode) {
++    case 'wide':
++      return { ...state, wide: { ...state.wide, [panel]: !state.wide[panel] } }
++    case 'intermediate':
++      // a pinned panel toggled off is unpinned and hidden; otherwise it opens over the editor, closing any other
++      if (state.pinned === panel) return { ...state, pinned: null }
++      return { ...state, overlay: state.overlay === panel ? null : panel }
++    case 'compact':
++      return { ...state, surface: state.surface === panel ? 'editor' : panel }
++  }
++}
++
++/** Where a side panel goes in a layout. */
++export function placement(state: ShellState, mode: LayoutMode, panel: SidePanel): Placement {
++  switch (mode) {
++    case 'wide':
++      return state.wide[panel] ? 'docked' : 'hidden'
++    case 'intermediate':
++      if (state.pinned === panel) return 'docked'
++      return state.overlay === panel ? 'overlay' : 'hidden'
++    case 'compact':
++      return state.surface === panel ? 'docked' : 'hidden'
++  }
++}
++
++/** Whether the editor (the central workspace) is shown: always, except behind another compact surface. */
++export function editorVisible(state: ShellState, mode: LayoutMode): boolean {
++  return mode !== 'compact' || state.surface === 'editor'
++}
+diff --git a/tools/otherwild-studio/src/app/workspaces.ts b/tools/otherwild-studio/src/app/workspaces.ts
+new file mode 100644
+index 0000000..729fbc4
+--- /dev/null
++++ b/tools/otherwild-studio/src/app/workspaces.ts
+@@ -0,0 +1,54 @@
++/**
++ * The Studio's workspaces (UX §2.1). Only a workspace that works is offered as a choice; the rest are listed,
++ * plainly labelled with the phase that brings them, and can't be clicked (no inert controls).
++ */
++
++export type WorkspaceId =
++  | 'project'
++  | 'fiction'
++  | 'narrative'
++  | 'characters'
++  | 'knowledge'
++  | 'dialogue'
++  | 'history'
++  | 'world'
++  | 'missions'
++  | 'logic'
++  | 'build'
++
++export interface Workspace {
++  readonly id: WorkspaceId
++  readonly title: string
++  /** What the workspace opens on (UX §2.1). */
++  readonly landing: string
++  /** Whether it can be opened now. */
++  readonly available: boolean
++  /** The implementation-plan phase that brings it, or null if none is scheduled yet. */
++  readonly plannedFor: string | null
++}
++
++export const WORKSPACES: readonly Workspace[] = [
++  { id: 'project', title: 'Project', landing: 'Packs and project overview', available: true, plannedFor: null },
++  { id: 'fiction', title: 'Fiction', landing: 'Searchable content library', available: false, plannedFor: 'VA.7' },
++  { id: 'narrative', title: 'Narrative', landing: 'Narrative Kit explorer', available: false, plannedFor: 'VA.6' },
++  { id: 'characters', title: 'Characters', landing: 'Dossier library', available: false, plannedFor: null },
++  { id: 'knowledge', title: 'Knowledge', landing: 'Investigation explorer', available: false, plannedFor: 'VA.8' },
++  { id: 'dialogue', title: 'Dialogue', landing: 'Topic library', available: false, plannedFor: 'VA.9' },
++  { id: 'history', title: 'History', landing: 'Profiles and event library', available: false, plannedFor: 'VA.10' },
++  { id: 'world', title: 'World', landing: 'Facility and ruin explorer', available: false, plannedFor: 'VA.11' },
++  { id: 'missions', title: 'Missions', landing: 'Situation library', available: false, plannedFor: 'VA.12' },
++  { id: 'logic', title: 'Logic', landing: 'Supported behavior library', available: false, plannedFor: 'VA.14' },
++  { id: 'build', title: 'Build & Test', landing: 'Validation and build summary', available: false, plannedFor: 'VA.13' },
++]
++
++/** The workspace with this ID. */
++export function workspaceById(id: WorkspaceId): Workspace {
++  const found = WORKSPACES.find((w) => w.id === id)
++  if (!found) throw new Error(`No workspace '${id}'.`)
++  return found
++}
++
++/** What a planned workspace says about itself. */
++export function plannedLabel(workspace: Workspace): string {
++  return workspace.plannedFor ? `Planned for ${workspace.plannedFor}` : 'Planned, not yet scheduled'
++}
+diff --git a/tools/otherwild-studio/src/assets/hero.png b/tools/otherwild-studio/src/assets/hero.png
+deleted file mode 100644
+index 02251f4b956c55af2d76fd0788124d7eee2b45eb..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+literal 13057
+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
+P00000NkvXXu0mjft=yBf
+
+diff --git a/tools/otherwild-studio/src/assets/react.svg b/tools/otherwild-studio/src/assets/react.svg
+deleted file mode 100644
+index 6c87de9..0000000
+--- a/tools/otherwild-studio/src/assets/react.svg
++++ /dev/null
+@@ -1 +0,0 @@
+-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" class="iconify iconify--logos" width="35.93" height="32" preserveAspectRatio="xMidYMid meet" viewBox="0 0 256 228"><path fill="#00D8FF" d="M210.483 73.824a171.49 171.49 0 0 0-8.24-2.597c.465-1.9.893-3.777 1.273-5.621c6.238-30.281 2.16-54.676-11.769-62.708c-13.355-7.7-35.196.329-57.254 19.526a171.23 171.23 0 0 0-6.375 5.848a155.866 155.866 0 0 0-4.241-3.917C100.759 3.829 77.587-4.822 63.673 3.233C50.33 10.957 46.379 33.89 51.995 62.588a170.974 170.974 0 0 0 1.892 8.48c-3.28.932-6.445 1.924-9.474 2.98C17.309 83.498 0 98.307 0 113.668c0 15.865 18.582 31.778 46.812 41.427a145.52 145.52 0 0 0 6.921 2.165a167.467 167.467 0 0 0-2.01 9.138c-5.354 28.2-1.173 50.591 12.134 58.266c13.744 7.926 36.812-.22 59.273-19.855a145.567 145.567 0 0 0 5.342-4.923a168.064 168.064 0 0 0 6.92 6.314c21.758 18.722 43.246 26.282 56.54 18.586c13.731-7.949 18.194-32.003 12.4-61.268a145.016 145.016 0 0 0-1.535-6.842c1.62-.48 3.21-.974 4.76-1.488c29.348-9.723 48.443-25.443 48.443-41.52c0-15.417-17.868-30.326-45.517-39.844Zm-6.365 70.984c-1.4.463-2.836.91-4.3 1.345c-3.24-10.257-7.612-21.163-12.963-32.432c5.106-11 9.31-21.767 12.459-31.957c2.619.758 5.16 1.557 7.61 2.4c23.69 8.156 38.14 20.213 38.14 29.504c0 9.896-15.606 22.743-40.946 31.14Zm-10.514 20.834c2.562 12.94 2.927 24.64 1.23 33.787c-1.524 8.219-4.59 13.698-8.382 15.893c-8.067 4.67-25.32-1.4-43.927-17.412a156.726 156.726 0 0 1-6.437-5.87c7.214-7.889 14.423-17.06 21.459-27.246c12.376-1.098 24.068-2.894 34.671-5.345a134.17 134.17 0 0 1 1.386 6.193ZM87.276 214.515c-7.882 2.783-14.16 2.863-17.955.675c-8.075-4.657-11.432-22.636-6.853-46.752a156.923 156.923 0 0 1 1.869-8.499c10.486 2.32 22.093 3.988 34.498 4.994c7.084 9.967 14.501 19.128 21.976 27.15a134.668 134.668 0 0 1-4.877 4.492c-9.933 8.682-19.886 14.842-28.658 17.94ZM50.35 144.747c-12.483-4.267-22.792-9.812-29.858-15.863c-6.35-5.437-9.555-10.836-9.555-15.216c0-9.322 13.897-21.212 37.076-29.293c2.813-.98 5.757-1.905 8.812-2.773c3.204 10.42 7.406 21.315 12.477 32.332c-5.137 11.18-9.399 22.249-12.634 32.792a134.718 134.718 0 0 1-6.318-1.979Zm12.378-84.26c-4.811-24.587-1.616-43.134 6.425-47.789c8.564-4.958 27.502 2.111 47.463 19.835a144.318 144.318 0 0 1 3.841 3.545c-7.438 7.987-14.787 17.08-21.808 26.988c-12.04 1.116-23.565 2.908-34.161 5.309a160.342 160.342 0 0 1-1.76-7.887Zm110.427 27.268a347.8 347.8 0 0 0-7.785-12.803c8.168 1.033 15.994 2.404 23.343 4.08c-2.206 7.072-4.956 14.465-8.193 22.045a381.151 381.151 0 0 0-7.365-13.322Zm-45.032-43.861c5.044 5.465 10.096 11.566 15.065 18.186a322.04 322.04 0 0 0-30.257-.006c4.974-6.559 10.069-12.652 15.192-18.18ZM82.802 87.83a323.167 323.167 0 0 0-7.227 13.238c-3.184-7.553-5.909-14.98-8.134-22.152c7.304-1.634 15.093-2.97 23.209-3.984a321.524 321.524 0 0 0-7.848 12.897Zm8.081 65.352c-8.385-.936-16.291-2.203-23.593-3.793c2.26-7.3 5.045-14.885 8.298-22.6a321.187 321.187 0 0 0 7.257 13.246c2.594 4.48 5.28 8.868 8.038 13.147Zm37.542 31.03c-5.184-5.592-10.354-11.779-15.403-18.433c4.902.192 9.899.29 14.978.29c5.218 0 10.376-.117 15.453-.343c-4.985 6.774-10.018 12.97-15.028 18.486Zm52.198-57.817c3.422 7.8 6.306 15.345 8.596 22.52c-7.422 1.694-15.436 3.058-23.88 4.071a382.417 382.417 0 0 0 7.859-13.026a347.403 347.403 0 0 0 7.425-13.565Zm-16.898 8.101a358.557 358.557 0 0 1-12.281 19.815a329.4 329.4 0 0 1-23.444.823c-7.967 0-15.716-.248-23.178-.732a310.202 310.202 0 0 1-12.513-19.846h.001a307.41 307.41 0 0 1-10.923-20.627a310.278 310.278 0 0 1 10.89-20.637l-.001.001a307.318 307.318 0 0 1 12.413-19.761c7.613-.576 15.42-.876 23.31-.876H128c7.926 0 15.743.303 23.354.883a329.357 329.357 0 0 1 12.335 19.695a358.489 358.489 0 0 1 11.036 20.54a329.472 329.472 0 0 1-11 20.722Zm22.56-122.124c8.572 4.944 11.906 24.881 6.52 51.026c-.344 1.668-.73 3.367-1.15 5.09c-10.622-2.452-22.155-4.275-34.23-5.408c-7.034-10.017-14.323-19.124-21.64-27.008a160.789 160.789 0 0 1 5.888-5.4c18.9-16.447 36.564-22.941 44.612-18.3ZM128 90.808c12.625 0 22.86 10.235 22.86 22.86s-10.235 22.86-22.86 22.86s-22.86-10.235-22.86-22.86s10.235-22.86 22.86-22.86Z"></path></svg>
+\ No newline at end of file
+diff --git a/tools/otherwild-studio/src/assets/vite.svg b/tools/otherwild-studio/src/assets/vite.svg
+deleted file mode 100644
+index 5101b67..0000000
+--- a/tools/otherwild-studio/src/assets/vite.svg
++++ /dev/null
+@@ -1 +0,0 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="77" height="47" fill="none" aria-labelledby="vite-logo-title" viewBox="0 0 77 47"><title id="vite-logo-title">Vite</title><style>.parenthesis{fill:#000}@media (prefers-color-scheme:dark){.parenthesis{fill:#fff}}</style><path fill="#9135ff" d="M40.151 45.71c-.663.844-2.02.374-2.02-.699V34.708a2.26 2.26 0 0 0-2.262-2.262H24.493c-.92 0-1.457-1.04-.92-1.788l7.479-10.471c1.07-1.498 0-3.578-1.842-3.578H15.443c-.92 0-1.456-1.04-.92-1.788l9.696-13.576c.213-.297.556-.474.92-.474h28.894c.92 0 1.456 1.04.92 1.788l-7.48 10.472c-1.07 1.497 0 3.578 1.842 3.578h11.376c.944 0 1.474 1.087.89 1.83L40.153 45.712z"/><mask id="a" width="48" height="47" x="14" y="0" maskUnits="userSpaceOnUse" style="mask-type:alpha"><path fill="#000" d="M40.047 45.71c-.663.843-2.02.374-2.02-.699V34.708a2.26 2.26 0 0 0-2.262-2.262H24.389c-.92 0-1.457-1.04-.92-1.788l7.479-10.472c1.07-1.497 0-3.578-1.842-3.578H15.34c-.92 0-1.456-1.04-.92-1.788l9.696-13.575c.213-.297.556-.474.92-.474H53.93c.92 0 1.456 1.04.92 1.788L47.37 13.03c-1.07 1.498 0 3.578 1.842 3.578h11.376c.944 0 1.474 1.088.89 1.831L40.049 45.712z"/></mask><g mask="url(#a)"><g filter="url(#b)"><ellipse cx="5.508" cy="14.704" fill="#eee6ff" rx="5.508" ry="14.704" transform="rotate(269.814 20.96 11.29)scale(-1 1)"/></g><g filter="url(#c)"><ellipse cx="10.399" cy="29.851" fill="#eee6ff" rx="10.399" ry="29.851" transform="rotate(89.814 -16.902 -8.275)scale(1 -1)"/></g><g filter="url(#d)"><ellipse cx="5.508" cy="30.487" fill="#8900ff" rx="5.508" ry="30.487" transform="rotate(89.814 -19.197 -7.127)scale(1 -1)"/></g><g filter="url(#e)"><ellipse cx="5.508" cy="30.599" fill="#8900ff" rx="5.508" ry="30.599" transform="rotate(89.814 -25.928 4.177)scale(1 -1)"/></g><g filter="url(#f)"><ellipse cx="5.508" cy="30.599" fill="#8900ff" rx="5.508" ry="30.599" transform="rotate(89.814 -25.738 5.52)scale(1 -1)"/></g><g filter="url(#g)"><ellipse cx="14.072" cy="22.078" fill="#eee6ff" rx="14.072" ry="22.078" transform="rotate(93.35 31.245 55.578)scale(-1 1)"/></g><g filter="url(#h)"><ellipse cx="3.47" cy="21.501" fill="#8900ff" rx="3.47" ry="21.501" transform="rotate(89.009 35.419 55.202)scale(-1 1)"/></g><g filter="url(#i)"><ellipse cx="3.47" cy="21.501" fill="#8900ff" rx="3.47" ry="21.501" transform="rotate(89.009 35.419 55.202)scale(-1 1)"/></g><g filter="url(#j)"><ellipse cx="14.592" cy="9.743" fill="#8900ff" rx="4.407" ry="29.108" transform="rotate(39.51 14.592 9.743)"/></g><g filter="url(#k)"><ellipse cx="61.728" cy="-5.321" fill="#8900ff" rx="4.407" ry="29.108" transform="rotate(37.892 61.728 -5.32)"/></g><g filter="url(#l)"><ellipse cx="55.618" cy="7.104" fill="#00c2ff" rx="5.971" ry="9.665" transform="rotate(37.892 55.618 7.104)"/></g><g filter="url(#m)"><ellipse cx="12.326" cy="39.103" fill="#8900ff" rx="4.407" ry="29.108" transform="rotate(37.892 12.326 39.103)"/></g><g filter="url(#n)"><ellipse cx="12.326" cy="39.103" fill="#8900ff" rx="4.407" ry="29.108" transform="rotate(37.892 12.326 39.103)"/></g><g filter="url(#o)"><ellipse cx="49.857" cy="30.678" fill="#8900ff" rx="4.407" ry="29.108" transform="rotate(37.892 49.857 30.678)"/></g><g filter="url(#p)"><ellipse cx="52.623" cy="33.171" fill="#00c2ff" rx="5.971" ry="15.297" transform="rotate(37.892 52.623 33.17)"/></g></g><path d="M6.919 0c-9.198 13.166-9.252 33.575 0 46.789h6.215c-9.25-13.214-9.196-33.623 0-46.789zm62.424 0h-6.215c9.198 13.166 9.252 33.575 0 46.789h6.215c9.25-13.214 9.196-33.623 0-46.789" class="parenthesis"/><defs><filter id="b" width="60.045" height="41.654" x="-5.564" y="16.92" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="7.659"/></filter><filter id="c" width="90.34" height="51.437" x="-40.407" y="-6.762" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="7.659"/></filter><filter id="d" width="79.355" height="29.4" x="-35.435" y="2.801" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter><filter id="e" width="79.579" height="29.4" x="-30.84" y="20.8" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter><filter id="f" width="79.579" height="29.4" x="-29.307" y="21.949" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter><filter id="g" width="74.749" height="58.852" x="29.961" y="-17.13" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="7.659"/></filter><filter id="h" width="61.377" height="25.362" x="37.754" y="3.055" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter><filter id="i" width="61.377" height="25.362" x="37.754" y="3.055" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter><filter id="j" width="56.045" height="63.649" x="-13.43" y="-22.082" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter><filter id="k" width="54.814" height="64.646" x="34.321" y="-37.644" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter><filter id="l" width="33.541" height="35.313" x="38.847" y="-10.552" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter><filter id="m" width="54.814" height="64.646" x="-15.081" y="6.78" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter><filter id="n" width="54.814" height="64.646" x="-15.081" y="6.78" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter><filter id="o" width="54.814" height="64.646" x="22.45" y="-1.645" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter><filter id="p" width="39.409" height="43.623" x="32.919" y="11.36" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17286" stdDeviation="4.596"/></filter></defs></svg>
+diff --git a/tools/otherwild-studio/src/index.css b/tools/otherwild-studio/src/index.css
+deleted file mode 100644
+index 5fb3313..0000000
+--- a/tools/otherwild-studio/src/index.css
++++ /dev/null
+@@ -1,111 +0,0 @@
+-:root {
+-  --text: #6b6375;
+-  --text-h: #08060d;
+-  --bg: #fff;
+-  --border: #e5e4e7;
+-  --code-bg: #f4f3ec;
+-  --accent: #aa3bff;
+-  --accent-bg: rgba(170, 59, 255, 0.1);
+-  --accent-border: rgba(170, 59, 255, 0.5);
+-  --social-bg: rgba(244, 243, 236, 0.5);
+-  --shadow:
+-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+-
+-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
+-  --mono: ui-monospace, Consolas, monospace;
+-
+-  font: 18px/145% var(--sans);
+-  letter-spacing: 0.18px;
+-  color-scheme: light dark;
+-  color: var(--text);
+-  background: var(--bg);
+-  font-synthesis: none;
+-  text-rendering: optimizeLegibility;
+-  -webkit-font-smoothing: antialiased;
+-  -moz-osx-font-smoothing: grayscale;
+-
+-  @media (max-width: 1024px) {
+-    font-size: 16px;
+-  }
+-}
+-
+-@media (prefers-color-scheme: dark) {
+-  :root {
+-    --text: #9ca3af;
+-    --text-h: #f3f4f6;
+-    --bg: #16171d;
+-    --border: #2e303a;
+-    --code-bg: #1f2028;
+-    --accent: #c084fc;
+-    --accent-bg: rgba(192, 132, 252, 0.15);
+-    --accent-border: rgba(192, 132, 252, 0.5);
+-    --social-bg: rgba(47, 48, 58, 0.5);
+-    --shadow:
+-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+-  }
+-
+-  #social .button-icon {
+-    filter: invert(1) brightness(2);
+-  }
+-}
+-
+-#root {
+-  width: 1126px;
+-  max-width: 100%;
+-  margin: 0 auto;
+-  text-align: center;
+-  border-inline: 1px solid var(--border);
+-  min-height: 100svh;
+-  display: flex;
+-  flex-direction: column;
+-  box-sizing: border-box;
+-}
+-
+-body {
+-  margin: 0;
+-}
+-
+-h1,
+-h2 {
+-  font-family: var(--heading);
+-  font-weight: 500;
+-  color: var(--text-h);
+-}
+-
+-h1 {
+-  font-size: 56px;
+-  letter-spacing: -1.68px;
+-  margin: 32px 0;
+-  @media (max-width: 1024px) {
+-    font-size: 36px;
+-    margin: 20px 0;
+-  }
+-}
+-h2 {
+-  font-size: 24px;
+-  line-height: 118%;
+-  letter-spacing: -0.24px;
+-  margin: 0 0 8px;
+-  @media (max-width: 1024px) {
+-    font-size: 20px;
+-  }
+-}
+-p {
+-  margin: 0;
+-}
+-
+-code,
+-.counter {
+-  font-family: var(--mono);
+-  display: inline-flex;
+-  border-radius: 4px;
+-  color: var(--text-h);
+-}
+-
+-code {
+-  font-size: 15px;
+-  line-height: 135%;
+-  padding: 4px 8px;
+-  background: var(--code-bg);
+-}
+diff --git a/tools/otherwild-studio/src/main.tsx b/tools/otherwild-studio/src/main.tsx
+index bef5202..0cac36c 100644
+--- a/tools/otherwild-studio/src/main.tsx
++++ b/tools/otherwild-studio/src/main.tsx
+@@ -1,9 +1,13 @@
+ import { StrictMode } from 'react'
+ import { createRoot } from 'react-dom/client'
+-import './index.css'
+-import App from './App.tsx'
++import './styles/tokens.css'
++import './styles/shell.css'
++import { App } from './app/App'
+ 
+-createRoot(document.getElementById('root')!).render(
++const root = document.getElementById('root')
++if (!root) throw new Error('The page has no #root element.')
++
++createRoot(root).render(
+   <StrictMode>
+     <App />
+   </StrictMode>,
+diff --git a/tools/otherwild-studio/src/styles/shell.css b/tools/otherwild-studio/src/styles/shell.css
+new file mode 100644
+index 0000000..c112a1a
+--- /dev/null
++++ b/tools/otherwild-studio/src/styles/shell.css
+@@ -0,0 +1,275 @@
++/* The application shell (VA.1-B, UX §3). */
++
++.shell {
++  display: flex;
++  flex-direction: column;
++  height: 100%;
++  min-height: 0;
++}
++
++/* ---------- buttons ---------- */
++
++.shell button {
++  min-height: var(--ow-control-height);
++  padding: 0 var(--ow-space-3);
++  font: inherit;
++  color: var(--ow-text);
++  background: var(--ow-surface);
++  border: 1px solid var(--ow-border);
++  border-radius: 4px;
++  cursor: pointer;
++}
++
++.shell button:hover {
++  border-color: var(--ow-muted);
++}
++
++.shell button[aria-pressed='true'],
++.shell button[aria-current='page'] {
++  color: var(--ow-accent-text);
++  background: var(--ow-accent);
++  border-color: var(--ow-accent);
++}
++
++/* focus is its own colour and ring, never the same as selection */
++.shell :focus-visible {
++  outline: 2px solid var(--ow-focus);
++  outline-offset: 2px;
++}
++
++/* ---------- top bar ---------- */
++
++.shell-topbar {
++  display: flex;
++  align-items: center;
++  gap: var(--ow-space-4);
++  padding: var(--ow-space-2) var(--ow-space-4);
++  background: var(--ow-surface);
++  border-bottom: 1px solid var(--ow-border);
++}
++
++.shell-brand {
++  font-size: var(--ow-size-title);
++  font-weight: 600;
++  color: var(--ow-accent);
++}
++
++.shell-project {
++  color: var(--ow-muted);
++}
++
++.shell-panel-toggles {
++  display: flex;
++  gap: var(--ow-space-2);
++  margin-left: auto;
++}
++
++.shell-save {
++  color: var(--ow-muted);
++  font-size: var(--ow-size-label);
++}
++
++.shell--compact .shell-save {
++  margin-left: auto;
++}
++
++/* ---------- workspace navigation ---------- */
++
++.shell-workspaces {
++  display: flex;
++  align-items: center;
++  gap: var(--ow-space-3);
++  padding: var(--ow-space-2) var(--ow-space-4);
++  background: var(--ow-secondary);
++  border-bottom: 1px solid var(--ow-border);
++  overflow-x: auto;
++}
++
++.workspace-list {
++  display: flex;
++  gap: var(--ow-space-2);
++  margin: 0;
++  padding: 0;
++  list-style: none;
++}
++
++.workspace-planned-heading {
++  padding-left: var(--ow-space-3);
++  border-left: 1px solid var(--ow-border);
++  font-size: var(--ow-size-label);
++  font-weight: 600;
++  text-transform: uppercase;
++  color: var(--ow-muted);
++  white-space: nowrap;
++}
++
++.workspace-planned {
++  display: flex;
++  flex-direction: column;
++  padding: 0 var(--ow-space-2);
++  white-space: nowrap;
++}
++
++.workspace-planned-title {
++  color: var(--ow-muted);
++}
++
++.workspace-planned-status {
++  font-size: var(--ow-size-label);
++  color: var(--ow-muted);
++}
++
++/* ---------- compact surface switch ---------- */
++
++.shell-surfaces {
++  display: flex;
++  gap: var(--ow-space-2);
++  padding: var(--ow-space-2) var(--ow-space-4);
++  border-bottom: 1px solid var(--ow-border);
++}
++
++.surface-button {
++  flex: 1;
++  min-height: 44px; /* compact touch targets (UX §4.1) */
++}
++
++/* ---------- body: explorer, editor, inspector ---------- */
++
++.shell-body {
++  position: relative;
++  display: flex;
++  flex: 1;
++  min-height: 0;
++}
++
++.shell-editor {
++  flex: 1;
++  min-width: 0;
++  overflow: auto;
++  padding: var(--ow-space-6);
++}
++
++.editor-title {
++  margin: 0 0 var(--ow-space-1);
++  font-size: 20px;
++}
++
++.editor-landing {
++  margin: 0 0 var(--ow-space-4);
++  color: var(--ow-muted);
++}
++
++.dock {
++  display: flex;
++  flex-direction: column;
++  min-height: 0;
++  background: var(--ow-surface);
++}
++
++.dock--explorer.dock--docked {
++  flex: none;
++  width: var(--ow-explorer-width);
++  border-right: 1px solid var(--ow-border);
++}
++
++.dock--inspector.dock--docked {
++  flex: none;
++  width: var(--ow-inspector-width);
++  border-left: 1px solid var(--ow-border);
++}
++
++/* a side panel open over the editor (intermediate layout) */
++.dock--overlay {
++  position: absolute;
++  top: 0;
++  bottom: 0;
++  z-index: 2;
++  box-shadow: 0 0 0 1px var(--ow-border), 0 8px 24px rgb(40 51 45 / 18%);
++}
++
++.dock--explorer.dock--overlay {
++  left: 0;
++  width: var(--ow-explorer-width);
++}
++
++.dock--inspector.dock--overlay {
++  right: 0;
++  width: var(--ow-inspector-width);
++}
++
++/* compact: the one surface takes the whole body */
++.shell--compact .dock--docked {
++  flex: 1;
++  width: auto;
++  border: none;
++}
++
++.dock-header {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: var(--ow-space-2);
++  padding: var(--ow-space-2) var(--ow-space-3);
++  border-bottom: 1px solid var(--ow-border);
++}
++
++.dock-title {
++  margin: 0;
++  font-size: var(--ow-size-label);
++  font-weight: 600;
++  text-transform: uppercase;
++  color: var(--ow-muted);
++}
++
++.dock-actions {
++  display: flex;
++  gap: var(--ow-space-1);
++}
++
++.dock-body {
++  flex: 1;
++  overflow: auto;
++  padding: var(--ow-space-3);
++}
++
++.empty-note {
++  margin: 0;
++  color: var(--ow-muted);
++}
++
++/* ---------- problems ---------- */
++
++.shell-problems {
++  background: var(--ow-surface);
++  border-top: 1px solid var(--ow-border);
++}
++
++.problems-heading {
++  margin: 0;
++  padding: var(--ow-space-1) var(--ow-space-3);
++  font-size: inherit;
++}
++
++.problems-chevron {
++  display: inline-block;
++  width: 1em;
++}
++
++.problems-body {
++  height: var(--ow-problems-height);
++  overflow: auto;
++  padding: var(--ow-space-2) var(--ow-space-4);
++  border-top: 1px solid var(--ow-border);
++}
++
++/* ---------- status line ---------- */
++
++.shell-status {
++  display: flex;
++  gap: var(--ow-space-4);
++  padding: var(--ow-space-1) var(--ow-space-4);
++  font-size: var(--ow-size-label);
++  color: var(--ow-muted);
++  background: var(--ow-secondary);
++  border-top: 1px solid var(--ow-border);
++}
+diff --git a/tools/otherwild-studio/src/styles/tokens.css b/tools/otherwild-studio/src/styles/tokens.css
+new file mode 100644
+index 0000000..49bbbf9
+--- /dev/null
++++ b/tools/otherwild-studio/src/styles/tokens.css
+@@ -0,0 +1,70 @@
++/*
++ * Otherwild Studio design tokens (UX §4.1): a warm field-journal palette, system fonts (nothing is fetched), a 4 px
++ * spacing base and the docks' starting sizes. The colours are the UX bible's proposed values, still to be checked
++ * for contrast; selection, focus, warning and error each have their own token.
++ */
++:root {
++  --ow-bg: #f3f1e8;
++  --ow-surface: #faf8f2;
++  --ow-secondary: #e8e5da;
++  --ow-text: #28332d;
++  --ow-muted: #586358;
++  --ow-border: #c9cdc0;
++  --ow-accent: #42694c;
++  --ow-accent-text: #ffffff;
++  --ow-selection: #dde6d6;
++  --ow-focus: #1f5c99;
++  --ow-warning: #7a5200;
++  --ow-error: #a3352b;
++
++  --ow-canvas: #202923;
++  --ow-canvas-node: #313e34;
++  --ow-canvas-text: #e4e9e1;
++
++  --ow-font-ui: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
++  --ow-font-prose: Georgia, 'Times New Roman', serif;
++  --ow-font-mono: ui-monospace, Consolas, 'DejaVu Sans Mono', monospace;
++  --ow-size-body: 14px;
++  --ow-size-label: 12px;
++  --ow-size-title: 15px;
++
++  --ow-space-1: 4px;
++  --ow-space-2: 8px;
++  --ow-space-3: 12px;
++  --ow-space-4: 16px;
++  --ow-space-6: 24px;
++  --ow-control-height: 32px;
++
++  --ow-explorer-width: 260px;
++  --ow-inspector-width: 340px;
++  --ow-problems-height: 180px;
++
++  color-scheme: light;
++  font-family: var(--ow-font-ui);
++  font-size: var(--ow-size-body);
++  line-height: 1.45;
++  color: var(--ow-text);
++  background: var(--ow-bg);
++}
++
++*,
++*::before,
++*::after {
++  box-sizing: border-box;
++}
++
++html,
++body,
++#root {
++  height: 100%;
++  margin: 0;
++}
++
++@media (prefers-reduced-motion: reduce) {
++  *,
++  *::before,
++  *::after {
++    transition: none !important;
++    animation: none !important;
++  }
++}
+diff --git a/tools/otherwild-studio/src/test/layout.test.ts b/tools/otherwild-studio/src/test/layout.test.ts
+new file mode 100644
+index 0000000..d7cdfad
+--- /dev/null
++++ b/tools/otherwild-studio/src/test/layout.test.ts
+@@ -0,0 +1,27 @@
++import { describe, expect, it } from 'vitest'
++import { INTERMEDIATE_FROM, layoutFor, WIDE_FROM } from '../app/layout'
++
++describe('layoutFor', () => {
++  it('docks all three columns from 1280 px', () => {
++    expect(WIDE_FROM).toBe(1280)
++    expect(layoutFor(1280)).toBe('wide')
++    expect(layoutFor(2560)).toBe('wide')
++  })
++
++  it('opens side panels over the editor from 900 to 1279 px', () => {
++    expect(INTERMEDIATE_FROM).toBe(900)
++    expect(layoutFor(1279)).toBe('intermediate')
++    expect(layoutFor(900)).toBe('intermediate')
++  })
++
++  it('shows one surface at a time below 900 px', () => {
++    expect(layoutFor(899)).toBe('compact')
++    expect(layoutFor(360)).toBe('compact')
++    expect(layoutFor(0)).toBe('compact')
++  })
++
++  it('treats a width that cannot be measured as wide', () => {
++    expect(layoutFor(Number.NaN)).toBe('wide')
++    expect(layoutFor(Number.POSITIVE_INFINITY)).toBe('wide')
++  })
++})
+diff --git a/tools/otherwild-studio/src/test/shell.test.tsx b/tools/otherwild-studio/src/test/shell.test.tsx
+new file mode 100644
+index 0000000..6a301b5
+--- /dev/null
++++ b/tools/otherwild-studio/src/test/shell.test.tsx
+@@ -0,0 +1,85 @@
++// @vitest-environment jsdom
++
++import { fireEvent, render, screen } from '@testing-library/react'
++import userEvent from '@testing-library/user-event'
++import { describe, expect, it } from 'vitest'
++import { Shell } from '../app/Shell'
++
++describe('the Studio shell', () => {
++  it('has every region as a labelled landmark in a wide window', () => {
++    render(<Shell width={1440} />)
++    expect(screen.getByRole('banner')).toHaveTextContent('Otherwild Studio')
++    expect(screen.getByRole('navigation', { name: 'Workspaces' })).toBeInTheDocument()
++    expect(screen.getByRole('complementary', { name: 'Explorer' })).toBeInTheDocument()
++    expect(screen.getByRole('main')).toHaveTextContent('Project')
++    expect(screen.getByRole('complementary', { name: 'Inspector' })).toBeInTheDocument()
++    expect(screen.getByRole('region', { name: 'Problems' })).toBeInTheDocument()
++    expect(screen.getByRole('contentinfo')).toHaveTextContent('Local only')
++  })
++
++  it('offers only the Project workspace, and lists the others with their phase but no control', () => {
++    render(<Shell width={1440} />)
++    const nav = screen.getByRole('navigation', { name: 'Workspaces' })
++    expect(screen.getByRole('button', { name: 'Project' })).toHaveAttribute('aria-current', 'page')
++    expect(nav).toHaveTextContent('Planned for VA.7')
++    expect(screen.queryByRole('button', { name: /Fiction/ })).toBeNull()
++    expect(screen.getByRole('list', { name: 'Planned' })).toBeInTheDocument()
++  })
++
++  it('hides and shows side panels from the top bar', async () => {
++    const user = userEvent.setup()
++    render(<Shell width={1440} />)
++    const toggle = screen.getByRole('button', { name: 'Explorer' })
++    expect(toggle).toHaveAttribute('aria-pressed', 'true')
++    await user.click(toggle)
++    expect(screen.queryByRole('complementary', { name: 'Explorer' })).toBeNull()
++    expect(toggle).toHaveAttribute('aria-pressed', 'false')
++    expect(screen.getByRole('complementary', { name: 'Inspector' })).toBeInTheDocument()
++  })
++
++  it('collapses the problems panel and says so', async () => {
++    const user = userEvent.setup()
++    render(<Shell width={1440} />)
++    const toggle = screen.getByRole('button', { name: 'Problems' })
++    expect(toggle).toHaveAttribute('aria-expanded', 'true')
++    expect(screen.getByText(/nothing has been validated/)).toBeInTheDocument()
++    await user.click(toggle)
++    expect(toggle).toHaveAttribute('aria-expanded', 'false')
++    expect(screen.queryByText(/nothing has been validated/)).toBeNull()
++  })
++
++  it('opens a side panel over the editor in an intermediate window, and Escape closes it', async () => {
++    const user = userEvent.setup()
++    render(<Shell width={1100} />)
++    expect(screen.queryByRole('complementary', { name: 'Explorer' })).toBeNull()
++    expect(screen.getByRole('main')).toBeInTheDocument()
++    await user.click(screen.getByRole('button', { name: 'Explorer' }))
++    const explorer = screen.getByRole('complementary', { name: 'Explorer' })
++    expect(explorer).toHaveClass('dock--overlay')
++    fireEvent.keyDown(explorer, { key: 'Escape' })
++    expect(screen.queryByRole('complementary', { name: 'Explorer' })).toBeNull()
++
++    await user.click(screen.getByRole('button', { name: 'Inspector' }))
++    await user.click(screen.getByRole('button', { name: 'Pin inspector' }))
++    expect(screen.getByRole('complementary', { name: 'Inspector' })).toHaveClass('dock--docked')
++  })
++
++  it('shows one surface at a time in a compact window', async () => {
++    const user = userEvent.setup()
++    render(<Shell width={600} />)
++    const surfaces = screen.getByRole('group', { name: 'Surface' })
++    expect(surfaces).toBeInTheDocument()
++    expect(screen.queryByRole('group', { name: 'Side panels' })).toBeNull()
++    expect(screen.getByRole('main')).toBeInTheDocument()
++    await user.click(screen.getByRole('button', { name: 'Explorer' }))
++    expect(screen.getByRole('complementary', { name: 'Explorer' })).toBeInTheDocument()
++    expect(screen.queryByRole('main')).toBeNull()
++    await user.click(screen.getByRole('button', { name: 'Editor' }))
++    expect(screen.getByRole('main')).toBeInTheDocument()
++  })
++
++  it('links to nothing outside the app', () => {
++    const { container } = render(<Shell width={1440} />)
++    expect(container.querySelectorAll('a[href^="http"], img[src^="http"], link[href^="http"]')).toHaveLength(0)
++  })
++})
+diff --git a/tools/otherwild-studio/src/test/shellState.test.ts b/tools/otherwild-studio/src/test/shellState.test.ts
+new file mode 100644
+index 0000000..b70f11b
+--- /dev/null
++++ b/tools/otherwild-studio/src/test/shellState.test.ts
+@@ -0,0 +1,93 @@
++import { describe, expect, it } from 'vitest'
++import { editorVisible, initialShell, placement, shellReducer } from '../app/shellState'
++import type { ShellAction, ShellState } from '../app/shellState'
++import { plannedLabel, WORKSPACES } from '../app/workspaces'
++
++const run = (state: ShellState, ...actions: ShellAction[]): ShellState => actions.reduce(shellReducer, state)
++
++describe('the shell in a wide window', () => {
++  it('docks the explorer and the inspector, and each hides on its own', () => {
++    expect(placement(initialShell, 'wide', 'explorer')).toBe('docked')
++    expect(placement(initialShell, 'wide', 'inspector')).toBe('docked')
++    const state = run(initialShell, { type: 'togglePanel', panel: 'explorer', mode: 'wide' })
++    expect(placement(state, 'wide', 'explorer')).toBe('hidden')
++    expect(placement(state, 'wide', 'inspector')).toBe('docked')
++    expect(editorVisible(state, 'wide')).toBe(true)
++  })
++})
++
++describe('the shell in an intermediate window', () => {
++  it('opens one side panel at a time over the editor', () => {
++    expect(placement(initialShell, 'intermediate', 'explorer')).toBe('hidden')
++    let state = run(initialShell, { type: 'togglePanel', panel: 'explorer', mode: 'intermediate' })
++    expect(placement(state, 'intermediate', 'explorer')).toBe('overlay')
++    state = run(state, { type: 'togglePanel', panel: 'inspector', mode: 'intermediate' })
++    expect(placement(state, 'intermediate', 'explorer')).toBe('hidden')
++    expect(placement(state, 'intermediate', 'inspector')).toBe('overlay')
++    state = run(state, { type: 'closeOverlay' })
++    expect(placement(state, 'intermediate', 'inspector')).toBe('hidden')
++  })
++
++  it('keeps a pinned panel docked while the other opens over the editor', () => {
++    let state = run(
++      initialShell,
++      { type: 'togglePanel', panel: 'inspector', mode: 'intermediate' },
++      { type: 'pin', panel: 'inspector' },
++    )
++    expect(placement(state, 'intermediate', 'inspector')).toBe('docked')
++    state = run(state, { type: 'togglePanel', panel: 'explorer', mode: 'intermediate' })
++    expect(placement(state, 'intermediate', 'explorer')).toBe('overlay')
++    expect(placement(state, 'intermediate', 'inspector')).toBe('docked')
++
++    // toggling the pinned panel unpins and hides it
++    state = run(state, { type: 'togglePanel', panel: 'inspector', mode: 'intermediate' })
++    expect(placement(state, 'intermediate', 'inspector')).toBe('hidden')
++    expect(state.pinned).toBeNull()
++  })
++})
++
++describe('the shell in a compact window', () => {
++  it('shows one surface, the editor first', () => {
++    expect(editorVisible(initialShell, 'compact')).toBe(true)
++    expect(placement(initialShell, 'compact', 'explorer')).toBe('hidden')
++    let state = run(initialShell, { type: 'togglePanel', panel: 'explorer', mode: 'compact' })
++    expect(placement(state, 'compact', 'explorer')).toBe('docked')
++    expect(editorVisible(state, 'compact')).toBe(false)
++    state = run(state, { type: 'showSurface', surface: 'inspector' })
++    expect(placement(state, 'compact', 'explorer')).toBe('hidden')
++    expect(placement(state, 'compact', 'inspector')).toBe('docked')
++    state = run(state, { type: 'showSurface', surface: 'editor' })
++    expect(editorVisible(state, 'compact')).toBe(true)
++  })
++})
++
++describe('the shell across layouts', () => {
++  it('keeps each layout as it was left when the window crosses a breakpoint and back', () => {
++    const state = run(
++      initialShell,
++      { type: 'togglePanel', panel: 'explorer', mode: 'wide' },
++      { type: 'togglePanel', panel: 'inspector', mode: 'intermediate' },
++      { type: 'showSurface', surface: 'explorer' },
++    )
++    expect(placement(state, 'wide', 'explorer')).toBe('hidden')
++    expect(placement(state, 'wide', 'inspector')).toBe('docked')
++    expect(placement(state, 'intermediate', 'inspector')).toBe('overlay')
++    expect(placement(state, 'compact', 'explorer')).toBe('docked')
++  })
++
++  it('opens only workspaces that work, and labels the rest with their phase', () => {
++    const planned = WORKSPACES.find((w) => !w.available)!
++    expect(run(initialShell, { type: 'selectWorkspace', workspace: planned.id })).toBe(initialShell)
++    expect(WORKSPACES.filter((w) => w.available).map((w) => w.id)).toEqual(['project'])
++    expect(plannedLabel(WORKSPACES.find((w) => w.id === 'fiction')!)).toBe('Planned for VA.7')
++    expect(plannedLabel(WORKSPACES.find((w) => w.id === 'characters')!)).toBe('Planned, not yet scheduled')
++
++    const shown = run(initialShell, { type: 'showSurface', surface: 'inspector' }, { type: 'selectWorkspace', workspace: 'project' })
++    expect(shown.surface).toBe('editor')
++  })
++
++  it('collapses and expands the problems panel', () => {
++    expect(initialShell.problemsOpen).toBe(true)
++    expect(run(initialShell, { type: 'toggleProblems' }).problemsOpen).toBe(false)
++  })
++})

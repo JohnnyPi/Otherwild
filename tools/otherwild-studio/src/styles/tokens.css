@@ -1,0 +1,70 @@
+/*
+ * Otherwild Studio design tokens (UX §4.1): a warm field-journal palette, system fonts (nothing is fetched), a 4 px
+ * spacing base and the docks' starting sizes. The colours are the UX bible's proposed values, still to be checked
+ * for contrast; selection, focus, warning and error each have their own token.
+ */
+:root {
+  --ow-bg: #f3f1e8;
+  --ow-surface: #faf8f2;
+  --ow-secondary: #e8e5da;
+  --ow-text: #28332d;
+  --ow-muted: #586358;
+  --ow-border: #c9cdc0;
+  --ow-accent: #42694c;
+  --ow-accent-text: #ffffff;
+  --ow-selection: #dde6d6;
+  --ow-focus: #1f5c99;
+  --ow-warning: #7a5200;
+  --ow-error: #a3352b;
+
+  --ow-canvas: #202923;
+  --ow-canvas-node: #313e34;
+  --ow-canvas-text: #e4e9e1;
+
+  --ow-font-ui: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --ow-font-prose: Georgia, 'Times New Roman', serif;
+  --ow-font-mono: ui-monospace, Consolas, 'DejaVu Sans Mono', monospace;
+  --ow-size-body: 14px;
+  --ow-size-label: 12px;
+  --ow-size-title: 15px;
+
+  --ow-space-1: 4px;
+  --ow-space-2: 8px;
+  --ow-space-3: 12px;
+  --ow-space-4: 16px;
+  --ow-space-6: 24px;
+  --ow-control-height: 32px;
+
+  --ow-explorer-width: 260px;
+  --ow-inspector-width: 340px;
+  --ow-problems-height: 180px;
+
+  color-scheme: light;
+  font-family: var(--ow-font-ui);
+  font-size: var(--ow-size-body);
+  line-height: 1.45;
+  color: var(--ow-text);
+  background: var(--ow-bg);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

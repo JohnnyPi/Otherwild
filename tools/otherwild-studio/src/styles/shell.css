@@ -1,0 +1,275 @@
+/* The application shell (VA.1-B, UX §3). */
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+/* ---------- buttons ---------- */
+
+.shell button {
+  min-height: var(--ow-control-height);
+  padding: 0 var(--ow-space-3);
+  font: inherit;
+  color: var(--ow-text);
+  background: var(--ow-surface);
+  border: 1px solid var(--ow-border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.shell button:hover {
+  border-color: var(--ow-muted);
+}
+
+.shell button[aria-pressed='true'],
+.shell button[aria-current='page'] {
+  color: var(--ow-accent-text);
+  background: var(--ow-accent);
+  border-color: var(--ow-accent);
+}
+
+/* focus is its own colour and ring, never the same as selection */
+.shell :focus-visible {
+  outline: 2px solid var(--ow-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- top bar ---------- */
+
+.shell-topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--ow-space-4);
+  padding: var(--ow-space-2) var(--ow-space-4);
+  background: var(--ow-surface);
+  border-bottom: 1px solid var(--ow-border);
+}
+
+.shell-brand {
+  font-size: var(--ow-size-title);
+  font-weight: 600;
+  color: var(--ow-accent);
+}
+
+.shell-project {
+  color: var(--ow-muted);
+}
+
+.shell-panel-toggles {
+  display: flex;
+  gap: var(--ow-space-2);
+  margin-left: auto;
+}
+
+.shell-save {
+  color: var(--ow-muted);
+  font-size: var(--ow-size-label);
+}
+
+.shell--compact .shell-save {
+  margin-left: auto;
+}
+
+/* ---------- workspace navigation ---------- */
+
+.shell-workspaces {
+  display: flex;
+  align-items: center;
+  gap: var(--ow-space-3);
+  padding: var(--ow-space-2) var(--ow-space-4);
+  background: var(--ow-secondary);
+  border-bottom: 1px solid var(--ow-border);
+  overflow-x: auto;
+}
+
+.workspace-list {
+  display: flex;
+  gap: var(--ow-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workspace-planned-heading {
+  padding-left: var(--ow-space-3);
+  border-left: 1px solid var(--ow-border);
+  font-size: var(--ow-size-label);
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--ow-muted);
+  white-space: nowrap;
+}
+
+.workspace-planned {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--ow-space-2);
+  white-space: nowrap;
+}
+
+.workspace-planned-title {
+  color: var(--ow-muted);
+}
+
+.workspace-planned-status {
+  font-size: var(--ow-size-label);
+  color: var(--ow-muted);
+}
+
+/* ---------- compact surface switch ---------- */
+
+.shell-surfaces {
+  display: flex;
+  gap: var(--ow-space-2);
+  padding: var(--ow-space-2) var(--ow-space-4);
+  border-bottom: 1px solid var(--ow-border);
+}
+
+.surface-button {
+  flex: 1;
+  min-height: 44px; /* compact touch targets (UX §4.1) */
+}
+
+/* ---------- body: explorer, editor, inspector ---------- */
+
+.shell-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.shell-editor {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: var(--ow-space-6);
+}
+
+.editor-title {
+  margin: 0 0 var(--ow-space-1);
+  font-size: 20px;
+}
+
+.editor-landing {
+  margin: 0 0 var(--ow-space-4);
+  color: var(--ow-muted);
+}
+
+.dock {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--ow-surface);
+}
+
+.dock--explorer.dock--docked {
+  flex: none;
+  width: var(--ow-explorer-width);
+  border-right: 1px solid var(--ow-border);
+}
+
+.dock--inspector.dock--docked {
+  flex: none;
+  width: var(--ow-inspector-width);
+  border-left: 1px solid var(--ow-border);
+}
+
+/* a side panel open over the editor (intermediate layout) */
+.dock--overlay {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  box-shadow: 0 0 0 1px var(--ow-border), 0 8px 24px rgb(40 51 45 / 18%);
+}
+
+.dock--explorer.dock--overlay {
+  left: 0;
+  width: var(--ow-explorer-width);
+}
+
+.dock--inspector.dock--overlay {
+  right: 0;
+  width: var(--ow-inspector-width);
+}
+
+/* compact: the one surface takes the whole body */
+.shell--compact .dock--docked {
+  flex: 1;
+  width: auto;
+  border: none;
+}
+
+.dock-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ow-space-2);
+  padding: var(--ow-space-2) var(--ow-space-3);
+  border-bottom: 1px solid var(--ow-border);
+}
+
+.dock-title {
+  margin: 0;
+  font-size: var(--ow-size-label);
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--ow-muted);
+}
+
+.dock-actions {
+  display: flex;
+  gap: var(--ow-space-1);
+}
+
+.dock-body {
+  flex: 1;
+  overflow: auto;
+  padding: var(--ow-space-3);
+}
+
+.empty-note {
+  margin: 0;
+  color: var(--ow-muted);
+}
+
+/* ---------- problems ---------- */
+
+.shell-problems {
+  background: var(--ow-surface);
+  border-top: 1px solid var(--ow-border);
+}
+
+.problems-heading {
+  margin: 0;
+  padding: var(--ow-space-1) var(--ow-space-3);
+  font-size: inherit;
+}
+
+.problems-chevron {
+  display: inline-block;
+  width: 1em;
+}
+
+.problems-body {
+  height: var(--ow-problems-height);
+  overflow: auto;
+  padding: var(--ow-space-2) var(--ow-space-4);
+  border-top: 1px solid var(--ow-border);
+}
+
+/* ---------- status line ---------- */
+
+.shell-status {
+  display: flex;
+  gap: var(--ow-space-4);
+  padding: var(--ow-space-1) var(--ow-space-4);
+  font-size: var(--ow-size-label);
+  color: var(--ow-muted);
+  background: var(--ow-secondary);
+  border-top: 1px solid var(--ow-border);
+}
