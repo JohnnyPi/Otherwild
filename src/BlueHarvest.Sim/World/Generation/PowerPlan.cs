@@ -46,7 +46,7 @@ public static class PowerPlan
     };
 
     /// <summary>Where the switch panel goes, best first; failing these, the compound's first room.</summary>
-    private static readonly string[] PanelRooms = ["Switch room", "Main control room", "Control room", "Network operations", "Array control", "Radio room", "Dispatch", "Operations office"];
+    private static readonly string[] PanelRooms = ["Switch room", "Control room", "Network operations", "Array control", "Radio room", "Dispatch", "Operations office"];
 
     private static readonly string[] BatteryRooms = ["UPS and batteries", "Battery room"];
 

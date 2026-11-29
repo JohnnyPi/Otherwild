@@ -5,7 +5,7 @@ namespace BlueHarvest.Sim.World.Generation;
 
 /// <summary>One seed of an island validation run: its measures, key-site routes and checks, or why the island could not be generated.</summary>
 public sealed record IslandSeedResult(uint Seed, IslandStats? Stats, double Seconds, string? Error = null, IslandReach? Reach = null,
-    IslandValidation? Validation = null);
+    IslandValidation? Validation = null, SiteProgramMeasures? Program = null);
 
 /// <summary>How a validation run was set up, for the report's header.</summary>
 public sealed record IslandReportSettings(uint FirstSeed, int Count, double Scale, double WallSeconds);
@@ -325,6 +325,22 @@ public static class IslandReport
         r.DeepGaps.ToString(CultureInfo.InvariantCulture), r.GroundGaps.ToString(CultureInfo.InvariantCulture),
         r.MustFord.ToString(CultureInfo.InvariantCulture), F(r.SlowestMinutes, "0.######"), F(r.WorstDryDetour, "0.######"));
 
+    /// <summary>The CSV keys of the site-program part of a row (P4e); the island lab's checks.js PROGRAM_KEYS.</summary>
+    public static string ProgramHeader() =>
+        "sectors_missing,court_routes_ok,slowest_court_minutes,ruins_walkable,ruins_out_of_area,beach_stretches,clear_beaches,start_sites,"
+        + "raptor_pen,outstations,outstations_wanted,ley_lines,survey_posts,adm_wet_cells,adm_under,placement_failures";
+
+    /// <summary>The site-program measures as one CSV row matching <see cref="ProgramHeader"/> (checks.js programRow).</summary>
+    public static string ProgramRow(SiteProgramMeasures m)
+    {
+        static string I(int v) => v.ToString(CultureInfo.InvariantCulture);
+        return string.Join(",",
+            I(m.Missing.Count), I(m.CourtWalks.Count(w => w.Route.Status == RouteStatus.Ok)), F(m.SlowestCourtMinutes, "0.######"),
+            I(m.Ruins.Count(r => r.Walk is { Status: RouteStatus.Ok })), I(m.RuinsOutOfArea.Count), I(m.Beaches.Count), I(m.Beaches.Count(b => b.Clear)),
+            I(m.StartSites), I(m.RaptorPen ? 1 : 0), I(m.Outstations), I(m.OutstationsWanted), I(m.LeyLines), I(m.SurveyPosts),
+            I(m.HasAdm ? m.AdmWetCells : -1), I(m.HasAdm ? m.AdmUnder.Count : -1), I(m.Placement.Count));
+    }
+
     /// <summary>The CSV keys of the checks part of a row (step 24c).</summary>
     public static string ChecksHeader() => "passed,failed_checks,warned_checks";
 
@@ -338,16 +354,19 @@ public static class IslandReport
         int statsFields = StatsHeader().Split(',').Length;
         int reachFields = ReachHeader().Split(',').Length;
         int checkFields = ChecksHeader().Split(',').Length;
+        int programFields = ProgramHeader().Split(',').Length;
         var sb = new StringBuilder();
-        sb.Append("seed,seconds,").Append(StatsHeader()).Append(',').Append(ReachHeader()).Append(',').Append(ChecksHeader()).AppendLine(",error");
+        sb.Append("seed,seconds,").Append(StatsHeader()).Append(',').Append(ReachHeader()).Append(',').Append(ProgramHeader()).Append(',')
+            .Append(ChecksHeader()).AppendLine(",error");
         foreach (IslandSeedResult r in results)
         {
             string stats = r.Stats is null ? new string(',', statsFields - 1) : StatsRow(r.Stats);
             string reach = r.Reach is null ? new string(',', reachFields - 1) : ReachRow(r.Reach);
+            string program = r.Program is null ? new string(',', programFields - 1) : ProgramRow(r.Program);
             string checks = r.Validation is null ? new string(',', checkFields - 1) : ChecksRow(r.Validation);
             string error = (r.Error ?? "").Replace(",", ";").Replace("\"", "'").Replace("\r", " ").Replace("\n", " ");
             sb.Append(r.Seed).Append(',').Append(F(r.Seconds, "0.00")).Append(',').Append(stats).Append(',')
-                .Append(reach).Append(',').Append(checks).Append(',').AppendLine(error);
+                .Append(reach).Append(',').Append(program).Append(',').Append(checks).Append(',').AppendLine(error);
         }
         return sb.ToString();
     }
@@ -377,6 +396,15 @@ public static class IslandReport
             sb.AppendLine($"Key-site routes: every pair walkable in {withReach.Count(r => r.Reach!.FullyConnected)} of {withReach.Count} seeds; "
                 + $"seeds with a pair needing a tunnel: {withReach.Count(r => r.Reach!.TunnelGaps > 0)}; crossing deep water: "
                 + $"{withReach.Count(r => r.Reach!.DeepGaps > 0)}; with no ground or no route: {withReach.Count(r => r.Reach!.GroundGaps > 0)}.");
+        var withProgram = ok.Where(r => r.Program is not null).ToList();
+        if (withProgram.Count > 0)
+        {
+            static double Median(List<double> v) { v.Sort(); int c = v.Count; return c % 2 == 1 ? v[c / 2] : (v[c / 2 - 1] + v[c / 2]) / 2; }
+            var slow = withProgram.Select(r => r.Program!.SlowestCourtMinutes / 60).ToList();
+            var beaches = withProgram.Select(r => (double)r.Program!.StartSites).ToList();
+            sb.AppendLine($"Site program: slowest Court–sector walk {F(slow.Min(), "0.0")} / {F(Median(slow), "0.0")} / {F(slow.Max(), "0.0")} h; "
+                + $"shipwreck beaches walkable from the Court {F(beaches.Min(), "0")} / {F(Median(beaches), "0")} / {F(beaches.Max(), "0")} (min / median / max).");
+        }
         var checkedSeeds = ok.Where(r => r.Validation is not null).ToList();
         if (checkedSeeds.Count > 0)
         {

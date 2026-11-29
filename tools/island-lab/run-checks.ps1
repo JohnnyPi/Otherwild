@@ -47,8 +47,8 @@ if (-not $SkipTests) {
     & dotnet test 2>&1 | Tee-Object -Variable testLog
     $testExit = $LASTEXITCODE
     # dotnet test prints one of two summary formats, depending on whether its output goes to a pipe:
-    #   new:    Test summary: total: 1379, failed: 0, succeeded: 1379, skipped: 0, duration: 12s
-    #   VSTest: Passed!  - Failed:     0, Passed:  1379, Skipped:     0, Total:  1379, Duration: 12 s
+    #   new:    Test summary: total: 1423, failed: 0, succeeded: 1423, skipped: 0, duration: 12s
+    #   VSTest: Passed!  - Failed:     0, Passed:  1423, Skipped:     0, Total:  1423, Duration: 12 s
     # Each test project prints its own line, so the counts are added up.
     $total = 0; $failed = 0; $found = 0
     foreach ($t in $testLog) {
@@ -61,8 +61,8 @@ if (-not $SkipTests) {
     }
     if ($found -eq 0) { $line = 'no test summary line found in the output' }
     else { $line = "total $total, failed $failed (from $found summary line(s)), exit code $testExit" }
-    $ok = ($testExit -eq 0) -and ($found -gt 0) -and ($total -eq 1379) -and ($failed -eq 0)
-    Add-Result 'C# tests (expect 1379 passed)' $ok $line
+    $ok = ($testExit -eq 0) -and ($found -gt 0) -and ($total -eq 1423) -and ($failed -eq 0)
+    Add-Result 'C# tests (expect 1423 passed)' $ok $line
     $testLog | Out-File -Encoding utf8 (Join-Path $outDir 'dotnet-test.log')
 }
 
@@ -119,7 +119,10 @@ if (-not $SkipValidate) {
             $csSeconds = ''; if ($done) { $csSeconds = $done.Matches[0].Groups[1].Value }
             $timings["csharp-$scale"] = $csSeconds
             $csChecks = 'no Checks line'; if ($checksLine) { $csChecks = $checksLine.Matches[0].Value }
-            Add-Result "C# island validate at $scale% ($Count seeds)" ($csChecks -match "Checks: $Count of $Count seeds pass") "$csChecks Done in ${csSeconds}s"
+            # the P4 gate: at least 97% of the seeds pass every Fail check (the explorer rerolls the rest)
+            $gate = [regex]::Match($csChecks, 'Checks: (\d+) of (\d+) seeds pass')
+            $gateOk = $gate.Success -and ([int]$gate.Groups[2].Value -eq $Count) -and ([double]$gate.Groups[1].Value -ge 0.97 * $Count)
+            Add-Result "C# island validate at $scale% ($Count seeds, 97% must pass)" $gateOk "$csChecks Done in ${csSeconds}s"
 
             Section "island validate 1 $Count $scale (lab)"
             $labOut = Join-Path $outDir "lab-$scale"
@@ -154,8 +157,8 @@ if (-not $SkipSites) {
         Write-Host $passLine
         $m = [regex]::Match($passLine, '(\d+) of (\d+) seeds \(([\d.]+)%\) pass every Fail check')
         $ok = $m.Success -and ([double]$m.Groups[3].Value -ge 97)
-        Add-Result 'P4a site program passes the 97% gate' $ok $passLine
-    } else { Add-Result 'P4a site program passes the 97% gate' $false 'no report.md written; see sites-report.log' }
+        Add-Result 'Site report: program 2 passes the 97% gate' $ok $passLine
+    } else { Add-Result 'Site report: program 2 passes the 97% gate' $false 'no report.md written; see sites-report.log' }
 }
 
 # ---------- summary ----------

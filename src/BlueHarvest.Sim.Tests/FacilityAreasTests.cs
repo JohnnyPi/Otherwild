@@ -162,10 +162,10 @@ public class FacilityAreasTests
 
     private static readonly HashSet<string> MapRooms = new(StringComparer.Ordinal)
     {
-        "Lobby", "Security office", "Offices", "Harbourmaster's office", "Operations office", "Gatehouse", "Shift office",
+        "Lobby", "Security office", "Offices", "Harbourmaster's office", "Operations office",
         "Control room", "Array control", "Observation room", "Office", "Map room", "Radio room", "Keeper's office",
-        "Lab offices", "Director's office", "Briefing room", "Customs", "Loading office", "Check-in", "Departure lounge",
-        "Main control room", "Workshop", "Radar room", "Laboratory", "Wet lab", "Dispatch", "Instrument room", "Bunk room", "Lookout",
+        "Lab offices", "Director's office", "Customs", "Loading office", "Check-in", "Departure lounge",
+        "Workshop", "Radar room", "Laboratory", "Wet lab", "Dispatch", "Instrument room", "Bunk room", "Lookout",
         "Elevator lobby", "Cabin hall", "Recording booths", "Chart room", "Potting room", "Controller room",
     };
 

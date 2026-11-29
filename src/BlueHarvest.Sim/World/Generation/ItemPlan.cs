@@ -28,30 +28,44 @@ public static class ItemPlan
 
         public bool Matches(string room, string siteKind) =>
             (Sites is null || Sites.Contains(siteKind))
-            && Rooms.Any(r => r.EndsWith('*') ? room.StartsWith(r[..^1], StringComparison.Ordinal) : r == room);
+            && Rooms.Any(r => ItemPlan.Matches(r, room));
     }
 
+    // room names as the facility programmes, the paddocks' viewing stations and the transit stations give them (P4e: the
+    // Crosswake Island programmes' rooms added, the old nuclear plant's and control centre's taken out)
     private static readonly string[] Offices =
-        ["Offices", "Lab offices", "Office", "Shift office", "Loading office", "Customs", "Harbourmaster's office", "Operations office", "Keeper's office", "Director's office", "Briefing room"];
-    private static readonly string[] Lobbies = ["Lobby", "Gatehouse", "Check-in", "Departure lounge", "Elevator lobby", "Cabin hall"];
-    private static readonly string[] Security = ["Security office", "Security"];
+        ["Offices", "Lab offices", "Office", "Loading office", "Customs", "Harbourmaster's office", "Operations office", "Keeper's office", "Director's office"];
+    private static readonly string[] Lobbies = ["Lobby", "Security lobby", "Check-in", "Departure lounge", "Elevator lobby", "Cabin hall"];
+    private static readonly string[] Security = ["Security office"];
     private static readonly string[] Armouries = ["Armoury"];
-    private static readonly string[] Workshops = ["Workshop", "Parts store", "Vehicle bays", "Hangar floor", "Boat bays", "Store", "Cargo hall", "Cargo room"];
+    private static readonly string[] Workshops =
+        ["Workshop", "Workshop floor", "Electrical bench", "Parts store", "Vehicle bays", "Hangar floor", "Boat bays", "Store", "Cargo hall", "Cargo room", "Packing floor", "Dive lockers"];
     private static readonly string[] Plant =
-        ["Backup generators", "Generator", "Generator room", "Switch room", "Turbine hall", "Feedwater pumps", "Cooling-water pumps", "Steam separators", "Cooling plant"];
+        ["Backup generators", "Generator", "Generator room", "Switch room", "Turbine hall", "Steam separators", "Cooling plant", "UPS and batteries", "Battery room",
+         "Pump room", "River intake pumps", "Compressor room", "Winch room"];
     private static readonly string[] Kitchens = ["Kitchen", "Galley"];
-    private static readonly string[] Eating = ["Kitchen", "Galley", "Canteen", "Dining room", "Pantry", "Cold store"];
-    private static readonly string[] Sleeping = ["Bunk room*", "Quarters", "Bunks", "Common room"];
+    private static readonly string[] Eating = ["Kitchen", "Galley", "Dining room", "Pantry", "Cold store"];
+    private static readonly string[] Sleeping = ["Bunk room*", "Quarters", "Bunks", "Guard room", "Common room"];
     private static readonly string[] Washrooms = ["Washrooms", "Washroom", "Showers"];
-    private static readonly string[] Clinics = ["Veterinary room", "Health physics", "Decontamination"];
+    private static readonly string[] Clinics = ["Veterinary room", "Decontamination"];
     private static readonly string[] Labs =
-        ["Sequencing lab", "Embryology lab", "Clean room", "Microscopy", "Fertilisation lab", "Wet lab", "Genetics lab", "Laboratory", "Specimen store"];
-    private static readonly string[] DataRooms = ["Server hall", "Data centre", "Network operations"];
-    private static readonly string[] Records = ["Records"];
+        ["Sequencing lab", "Embryology lab", "Clean room", "Microscopy", "Fertilisation lab", "Wet lab", "Genetics lab", "Laboratory", "Specimen store", "Plant genetics lab"];
+    private static readonly string[] DataRooms = ["Server hall", "Network operations"];
+    private static readonly string[] Records = ["Records", "Sound archive"];
     private static readonly string[] Control =
-        ["Control room", "Main control room", "Radio room", "Tower cab", "Array control", "Radar room", "Observation room", "Instrument room", "Lookout", "Dispatch"];
-    private static readonly string[] Lookouts = ["Lookout", "Tower cab", "Observation room"];
+        ["Control room", "Radio room", "Tower cab", "Array control", "Radar room", "Observation room", "Instrument room", "Lookout", "Dispatch",
+         "Controller room", "Recording booths", "Pressure-lock hall", "Keeper's room", "Viewing gallery"];
+    private static readonly string[] Lookouts = ["Lookout", "Tower cab", "Observation room", "Viewing gallery"];
+    private static readonly string[] Charts = ["Map room", "Chart room"];
     private static readonly string[] Animals = ["Feed store", "Nursery pens", "Animal holding", "Incubation hall"];
+    private static readonly string[] Growing = ["Growing house", "Potting room"];
+
+    /// <summary>
+    /// Rooms that get nothing from the table on purpose: halls and passages, pens and cells, and rooms whose contents wait for
+    /// their phase (the Choir's resonance chamber for P13's anomalies). Every other room a programme names has a row (P4e's test).
+    /// </summary>
+    public static readonly IReadOnlyList<string> BareRooms =
+        ["Airlock", "Elevator", "Stair hall", "Squeeze chute", "Holding cell*", "Liquid nitrogen store", "Accumulator chamber", "Resonance chamber"];
 
     /// <summary>The loot table, first guesses to tune. Rows are rolled in order, room by room.</summary>
     private static readonly Loot[] Table =
@@ -206,9 +220,15 @@ public static class ItemPlan
         new(Control, 30, "binoculars"),
         new(Lookouts, 70, "binoculars"),
 
-        new(["Map room"], 80, "desk"),
-        new(["Map room"], 60, ">compass"),
-        new(["Map room"], 50, ">notebook"),
+        new(Charts, 80, "desk"),
+        new(Charts, 60, ">compass"),
+        new(Charts, 50, ">notebook"),
+
+        // the Glass Orchard's growing houses and potting rooms
+        new(Growing, 50, "cabinet"),
+        new(Growing, 40, ">work-gloves"),
+        new(Growing, 30, ">rag x3"),
+        new(Growing, 40, "stick x2"),
 
         new(["Laundry"], 60, "cabinet"),
         new(["Laundry"], 40, ">poncho"),
@@ -221,6 +241,9 @@ public static class ItemPlan
         new(Animals, 15, "tranq-dart x2"),
 
         new(["Cryo vault"], 20, "data-drive"),
+        new(["Seed vault"], 70, "cabinet"),
+        new(["Seed vault"], 50, ">research-file"),
+        new(["Seed vault"], 30, ">data-drive"),
 
         // park maps (step 25b-2): common, but each charts only a tenth of its facility's area (the area a
         // station stands in), so charting an area takes several. A front office per kind of facility,
@@ -262,7 +285,19 @@ public static class ItemPlan
         new(["Observation room"], 40, ">keycard level=3", ["orgone"]),
         new(["Keeper's office"], 40, ">keycard level=3", ["raptors"]),
         new(["Chart room"], 40, ">keycard level=3", ["drowned"]),
+        new(["Offices"], 40, ">keycard level=3", ["orchard"]),
+        new(["Recording booths"], 40, ">keycard level=2", ["choir"]),
     ];
+
+    /// <summary>Every room name the table names (a name ending '*' is a prefix), in first-use order, for the table's tests.</summary>
+    public static IReadOnlyList<string> TableRooms { get; } = Table.SelectMany(row => row.Rooms).Distinct().ToList();
+
+    /// <summary>Whether any row of the table can roll in a room of this name (at a facility of some kind).</summary>
+    public static bool Furnishes(string room) => Table.Any(row => row.Rooms.Any(r => Matches(r, room)));
+
+    /// <summary>Whether a room name matches one of the table's names, '*' ending a prefix.</summary>
+    public static bool Matches(string pattern, string room) =>
+        pattern.EndsWith('*') ? room.StartsWith(pattern[..^1], StringComparison.Ordinal) : pattern == room;
 
     /// <summary>The table's specs read with a session's catalog, once per catalog (row by row, as <see cref="Table"/>).</summary>
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ItemCatalog, IReadOnlyList<ItemSpec>[]> Parsed = new();

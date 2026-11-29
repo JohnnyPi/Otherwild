@@ -14,11 +14,12 @@ function hasher() { // BlueHarvest.Sim.Core.StateHasher
   };
   return api;
 }
-const SECURE = new Set(['Server hall', 'Data centre', 'Cryo vault', 'Armoury', 'Security office', 'Security', 'Sequencing lab', 'Embryology lab',
-  'Fertilisation lab', 'Clean room', 'Genetics lab', 'Specimen store', 'Records', 'Health physics',
-  'Fuel pool', 'Cask store', 'Accumulator chamber', 'Holding cell 1', 'Holding cell 2', 'Holding cell 3', 'Holding cell 4', 'Animal holding']);
-const LEVEL3 = new Set(['Cryo vault', 'Armoury', 'Records', 'Fuel pool', 'Cask store', 'Accumulator chamber']);
-const MOTOR = new Set(['Elevator', 'Airlock', 'Vehicle bays', 'Hangar floor', 'Boat bays', 'Cargo hall']);
+const SECURE = new Set(['Server hall', 'Cryo vault', 'Armoury', 'Security office', 'Sequencing lab', 'Embryology lab',
+  'Fertilisation lab', 'Clean room', 'Genetics lab', 'Specimen store', 'Records', 'Accumulator chamber',
+  'Holding cell 1', 'Holding cell 2', 'Holding cell 3', 'Holding cell 4', 'Animal holding',
+  'Plant genetics lab', 'Seed vault', 'Sound archive']);
+const LEVEL3 = new Set(['Cryo vault', 'Armoury', 'Records', 'Accumulator chamber', 'Seed vault']);
+const MOTOR = new Set(['Elevator', 'Airlock', 'Pressure-lock hall', 'Vehicle bays', 'Hangar floor', 'Boat bays', 'Cargo hall']);
 const level = n => LEVEL3.has(n) ? 3 : SECURE.has(n) ? 2 : 0;
 
 const CASES = [

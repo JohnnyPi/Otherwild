@@ -5,3 +5,6 @@ obj/
 *.user
 reports/
 godot/Content/packs/
+
+# delivery patches, applied from the repo root (A22)
+/*.patch

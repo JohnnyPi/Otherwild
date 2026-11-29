@@ -38,6 +38,12 @@ public sealed class Monorail
     public required double Deepest { get; init; }
 }
 
+/// <summary>
+/// A walk from one point to another (<see cref="IslandWorks.ReachFrom"/>): its status as for key-site pairs, the minutes today
+/// (infinity unless Ok), the minutes with tunnels and deep rivers walked, and whether it must ford a river.
+/// </summary>
+public sealed record PointRoute(RouteStatus Status, double Minutes, double MinutesAnyWay, bool MustFord);
+
 /// <summary>Something the player has to find.</summary>
 public sealed record Objective(string Key, string Name, string Unlocks, string Site, string Room, double X, double Y);
 
@@ -124,9 +130,12 @@ public sealed partial class IslandWorks
         for (int a = 0; a < Sites.Count; a++) Sites[a].Nearest = NearestOf(Walk, a);
     }
 
-    private int Target(Site t)
+    private int Target(Site t) => TargetCell(t.X, t.Y);
+
+    /// <summary>The walking-grid cell a point is walked from: its own, or the nearest passable one within 5 cells (as a site's).</summary>
+    private int TargetCell(double px, double py)
     {
-        int c0 = CoarseAt(t.X, t.Y);
+        int c0 = CoarseAt(px, py);
         if (_pass[c0] != 0) return c0;
         int x0 = c0 % _cnx, y0 = c0 / _cnx;
         for (int rr = 1; rr < 6; rr++)
@@ -162,16 +171,28 @@ public sealed partial class IslandWorks
     private double[][] TravelCore(int[] sites, Dictionary<int, List<(int To, double Seconds)>>? extra, byte[]? blocked,
         double[] wd, byte[] wdone, GenHeap wh)
     {
-        int ns = sites.Length, cnx = _cnx, cny = _cny, cn = _cn;
+        var cells = new int[sites.Length];
+        for (int a = 0; a < sites.Length; a++) cells[a] = _targets[sites[a]];
+        return TravelCells(cells, cells.Length, extra, blocked, wd, wdone, wh);
+    }
+
+    /// <summary>
+    /// <see cref="TravelCore"/> between walking-grid cells: walk[i][j] from cells[i] to cells[j], for the first rows cells only
+    /// (the other rows stay infinite). The island lab's travelCore with its sources.
+    /// </summary>
+    private double[][] TravelCells(int[] cells, int rows, Dictionary<int, List<(int To, double Seconds)>>? extra, byte[]? blocked,
+        double[] wd, byte[] wdone, GenHeap wh)
+    {
+        int ns = cells.Length, cnx = _cnx, cny = _cny, cn = _cn;
         double cs = _cs;
         var walk = new double[ns][];
         for (int a = 0; a < ns; a++) { walk[a] = new double[ns]; Array.Fill(walk[a], double.PositiveInfinity); }
-        for (int a = 0; a < ns; a++)
+        for (int a = 0; a < Math.Min(rows, ns); a++)
         {
             Array.Fill(wd, double.PositiveInfinity);
             Array.Clear(wdone);
             wh.Clear();
-            int s0 = _targets[sites[a]];
+            int s0 = cells[a];
             if (_pass[s0] == 0 || (blocked != null && blocked[s0] != 0)) continue;
             wd[s0] = 0;
             wh.Push(0, s0);
@@ -182,7 +203,7 @@ public sealed partial class IslandWorks
                 if (wdone[c] != 0) continue;
                 wdone[c] = 1;
                 for (int b = 0; b < ns; b++)
-                    if (_targets[sites[b]] == c && double.IsPositiveInfinity(walk[a][b])) { walk[a][b] = wd[c] / 60; left--; }
+                    if (cells[b] == c && double.IsPositiveInfinity(walk[a][b])) { walk[a][b] = wd[c] / 60; left--; }
                 int x = c % cnx, y = c / cnx;
                 for (int k = 0; k < 8; k++)
                 {
@@ -284,40 +305,7 @@ public sealed partial class IslandWorks
         int[] sites = picked.ToArray();
         int cn = _cn;
 
-        // what shuts each walking-grid cell: the same per-cell reading as TimeWalks
-        int nx = _nx, ny = _ny;
-        double[] q = _w.Flow;
-        int f = Math.Max(1, (int)GenMath.Round(256 / _cell));
-        var tunnel = new byte[cn];
-        var deep = new byte[cn];
-        var river = new byte[cn];
-        for (int c = 0; c < cn; c++)
-        {
-            if (_pass[c] == 0) continue;
-            int cx = c % _cnx, cy = c / _cnx, lc = 0, cliffy = 0, tot = 0;
-            double rq = 0;
-            bool surfaceRoad = false;
-            for (int y = cy * f; y < Math.Min(ny, cy * f + f); y++)
-            {
-                for (int x = cx * f; x < Math.Min(nx, cx * f + f); x++)
-                {
-                    int i = y * nx + x;
-                    tot++;
-                    if (RoadCell[i] != 0 && TunnelCell[i] == 0) surfaceRoad = true;
-                    if (!Dry(i)) continue;
-                    lc++;
-                    if (_w.IsRiver[i] != 0 && q[i] > 1) rq = Math.Max(rq, q[i]);
-                    if (_c.SlopeDeg[i] > 38) cliffy++;
-                }
-            }
-            // passable only because a tunnel runs through it
-            if (!surfaceRoad && (lc * 2 < tot || cliffy * 2 > lc)) tunnel[c] = 1;
-            if (!surfaceRoad && rq > 0)
-            {
-                river[c] = 1;
-                if (IslandStats.DeepAtBaseFlow(rq)) deep[c] = 1;
-            }
-        }
+        (byte[] tunnel, byte[] deep, byte[] river) = ShutMasks();
 
         byte[] Shut(params byte[][] masks)
         {
@@ -360,6 +348,97 @@ public sealed partial class IslandWorks
             }
         }
         return new IslandReach(sites, sites.Select(s => Sites[s].Name).ToList(), routes);
+    }
+
+    /// <summary>
+    /// Walks from the first point to each of the others (island metres), timed the way <see cref="Reachability"/> times its
+    /// pairs: each point is walked from its own walking-grid cell or the nearest passable one within 5 cells, and no listed
+    /// point's cell is ever shut, so which points are listed together matters. One result per point after the first, in order.
+    /// For the site program's checks (P4e): the Court to every sector, ruin and shipwreck beach. Thread-safe.
+    /// </summary>
+    public IReadOnlyList<PointRoute> ReachFrom(IReadOnlyList<(double X, double Y)> points)
+    {
+        if (points.Count == 0) return [];
+        int cn = _cn;
+        var cells = new int[points.Count];
+        for (int k = 0; k < cells.Length; k++) cells[k] = TargetCell(points[k].X, points[k].Y);
+        (byte[] tunnel, byte[] deep, byte[] river) = ShutMasks();
+
+        byte[] Shut(params byte[][] masks)
+        {
+            var m = new byte[cn];
+            for (int c = 0; c < cn; c++)
+                foreach (byte[] k in masks) if (k[c] != 0) m[c] = 1;
+            foreach (int t in cells) m[t] = 0;
+            return m;
+        }
+
+        var wd = new double[cn];
+        var wdone = new byte[cn];
+        var wh = new GenHeap(cn * 8);
+        double[][] any = TravelCells(cells, 1, null, null, wd, wdone, wh);
+        double[][] noTunnel = TravelCells(cells, 1, null, Shut(tunnel), wd, wdone, wh);
+        double[][] noDeep = TravelCells(cells, 1, null, Shut(deep), wd, wdone, wh);
+        double[][] neither = TravelCells(cells, 1, null, Shut(tunnel, deep), wd, wdone, wh);
+        double[][] dry = TravelCells(cells, 1, null, Shut(tunnel, river), wd, wdone, wh);
+
+        var routes = new List<PointRoute>(cells.Length - 1);
+        for (int b = 1; b < cells.Length; b++)
+        {
+            RouteStatus status;
+            if (double.IsPositiveInfinity(any[0][b]))
+                status = _pass[cells[0]] == 0 || _pass[cells[b]] == 0 ? RouteStatus.NoGround : RouteStatus.NoRoute;
+            else if (!double.IsPositiveInfinity(neither[0][b])) status = RouteStatus.Ok;
+            else if (!double.IsPositiveInfinity(noTunnel[0][b])) status = RouteStatus.NeedsDeepWater;
+            else if (!double.IsPositiveInfinity(noDeep[0][b])) status = RouteStatus.NeedsTunnel;
+            else status = RouteStatus.NeedsBoth;
+            bool ok = status == RouteStatus.Ok;
+            routes.Add(new PointRoute(status, ok ? neither[0][b] : double.PositiveInfinity, any[0][b], ok && double.IsPositiveInfinity(dry[0][b])));
+        }
+        return routes;
+    }
+
+    /// <summary>
+    /// What shuts each walking-grid cell, by the same per-cell reading as TimeWalks: passable only because a road tunnel runs
+    /// through it; a river too deep to wade at base flow; any river over 1 m³/s (they all flood in heavy rain).
+    /// </summary>
+    private (byte[] Tunnel, byte[] Deep, byte[] River) ShutMasks()
+    {
+        int cn = _cn;
+        int nx = _nx, ny = _ny;
+        double[] q = _w.Flow;
+        int f = Math.Max(1, (int)GenMath.Round(256 / _cell));
+        var tunnel = new byte[cn];
+        var deep = new byte[cn];
+        var river = new byte[cn];
+        for (int c = 0; c < cn; c++)
+        {
+            if (_pass[c] == 0) continue;
+            int cx = c % _cnx, cy = c / _cnx, lc = 0, cliffy = 0, tot = 0;
+            double rq = 0;
+            bool surfaceRoad = false;
+            for (int y = cy * f; y < Math.Min(ny, cy * f + f); y++)
+            {
+                for (int x = cx * f; x < Math.Min(nx, cx * f + f); x++)
+                {
+                    int i = y * nx + x;
+                    tot++;
+                    if (RoadCell[i] != 0 && TunnelCell[i] == 0) surfaceRoad = true;
+                    if (!Dry(i)) continue;
+                    lc++;
+                    if (_w.IsRiver[i] != 0 && q[i] > 1) rq = Math.Max(rq, q[i]);
+                    if (_c.SlopeDeg[i] > 38) cliffy++;
+                }
+            }
+            // passable only because a tunnel runs through it
+            if (!surfaceRoad && (lc * 2 < tot || cliffy * 2 > lc)) tunnel[c] = 1;
+            if (!surfaceRoad && rq > 0)
+            {
+                river[c] = 1;
+                if (IslandStats.DeepAtBaseFlow(rq)) deep[c] = 1;
+            }
+        }
+        return (tunnel, deep, river);
     }
 
     // ---------- transit: a skyway over the pali, a summit lift, a street tram, an underground monorail ----------

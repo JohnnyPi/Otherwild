@@ -40,8 +40,13 @@ On Windows, `powershell -ExecutionPolicy Bypass -File tools\island-lab\run-check
 site report) and writes `reports\checks-<time>\summary.md`. `-Count 20` makes a quick run; `-SkipTests`, `-SkipValidate` and
 `-SkipSites` leave parts out.
 
-`checks.js` ports `IslandStats.Measure`, `IslandWorks.Reachability` and `IslandChecks`; it needs a world made with
-`generate({ ..., keepInternals: true })`, which keeps the double-precision grids the C# measures read (nothing generated changes).
+`checks.js` ports `IslandStats.Measure`, `IslandWorks.Reachability` and `ReachFrom`, `SiteProgramMeasures` and `IslandChecks`; it
+needs a world made with `generate({ ..., keepInternals: true })`, which keeps the double-precision grids the C# measures read
+(nothing generated changes). Since P4e the site program's checks (`sectors`, `court-routes`, `travel`, `start-sites`, `ruins`,
+`ruin-areas`, `outstations`, `ley`, `survey`, `adm`, `placement`, and the raptor pen in `paddocks`) are in its check table, so
+`validate.js`, `sites-report.js` and the C# runner all run the same checks; `validate.js` and the runner also write the
+program's columns (`sectors_missing` … `placement_failures`) to seeds.csv, which `compare-validate.js` compares. The gate is
+the P4 one: at least 97% of the seeds pass every Fail check, at 75% and at 100%.
 
 **Program 2 is the default and what the C# generator is (P4c, `IslandGen.Version` 2).** `generate()` is the Crosswake Island
 site program (master plan P4a), at 100% unless a scale is given: the Court

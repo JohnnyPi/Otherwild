@@ -254,7 +254,7 @@ static void RunIsland(string[] args)
             var measures = world.Measures();
             var validation = world.Validate();
             results[i] = new Gen.IslandSeedResult(islandSeed, measures.Stats, one.Elapsed.TotalSeconds,
-                Reach: measures.Reach, Validation: validation);
+                Reach: measures.Reach, Validation: validation, Program: measures.Program);
         }
         catch (Exception e)
         {

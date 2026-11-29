@@ -7,12 +7,10 @@
 const path = require('path'), fs = require('fs');
 const { Worker, isMainThread, parentPort } = require('worker_threads');
 
-// ---------- thresholds of the lab's program-2 checks (P4e will set the C# ones from this run) ----------
-const TRAVEL_WARN_H = 20;      // slowest Court–sector walk on foot, hours
-const BEACH_MIN_CELLS = 4;     // a shipwreck beach: a stretch of beach coast at least this many 128 m cells long…
-const BEACH_CLEAR_M = 2000;    // …at least this far from any compound, and walkable from the Court
-const START_SITES_MIN = 3;
+// The program checks and their thresholds are in checks.js (programMeasures, CHECKS, P4E), shared with validate.js and the C#
+// (SiteProgramMeasures, IslandChecks) since P4e.
 const ROLE_FOUND_MIN = 0.97;   // a role found on fewer seeds than this needs a fallback anchor (the P4 gate's 97%)
+const BEACH_MIN_CELLS = require('./checks.js').P4E.beachMinCells;
 
 if (!isMainThread) {
   const G = require('./gen.js'), C = require('./checks.js'), D = G._internal.D;
@@ -31,83 +29,13 @@ function one(G, C, D, seed, scale, t0) {
   const court = sites.find(t => t.kind === 'court');
   const SECTOR_SITE = { MEN: 'genetics', VIT: 'orgone', ORC: 'orchard', WTH: 'weather', CHO: 'choir', DRW: 'drowned' };
   const secSite = code => sites.find(t => t.kind === SECTOR_SITE[code]);
-  const checks = []; // [key, 'Fail'|'Warn', reason]
-  const chk = (key, sev, reason) => { if (reason) checks.push({ key, sev, reason }); };
-
-  // ---- the step-24 checks on the new facility table and anchors ----
-  const S = C.measure(w), R24 = C.reach(w, W.anchorKinds), V24 = C.validate({ S, R: R24 });
-  V24.failures.forEach(f => chk(f.key, 'Fail', f.reason)); V24.warnings.forEach(f => chk(f.key, 'Warn', f.reason));
-
-  // ---- sectors and the Court ----
-  const missing = Object.keys(SECTOR_SITE).filter(c => !secSite(c)).concat(court ? [] : ['Court']);
-  chk('sectors', 'Fail', missing.length ? 'missing: ' + missing.join(', ') : null);
-
-  // ---- walks from the Court: every sector, every authored ruin's perimeter, every candidate shipwreck beach ----
-  const pts = [[court.x, court.y]], what = [];
-  for (const c of Object.keys(SECTOR_SITE)) { const t = secSite(c); if (t) { pts.push([t.x, t.y]); what.push({ type: 'sector', code: c, site: t.id }); } }
-  for (const q of P.ruins) if (q.placed && q.id !== 'RUIN-07') { pts.push(q.landing || [q.x, q.y]); what.push({ type: 'ruin', id: q.id }); }
-  // beaches: stretches of beach coast on the main island
-  const land = w.land, coast = w._grid.coast, lbl = new Int32Array(nx * ny), sizes = G._internal.components(land, nx, ny, lbl);
-  let main = 0; sizes.forEach((v, k) => { if (v > sizes[main]) main = k; });
-  const bm = new Uint8Array(nx * ny); for (let i = 0; i < nx * ny; i++) if (coast[i] === 1 && lbl[i] === main) bm[i] = 1;
-  const bl = new Int32Array(nx * ny), bsz = G._internal.components(bm, nx, ny, bl), stretches = [];
-  for (let k = 0; k < bsz.length; k++) {
-    if (bsz[k] < BEACH_MIN_CELLS) continue;
-    let sx = 0, sy = 0; const cells = []; for (let i = 0; i < nx * ny; i++) if (bl[i] === k) { cells.push(i); sx += (i % nx + 0.5) * cell; sy += (Math.floor(i / nx) + 0.5) * cell; }
-    const mx = sx / cells.length, my = sy / cells.length; let bi = cells[0], bd = 1e30;
-    for (const i of cells) { const d = D.hyp((i % nx + 0.5) * cell - mx, (Math.floor(i / nx) + 0.5) * cell - my); if (d < bd) { bd = d; bi = i; } }
-    const x = (bi % nx + 0.5) * cell, y = (Math.floor(bi / nx) + 0.5) * cell, clear = sites.every(t => D.hyp(t.x - x, t.y - y) >= BEACH_CLEAR_M);
-    stretches.push({ x, y, km: bsz[k] * cell / 1000, clear });
-  }
-  for (const b of stretches) if (b.clear) { pts.push([b.x, b.y]); what.push({ type: 'beach', km: b.km }); }
-  const routes = C.reachFrom(w, pts);
-  const courtWalk = {}, ruinWalk = {}; let beachesOk = 0;
-  routes.forEach((r, k) => {
-    const it = what[k];
-    if (it.type === 'sector') courtWalk[it.code] = { status: r.status, hours: r.minutes / 60, anyHours: r.minutesAnyWay / 60, transitHours: W.walkTransit[court.id][it.site] / 60, mustFord: r.mustFord };
-    else if (it.type === 'ruin') ruinWalk[it.id] = { status: r.status, hours: r.minutes / 60 };
-    else if (r.status === 'Ok') beachesOk++;
-  });
-  const badSec = Object.entries(courtWalk).filter(([, v]) => v.status !== 'Ok').map(([c, v]) => `${c} ${v.status}`);
-  chk('court-routes', 'Fail', badSec.length ? 'Court to ' + badSec.join(', ') : null);
-  const slowest = Math.max(0, ...Object.values(courtWalk).filter(v => v.status === 'Ok').map(v => v.hours));
-  chk('travel', 'Warn', slowest > TRAVEL_WARN_H ? `slowest Court–sector walk ${slowest.toFixed(1)} h, over ${TRAVEL_WARN_H} h` : null);
-  chk('start-sites', 'Fail', beachesOk < START_SITES_MIN ? `${beachesOk} shipwreck beaches, need ${START_SITES_MIN}` : null);
-
-  // ---- facility areas: sizes, and whether each ruin is in its sector's area or a neighbour of it ----
-  const FA = G.facilityAreas(w), areaKm2 = new Float64Array(sites.length), nb = sites.map(() => new Set());
-  for (let i = 0; i < nx * ny; i++) {
-    const a = FA.area[i]; if (a < 0) continue; areaKm2[a] += area;
-    const x = i % nx; if (x + 1 < nx) { const b = FA.area[i + 1]; if (b >= 0 && b !== a) { nb[a].add(b); nb[b].add(a); } }
-    if (i + nx < nx * ny) { const b = FA.area[i + nx]; if (b >= 0 && b !== a) { nb[a].add(b); nb[b].add(a); } }
-  }
-  const ruinOut = P.ruins.map(q => {
-    const o = { id: q.id, role: q.role, placed: q.placed, reason: q.reason || null, inBand: q.inBand || 0, km: q.fromSector ? q.fromSector / 1000 : 0 };
-    if (q.placed && q.id !== 'RUIN-07') {
-      const a = FA.area[q.cell], home = q.sectorSite; o.area = a === home ? 'same' : a >= 0 && nb[home].has(a) ? 'neighbour' : a < 0 ? 'none (offshore)' : 'other';
-      if (q.role === 'reef') { const la = FA.area[Math.min(ny - 1, Math.floor(q.landing[1] / cell)) * nx + Math.min(nx - 1, Math.floor(q.landing[0] / cell))]; o.landingArea = la === home ? 'same' : la >= 0 && nb[home].has(la) ? 'neighbour' : 'other'; o.approach = q.approach; o.causewayM = q.causewayM; }
-      o.walk = ruinWalk[q.id];
-    }
-    return o;
-  });
-  const badRuins = ruinOut.filter(o => !o.placed || (o.walk && o.walk.status !== 'Ok')).map(o => o.placed ? `${o.id} ${o.walk.status}` : `${o.id} (${o.reason})`);
-  chk('ruins', 'Fail', badRuins.length ? badRuins.join('; ') : null);
-  const farRuins = ruinOut.filter(o => o.area && (o.role === 'reef' ? o.landingArea : o.area) === 'other').map(o => o.id);
-  chk('ruin-areas', 'Fail', farRuins.length ? farRuins.join(', ') + ' outside its sector\'s facility area and its neighbours' : null);
-
-  // ---- paddocks, outstations, lines, ADM ----
+  // ---- every check, the site program's included (checks.js) ----
+  const S = C.measure(w), R24 = C.reach(w, W.anchorKinds), M = C.programMeasures(w), V = C.validate({ S, R: R24, M });
+  const checks = V.failures.map(f => ({ key: f.key, sev: 'Fail', reason: f.reason })).concat(V.warnings.map(f => ({ key: f.key, sev: 'Warn', reason: f.reason })));
+  const courtWalk = M.courtWalk, ruinOut = M.ruins, areaKm2 = M.areaKm2, stretches = M.stretches, beachesOk = M.beachesOk;
   const men = secSite('MEN');
   const pads = W.paddocks.map(q => ({ key: q.key, km2: q.km2, fromMen: men ? D.hyp(q.x - men.x, q.y - men.y) / 1000 : 0 }));
-  const pen = sites.some(t => t.kind === 'raptors');
-  chk('paddocks2', 'Fail', W.paddocks.length < 5 || !pen ? `${W.paddocks.length} of 5 paddocks${pen ? '' : ', no raptor pen'}` : null);
-  const perSector = {}; P.outstations.forEach(o => perSector[o.sector] = (perSector[o.sector] || 0) + 1);
-  chk('outstations', 'Fail', P.outstations.length !== P.outstationCount || Object.values(perSector).some(v => v > 2) ? `${P.outstations.length} of ${P.outstationCount} placed` : null);
-  chk('ley', 'Fail', P.lines.length < 4 ? `${P.lines.length} of 4 lines` : null);
-  const surveys = P.lines.filter(l => l.survey != null).length;
-  chk('survey', 'Warn', surveys < 4 ? `${surveys} of 4 survey posts` : null);
-  chk('adm', 'Fail', !P.adm ? 'no footprint' : P.adm.wetCells || P.adm.under.length ? `footprint under ${P.adm.wetCells} samples of sea or lake, and under ${P.adm.under.join(', ') || 'no other compound'}` : null);
-  P.warnings.forEach(x => chk(x.key, 'Warn', x.reason));
-  P.failures.filter(f => !f.key.startsWith('ruin:')).forEach(f => chk('placement', 'Fail', `${f.key}: ${f.reason}`));
+  const pen = M.pen, perSector = M.perSector;
 
   // ---- sites: spacing and distance from the Court ----
   const siteOut = sites.map(t => {

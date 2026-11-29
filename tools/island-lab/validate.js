@@ -14,9 +14,10 @@ if (!isMainThread) {
     try {
       const w = G.generate(Object.assign({ seed, scale, keepInternals: true }, extra || {}));
       const genSec = Number(process.hrtime.bigint() - t) / 1e9;
-      const S = C.measure(w), R = C.reach(w, C.ANCHOR_KINDS), V = C.validate({ S, R });
+      const S = C.measure(w), R = C.reach(w, C.ANCHOR_KINDS), M = C.programMeasures(w), V = C.validate({ S, R, M });
       const row = C.statsRow(S);
-      parentPort.postMessage({ seed, seconds: Number(process.hrtime.bigint() - t) / 1e9, genSec, keys: row.keys, vals: row.vals, reach: C.reachRow(R),
+      parentPort.postMessage({ seed, seconds: Number(process.hrtime.bigint() - t) / 1e9, genSec, keys: row.keys, vals: row.vals, reach: C.reachRow(R), program: C.programRow(M),
+        M: { slowestCourtMinutes: C.slowestCourtMinutes(M), startSites: M.beachesOk },
         S: { landFraction: S.landFraction, landKm2: S.landKm2, lowlandShare: S.lowlandShare, beachShare: S.beachShare, walkableConnectedShare: S.walkableConnectedShare, islets: S.islets,
           facilitiesShort: S.facilitiesShort, paddocksShort: S.paddocksShort, highestM: S.highestM, roadKm: S.roadKm, tunnels: S.tunnels, rivers: S.rivers },
         R: { fullyConnected: R.fullyConnected, tunnelGaps: R.tunnelGaps, deepGaps: R.deepGaps, groundGaps: R.groundGaps, slowestMinutes: R.slowestMinutes },
@@ -63,6 +64,8 @@ async function run() {
   spread('Roads, km', r => r.S.roadKm, 0);
   spread('Road tunnels', r => r.S.tunnels, 0);
   spread('Slowest key-site walk, hours', r => r.R.slowestMinutes / 60, 1);
+  spread('Slowest Court-sector walk, hours', r => r.M.slowestCourtMinutes / 60, 1);
+  spread('Shipwreck beaches walkable from the Court', r => r.M.startSites, 0);
   spread('Generation, s (lab, Node)', r => r.genSec, 2);
   spread('Generation + checks, s (lab, Node)', r => r.seconds, 2);
   console.log(`Seeds short of a facility: ${ok.filter(r => r.S.facilitiesShort > 0).length}; of a paddock: ${ok.filter(r => r.S.paddocksShort > 0).length}; under 15% beach: ${ok.filter(r => r.S.beachShare < 0.15).length}; failed to generate: ${results.length - ok.length}.`);
@@ -77,9 +80,10 @@ async function run() {
     const fs = require('fs'); fs.mkdirSync(opt.out, { recursive: true });
     const keys = ok.length ? ok[0].keys : [];
     // the same columns as BlueHarvest.Runner's seeds.csv (IslandReport.Csv), so the two can be compared (compare-validate.js)
-    const lines = ['seed,seconds,' + keys.join(',') + ',' + require('./checks.js').REACH_KEYS.join(',') + ',passed,failed_checks,warned_checks,error'];
-    for (const r of results) lines.push(r.error ? `${r.seed},${r.seconds.toFixed(2)},${','.repeat(keys.length + 9 + 2)},${r.error.split('\n')[0].replace(/,/g, ';')}`
-      : `${r.seed},${r.seconds.toFixed(2)},${r.vals.join(',')},${r.reach.join(',')},${r.V.passed ? 1 : 0},${r.V.failures.map(f => f.key).join(';')},${r.V.warnings.map(f => f.key).join(';')},`);
+    const CK = require('./checks.js');
+    const lines = ['seed,seconds,' + keys.join(',') + ',' + CK.REACH_KEYS.join(',') + ',' + CK.PROGRAM_KEYS.join(',') + ',passed,failed_checks,warned_checks,error'];
+    for (const r of results) lines.push(r.error ? `${r.seed},${r.seconds.toFixed(2)},${','.repeat(keys.length + CK.REACH_KEYS.length + CK.PROGRAM_KEYS.length + 2)},${r.error.split('\n')[0].replace(/,/g, ';')}`
+      : `${r.seed},${r.seconds.toFixed(2)},${r.vals.join(',')},${r.reach.join(',')},${r.program.join(',')},${r.V.passed ? 1 : 0},${r.V.failures.map(f => f.key).join(';')},${r.V.warnings.map(f => f.key).join(';')},`);
     fs.writeFileSync(path.join(opt.out, 'seeds.csv'), lines.join('\n') + '\n');
     console.log(`Seeds: ${path.join(opt.out, 'seeds.csv')}`);
   }

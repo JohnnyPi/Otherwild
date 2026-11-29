@@ -210,11 +210,131 @@ public class IslandChecksTests
         Assert.Contains("Checks: ", IslandReport.ConsoleSummary(results));
     }
 
-    // the step 24c establishing run (17 Nov 2026), pinned in step 24d
+    // ---------- the site program's checks (P4e), on Default's program measures edited with "with" copies ----------
+
+    private static SiteProgramMeasures DefaultProgram => Measures("Default").Program!;
+
+    private static IslandValidation RunProgram(SiteProgramMeasures program, IslandStats? stats = null) =>
+        IslandChecks.Run(new IslandCheckContext(stats ?? Default, AllWalkable("Default"), program));
+
+    private static PointRoute Walk(RouteStatus status, double minutes = 60) =>
+        new(status, status == RouteStatus.Ok ? minutes : double.PositiveInfinity, minutes, false);
+
+    [Fact]
+    public void TheProgramChecks_PassOnDefault_AndStayQuietWithoutTheirMeasures()
+    {
+        Assert.Empty(Keys(RunProgram(DefaultProgram)));
+        var program = DefaultProgram with { Missing = ["CHO"], LeyLines = 0, HasAdm = false };
+        Assert.Contains("sectors", Keys(RunProgram(program)));
+        Assert.Empty(Keys(IslandChecks.Run(new IslandCheckContext(Default, AllWalkable("Default")))));
+    }
+
+    [Fact]
+    public void AMissingSectorOrCourt_Fails()
+    {
+        IslandValidation v = RunProgram(DefaultProgram with { Missing = ["CHO", "Court"] });
+        Assert.Contains(v.Failures, f => f.Key == "sectors" && f.Reason == "missing: CHO, Court");
+    }
+
+    [Fact]
+    public void ACourtToSectorWalk_ThatCantBeWalked_Fails()
+    {
+        var walks = DefaultProgram.CourtWalks.Select((w, i) => i == 2 ? w with { Route = Walk(RouteStatus.NeedsTunnel) } : w).ToList();
+        IslandValidation v = RunProgram(DefaultProgram with { CourtWalks = walks });
+        Assert.Contains(v.Failures, f => f.Key == "court-routes" && f.Reason == "Court to ORC NeedsTunnel");
+    }
+
+    [Theory]
+    [InlineData(19.9, false)]
+    [InlineData(20.0, false)]
+    [InlineData(20.1, true)]
+    public void TheSlowestCourtWalk_OverTwentyHours_OnlyWarns(double hours, bool warns)
+    {
+        var walks = DefaultProgram.CourtWalks.Select((w, i) => i == 0 ? w with { Route = Walk(RouteStatus.Ok, hours * 60) } : w).ToList();
+        IslandValidation v = RunProgram(DefaultProgram with { CourtWalks = walks });
+        Assert.Equal(warns, v.Warnings.Any(f => f.Key == "travel"));
+        Assert.True(v.Passed);
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(3, true)]
+    public void ShipwreckStarts_NeedThreeWalkableBeaches(int walkable, bool passes)
+    {
+        var beaches = Enumerable.Range(0, 6).Select(k => new BeachStretch(0, 0, 5, true, k < walkable ? RouteStatus.Ok : RouteStatus.NoRoute))
+            .Append(new BeachStretch(0, 0, 9, false, null)).ToList();
+        IslandValidation v = RunProgram(DefaultProgram with { Beaches = beaches });
+        Assert.Equal(passes, !Keys(v).Contains("start-sites"));
+        if (!passes) Assert.Contains(v.Failures, f => f.Key == "start-sites" && f.Reason == "2 shipwreck beaches, need 3");
+    }
+
+    [Fact]
+    public void ARuinNotPlaced_OrNotWalkableFromTheCourt_Fails()
+    {
+        var ruins = DefaultProgram.Ruins.Select(r => r.Id switch
+        {
+            "RUIN-02" => r with { Walk = Walk(RouteStatus.NeedsDeepWater) },
+            "RUIN-05" => r with { Placed = false, Reason = "no cliff ground", Area = null, Walk = null },
+            _ => r,
+        }).ToList();
+        IslandValidation v = RunProgram(DefaultProgram with { Ruins = ruins });
+        Assert.Contains(v.Failures, f => f.Key == "ruins" && f.Reason == "RUIN-02 NeedsDeepWater; RUIN-05 (no cliff ground)");
+    }
+
+    [Fact]
+    public void ARuinOutsideItsSectorsAreaAndItsNeighbours_Fails_RuinSixByItsLanding()
+    {
+        RuinCheck Edit(RuinCheck r, string? area, string? landing = null) => r with { Area = area, LandingArea = landing ?? r.LandingArea };
+        var far = DefaultProgram.Ruins.Select(r => r.Id == "RUIN-03" ? Edit(r, "other") : r).ToList();
+        Assert.Contains(RunProgram(DefaultProgram with { Ruins = far }).Failures, f => f.Key == "ruin-areas" && f.Reason.StartsWith("RUIN-03 outside"));
+
+        // RUIN-06 stands out on the reef flat: its own cell is offshore, and its landing on the shore is what counts
+        var offshore = DefaultProgram.Ruins.Select(r => r.Id == "RUIN-06" ? Edit(r, "none (offshore)", "neighbour") : r).ToList();
+        Assert.DoesNotContain("ruin-areas", Keys(RunProgram(DefaultProgram with { Ruins = offshore })));
+        var farLanding = DefaultProgram.Ruins.Select(r => r.Id == "RUIN-06" ? Edit(r, "same", "other") : r).ToList();
+        Assert.Contains("ruin-areas", Keys(RunProgram(DefaultProgram with { Ruins = farLanding })));
+    }
+
+    [Fact]
+    public void Outstations_AllPlaced_AtMostTwoASector()
+    {
+        Assert.Contains("outstations", Keys(RunProgram(DefaultProgram with { Outstations = 1, OutstationsWanted = 2 })));
+        Assert.Contains("outstations", Keys(RunProgram(DefaultProgram with { OutstationsMaxPerSector = 3 })));
+        Assert.DoesNotContain("outstations", Keys(RunProgram(DefaultProgram with { Outstations = 8, OutstationsWanted = 8, OutstationsMaxPerSector = 2 })));
+    }
+
+    [Fact]
+    public void FourLeyLines_AreRequired_ButAMissingSurveyPostOnlyWarns()
+    {
+        IslandValidation lines = RunProgram(DefaultProgram with { LeyLines = 3, SurveyPosts = 3 });
+        Assert.Contains(lines.Failures, f => f.Key == "ley" && f.Reason == "3 of 4 lines");
+        IslandValidation posts = RunProgram(DefaultProgram with { SurveyPosts = 3 });
+        Assert.Equal(new[] { "survey" }, Keys(posts));
+        Assert.True(posts.Passed);
+    }
+
+    [Fact]
+    public void CentralAdministrationsFootprint_MustBeReservedOnDryGroundUnderNoCompound()
+    {
+        Assert.Contains(RunProgram(DefaultProgram with { HasAdm = false }).Failures, f => f.Key == "adm" && f.Reason == "no footprint");
+        Assert.Contains("adm", Keys(RunProgram(DefaultProgram with { AdmWetCells = 3 })));
+        Assert.Contains(RunProgram(DefaultProgram with { AdmUnder = ["depot"] }).Failures, f => f.Key == "adm" && f.Reason.EndsWith("under depot"));
+    }
+
+    [Fact]
+    public void APlacementFailure_Fails_AndTheRaptorPenCountsWithThePaddocks()
+    {
+        Assert.Contains(RunProgram(DefaultProgram with { Placement = ["ley:crown: none of its sites were placed"] }).Failures, f => f.Key == "placement");
+        IslandValidation pen = RunProgram(DefaultProgram with { RaptorPen = false });
+        Assert.Contains(pen.Failures, f => f.Key == "paddocks" && f.Reason == "5 of 5 paddocks placed, no raptor pen");
+    }
+
+    // the step 24c establishing run (17 Nov 2026), pinned in step 24d; with the site program's checks since P4e
+    // (SmallNoCliffs has no sea cliffs, so RUIN-05 can't be placed)
     [Theory]
     [InlineData("Default", "1,,")]
     [InlineData("Seed12", "1,,islets")]
-    [InlineData("SmallNoCliffs", "1,,")]
+    [InlineData("SmallNoCliffs", "0,ruins,")]
     [InlineData("CoolWet", "1,,islets")]
     public void GoldenIslands_MatchTheEstablishingRun(string name, string pinned)
     {

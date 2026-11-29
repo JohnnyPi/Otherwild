@@ -27,6 +27,7 @@ public sealed class FacilityAreas
     private readonly int[][] _order;
     private readonly List<int>[] _cells;
     private readonly List<int>[][] _sheetCells;
+    private readonly int[][] _neighbours;
     private readonly int _nx, _ny;
     private readonly double _cell;
 
@@ -84,6 +85,19 @@ public sealed class FacilityAreas
             if (footprint >= 0) _area[i] = footprint;
             else if (held >= 0) _area[i] = held;
         }
+
+        // which areas touch: cells side by side (across or down) in different areas, as the island lab's report reads them (P4e)
+        var touching = new SortedSet<int>[sites.Count];
+        for (int a = 0; a < sites.Count; a++) touching[a] = new SortedSet<int>();
+        for (int i = 0; i < n; i++)
+        {
+            int a = _area[i];
+            if (a < 0) continue;
+            int right = i % _nx + 1 < _nx ? _area[i + 1] : -1, down = i + _nx < n ? _area[i + _nx] : -1;
+            if (right >= 0 && right != a) { touching[a].Add(right); touching[right].Add(a); }
+            if (down >= 0 && down != a) { touching[a].Add(down); touching[down].Add(a); }
+        }
+        _neighbours = touching.Select(set => set.ToArray()).ToArray();
 
         _sheet = new sbyte[n];
         Array.Fill(_sheet, (sbyte)-1);
@@ -173,6 +187,12 @@ public sealed class FacilityAreas
 
     /// <summary>The sheet holding the facility itself (−1 for an empty area).</summary>
     public int FacilitySheet(int site) => _facilitySheet[site];
+
+    /// <summary>The areas that share an edge with this one (cells side by side across or down), in site order.</summary>
+    public IReadOnlyList<int> Neighbours(int site) => _neighbours[site];
+
+    /// <summary>Whether two different areas share an edge.</summary>
+    public bool AreNeighbours(int a, int b) => a >= 0 && b >= 0 && a < _neighbours.Length && Array.BinarySearch(_neighbours[a], b) >= 0;
 
     /// <summary>
     /// The order park maps of an area take their sheets: the sheet holding the facility first, then the

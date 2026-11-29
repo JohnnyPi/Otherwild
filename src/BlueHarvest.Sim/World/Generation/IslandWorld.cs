@@ -33,14 +33,15 @@ public sealed class IslandWorld
     }
 
     /// <summary>
-    /// The island's measures and key-site routes, worked out on first use and then kept (seed validation,
-    /// step 24). Thread-safe. Measuring only reads the island.
+    /// The island's measures, key-site routes and site-program measures, worked out on first use and then kept (seed
+    /// validation, step 24 and P4e). Thread-safe. Measuring only reads the island.
     /// </summary>
     public IslandCheckContext Measures()
     {
         lock (_checkGate)
         {
-            _measures ??= new IslandCheckContext(IslandStats.Measure(this), Works.Reachability(IslandReach.AnchorKinds));
+            _measures ??= new IslandCheckContext(IslandStats.Measure(this), Works.Reachability(IslandReach.AnchorKinds),
+                SiteProgramMeasures.Measure(this));
             return _measures;
         }
     }
