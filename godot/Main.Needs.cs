@@ -90,8 +90,10 @@ public partial class Main
 
     private void OnFellAsleep(Actor actor)
     {
-        if (actor == _playerActor)
-            Say("You drift off.");
+        if (actor != _playerActor)
+            return;
+        Say("You drift off.");
+        SaveOnSleep(); // a campaign saves once the turn is over
     }
 
     private void OnWokeUp(Actor actor, string why)

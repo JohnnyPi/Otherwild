@@ -200,7 +200,7 @@ public partial class Main
     /// <summary>Adds a line to the log, stamped with the game clock. A quiet line stays muted (where you are, say).</summary>
     private void Say(string text, bool quiet = false)
     {
-        if (string.IsNullOrWhiteSpace(text))
+        if (string.IsNullOrWhiteSpace(text) || _passingDays) // the intermission's days pass without a running account
             return;
         if (_log is null)
         {
@@ -668,19 +668,20 @@ public partial class Main
         StopWalk(null);
         StopRest(null);
         _tooltip.Visible = false;
+        OnRunEnded(); // a campaign saves the end and pays the profile
         if (_playerActor.HasEscaped)
         {
             ShowEscapeScreen();
             return;
         }
         var health = _playerActor.Health;
-        _deathText.Text =
+        _endAccount =
             "YOU DIED\n\n" +
             $"{health.DeathCause}\n" +
             $"after {Ticks.Format(health.DiedTick)} on the island\n" +
             $"your body lies at {_playerActor.Position}\n\n" +
-            WoundSummary(health) +
-            "Press R to try again";
+            WoundSummary(health);
+        _deathText.Text = _endAccount + EndPrompt("Press R to try again");
         _deathScreen.Visible = true;
     }
 
@@ -691,13 +692,13 @@ public partial class Main
         string people = others.Count == 0 ? "" :
             string.Join("   ", others.Select(a => a.IsDead ? $"{a.Name}: dead" : a.HasEscaped ? $"{a.Name}: got out" : $"{a.Name}: still out there")) + "\n\n";
         _deathText.AddThemeColorOverride("font_color", new Color(0.75f, 1f, 0.8f));
-        _deathText.Text =
+        _endAccount =
             "YOU ESCAPED\n\n" +
             $"through the {_playerActor.EscapedVia!.Name}\n" +
             $"after {Ticks.Format(_playerActor.EscapedTick ?? _sim.CurrentTick)} on the island\n\n" +
             (WoundSummary(health) is { Length: > 0 } wounds ? wounds : "no wounds\n\n") +
-            people +
-            "Press R to play again";
+            people;
+        _deathText.Text = _endAccount + EndPrompt("Press R to play again");
         _deathScreen.Visible = true;
     }
 

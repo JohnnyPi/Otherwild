@@ -115,7 +115,8 @@ public partial class Main : Node2D
         _player = new PlayerController();
         LoadSimulation();
         _playerActor = _sim.Actors.First(a => a.Controller == _player);
-        _sim.UseNeeds(_playerActor); // hunger, thirst, sleep, pain and breath: the player's alone, for now
+        if (!_resumed)
+            _sim.UseNeeds(_playerActor); // hunger, thirst, sleep, pain and breath: the player's alone, for now (a save keeps its own)
         KeepSelection();
         SubscribeToEvents();
 
@@ -175,6 +176,7 @@ public partial class Main : Node2D
 
     public override void _Process(double delta)
     {
+        CampaignFrame(); // a save a turn asked for, and the intermission's next day: always between turns
         if (_flashAlpha > 0f)
         {
             _flashAlpha = Mathf.Max(0f, _flashAlpha - (float)delta * 1.6f);
@@ -244,7 +246,17 @@ public partial class Main : Node2D
         if (!key.Echo && key.Keycode == Key.F10)
         {
             viewport.SetInputAsHandled();
+            SaveNow("quit"); // between hours, if the days are passing: the intermission resumes where it was
             GetTree().ChangeSceneToFile(Island.FrontMenu.MenuScene);
+            return;
+        }
+        if (!key.Echo && key.Keycode is Key.F5 or Key.F8 && !_passingDays)
+        {
+            viewport.SetInputAsHandled();
+            if (key.Keycode == Key.F5)
+                QuickSave();
+            else
+                QuickLoad();
             return;
         }
         // While the island map is open every key is the map's (M or Esc closes it), so no time passes.
@@ -346,6 +358,16 @@ public partial class Main : Node2D
 
         if (_playerActor.IsGone)
         {
+            if (_campaign is not null)
+            {
+                // a campaign's run can't be tried again: its days pass instead
+                if (key.Keycode is Key.Enter or Key.KpEnter && !key.Echo)
+                {
+                    viewport.SetInputAsHandled();
+                    PassTheDays();
+                }
+                return;
+            }
             if (key.Keycode == Key.R && !key.Echo)
             {
                 viewport.SetInputAsHandled();
@@ -578,17 +600,23 @@ public partial class Main : Node2D
     {
         // the items come from the content packs (P2b): without them there's nothing to play, not even the demo
         ContentIntegration.GameContent.RequireItems();
+        if (Island.IslandLaunch.ResumeSlot is { } slot && TryResume(slot, Island.IslandLaunch.ResumeQuick))
+            return;
         if (Island.IslandLaunch.Walk && Island.IslandLaunch.World is { } world && Island.IslandLaunch.Chunker is { } chunker)
         {
             try
             {
-                LoadIsland(world, chunker);
+                if (Island.IslandLaunch.NewCampaign is { } campaign)
+                    StartCampaign(world, chunker, campaign.Slot, campaign.Difficulty);
+                else
+                    LoadIsland(world, chunker);
                 return;
             }
             catch (Exception e)
             {
                 GD.PushError($"Could not start on the island: {e}");
                 _island = null;
+                _campaign = null;
                 _player = new PlayerController();
                 Island.IslandLaunch.PlayTestbed();
                 Say($"Could not start on the island ({e.Message}); loading the testbed.");

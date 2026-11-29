@@ -40,6 +40,7 @@ public static class CampaignSave
             ["slot"] = campaign.Slot,
             ["id"] = campaign.Id,
             ["island"] = JsonSerializer.SerializeToNode(campaign.Island),
+            ["difficulty"] = Name(campaign.Difficulty),
             ["phase"] = Name(campaign.Phase),
             ["expeditions"] = new JsonArray(campaign.Expeditions.Select(e => (JsonNode?)WriteExpedition(e)).ToArray()),
             ["chronicle"] = new JsonArray(campaign.Chronicle.Select(c => (JsonNode?)WriteEntry(c)).ToArray()),
@@ -130,6 +131,7 @@ public static class CampaignSave
         {
             throw Bad($"the island's parameters don't read ({e.Message})");
         }
+        var difficulty = EnumOf<CampaignDifficulty>(doc, "difficulty");
         var phase = EnumOf<CampaignPhase>(doc, "phase");
         List<ExpeditionRecord> expeditions = Arr(doc, "expeditions").Select(n => ReadExpedition(Obj(n, "an expedition"))).ToList();
         List<ChronicleEntry> chronicle = Arr(doc, "chronicle").Select(n => ReadEntry(Obj(n, "a chronicle entry"))).ToList();
@@ -146,7 +148,8 @@ public static class CampaignSave
         }
         if (phase != CampaignPhase.New && world is null)
             throw Bad("a campaign under way has no world snapshot");
-        var campaign = IslandCampaign.Rebuild(slot, Val<string>(doc, "id"), island, phase, expeditions, chronicle, intermissions, requests);
+        var campaign = IslandCampaign.Rebuild(slot, Val<string>(doc, "id"), island, difficulty, phase, expeditions, chronicle,
+            intermissions, requests);
         return new CampaignFile(campaign, world);
     }
 
@@ -271,7 +274,7 @@ public sealed class CampaignFile
 
     /// <summary>What the slot picker shows.</summary>
     public CampaignHeader Header => new(Campaign.Slot, Campaign.Id, Campaign.Island.Seed, Campaign.Island.Scale, Campaign.Phase,
-        Campaign.Expeditions.Count, World?.Tick ?? 0);
+        Campaign.Expeditions.Count, World?.Tick ?? 0, Campaign.Difficulty);
 
     /// <summary>Why the world can't be put back with this content and this build, or null if it can.</summary>
     public string? Refusal(ContentRegistry content) => World is null ? null : ExpeditionSnapshot.Refusal(World, content);
@@ -291,8 +294,9 @@ public sealed class CampaignFile
     }
 }
 
-/// <summary>What a saved campaign shows in the slot picker: its slot, ID, island, phase, expeditions and game time.</summary>
-public sealed record CampaignHeader(int Slot, string Id, uint Seed, double Scale, CampaignPhase Phase, int Expeditions, long Tick);
+/// <summary>What a saved campaign shows in the slot picker: its slot, ID, island, phase, expeditions, game time and difficulty.</summary>
+public sealed record CampaignHeader(int Slot, string Id, uint Seed, double Scale, CampaignPhase Phase, int Expeditions, long Tick,
+    CampaignDifficulty Difficulty = CampaignDifficulty.Normal);
 
 /// <summary>The three save slots (P3c): where each campaign is kept, and which islands can go in which slot.</summary>
 public static class CampaignSlots
@@ -301,11 +305,16 @@ public static class CampaignSlots
     public const string ProfilePath = "user://profile.json.gz";
 
     /// <summary>Where the campaign in a slot is kept.</summary>
-    public static string PathOf(int slot)
+    public static string PathOf(int slot) => FileOf(slot, "campaign.json.gz");
+
+    /// <summary>Where a slot's save-anywhere save is kept (easy and unlimited campaigns, P3d).</summary>
+    public static string QuickPathOf(int slot) => FileOf(slot, "quick.json.gz");
+
+    private static string FileOf(int slot, string name)
     {
         if (slot is < 1 or > IslandCampaign.SlotCount)
             throw new ArgumentOutOfRangeException(nameof(slot), $"Campaign slots are 1 to {IslandCampaign.SlotCount}.");
-        return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"user://campaigns/{slot}/campaign.json.gz");
+        return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"user://campaigns/{slot}/{name}");
     }
 
     /// <summary>

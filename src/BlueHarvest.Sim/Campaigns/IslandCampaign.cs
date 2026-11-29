@@ -33,19 +33,23 @@ public sealed class IslandCampaign
     private WorldSession? _session;
     private IDisposable? _watching;
 
-    private IslandCampaign(int slot, string id, IslandParams island)
+    private IslandCampaign(int slot, string id, IslandParams island, CampaignDifficulty difficulty)
     {
         if (slot is < 1 or > SlotCount)
             throw new ArgumentOutOfRangeException(nameof(slot), $"Campaign slots are 1 to {SlotCount}.");
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentNullException.ThrowIfNull(island);
+        if (!Enum.IsDefined(difficulty))
+            throw new ArgumentOutOfRangeException(nameof(difficulty));
         Slot = slot;
         Id = id;
         Island = island;
+        Difficulty = difficulty;
     }
 
     /// <summary>A new campaign on an island, with no expedition yet. Name it with <see cref="PlayerProfile.NewCampaignId"/>.</summary>
-    public static IslandCampaign New(int slot, string id, IslandParams island) => new(slot, id, island);
+    public static IslandCampaign New(int slot, string id, IslandParams island,
+        CampaignDifficulty difficulty = CampaignDifficulty.Normal) => new(slot, id, island, difficulty);
 
     /// <summary>The save slot it's kept in, 1 to <see cref="SlotCount"/>.</summary>
     public int Slot { get; }
@@ -55,6 +59,9 @@ public sealed class IslandCampaign
 
     /// <summary>The island: every expedition plays on the one generated from these.</summary>
     public IslandParams Island { get; }
+
+    /// <summary>How hard it is: chosen when it was made, never changed.</summary>
+    public CampaignDifficulty Difficulty { get; }
 
     public CampaignPhase Phase { get; private set; }
 
@@ -250,11 +257,11 @@ public sealed class IslandCampaign
 
     // ---------- put back from a save (CampaignSave) ----------
 
-    internal static IslandCampaign Rebuild(int slot, string id, IslandParams island, CampaignPhase phase,
+    internal static IslandCampaign Rebuild(int slot, string id, IslandParams island, CampaignDifficulty difficulty, CampaignPhase phase,
         IEnumerable<ExpeditionRecord> expeditions, IEnumerable<ChronicleEntry> chronicle,
         IEnumerable<IntermissionState> intermissions, IEnumerable<WalletRequest> requests)
     {
-        var campaign = new IslandCampaign(slot, id, island) { Phase = phase };
+        var campaign = new IslandCampaign(slot, id, island, difficulty) { Phase = phase };
         campaign._expeditions.AddRange(expeditions);
         campaign._chronicle.AddRange(chronicle);
         campaign._intermissions.AddRange(intermissions);

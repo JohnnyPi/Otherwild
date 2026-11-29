@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using BlueHarvest.Game.Saves;
 using BlueHarvest.Game.Ui;
 using BlueHarvest.Sim.World.Generation;
 using Godot;
@@ -17,6 +18,8 @@ namespace BlueHarvest.Game.Island;
 /// they have unlocked. Debug view (F9) reveals the whole island: layers, roads, facilities and the rest,
 /// and zoomed far enough in it streams the 1 m tiles: buildings, rooms, fences, river beds.
 /// Esc goes back to the menu.
+/// When the slot picker sent us to choose a new campaign's island, a banner says so, and the walk starts that
+/// campaign (an island seed another slot already keeps is refused).
 /// </summary>
 public partial class IslandExplorer : Node2D
 {
@@ -126,6 +129,11 @@ public partial class IslandExplorer : Node2D
             _status.Text = "Point at the island first.";
             return;
         }
+        if (IslandLaunch.NewCampaign is { } campaign && GameSaves.Store.WhyNot(campaign.Slot, _world.Params) is { } why)
+        {
+            _status.Text = why;
+            return;
+        }
         _status.Text = "Building the ground…";
         IslandLaunch.WalkAt(_world, xm, ym);
         GetTree().ChangeSceneToFile(PlayScene);
@@ -149,6 +157,13 @@ public partial class IslandExplorer : Node2D
         var title = HudTheme.Heading("Island generator");
         title.AddThemeColorOverride("font_color", HudTheme.Amber);
         column.AddChild(title);
+        if (IslandLaunch.NewCampaign is { } campaign)
+        {
+            var banner = HudTheme.Text($"New campaign for slot {campaign.Slot} ({campaign.Difficulty}): generate an island, click where to start, then press Enter.",
+                HudTheme.SmallSize, HudTheme.Caution);
+            banner.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            column.AddChild(banner);
+        }
 
         column.AddChild(HudTheme.Heading("Seed"));
         var seedRow = new HBoxContainer();
