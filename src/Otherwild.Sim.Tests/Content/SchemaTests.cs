@@ -218,6 +218,39 @@ public class SchemaTests
             Source("{mode: finite, max_batches: 1}").Replace("min_quantity: 2", "min_quantity: 9")))), DiagnosticCodes.BadValue);
     }
 
+    [Fact]
+    public void ASourcesHarvestTime_AndRegrowthInterval_AreRead()
+    {
+        // P5a: an optional harvest time, and how many game hours a renewing source takes to get a batch back
+        string Source(string extra, string renewal) => $$"""
+            schema: otherwild.content/v1
+            kind: resource_source
+            id: SRC-005
+            name: Vine Thicket
+            handler: resource.harvest
+            {{extra}}
+            renewal: {{renewal}}
+            yields: [{item: ITM-CRF-004, min_quantity: 2, max_quantity: 5}]
+            """;
+        var items = new[] { ("items/vine-fiber.yaml", TestPacks.Item("ITM-CRF-004")) };
+        var timed = TestPacks.LoadDefaultPack(items.With(("sources/s.yaml",
+            Source("duration_action_seconds: 90", "{mode: world_event, event: ecology.plant_regrowth, max_batches: 3, every_game_hours: 72}"))));
+        TestPacks.AssertLoads(timed);
+        var vines = timed.Registry!.Get<ResourceSourceDefinition>("otherwild:SRC-005");
+        Assert.Equal(90 * ContentTime.TicksPerActionSecond, vines.DurationTicks);
+        Assert.Equal(72, vines.RenewEveryGameHours);
+
+        var plain = TestPacks.LoadDefaultPack(items.With(("sources/s.yaml", Source("description: Untimed.", "{mode: finite, max_batches: 1}"))));
+        TestPacks.AssertLoads(plain);
+        Assert.Equal(0, plain.Registry!.Get<ResourceSourceDefinition>("otherwild:SRC-005").DurationTicks);
+        Assert.Equal(0, plain.Registry!.Get<ResourceSourceDefinition>("otherwild:SRC-005").RenewEveryGameHours);
+
+        TestPacks.AssertError(TestPacks.LoadDefaultPack(items.With(("sources/s.yaml",
+            Source("description: Finite.", "{mode: finite, max_batches: 1, every_game_hours: 24}")))), DiagnosticCodes.BadValue);
+        TestPacks.AssertError(TestPacks.LoadDefaultPack(items.With(("sources/s.yaml",
+            Source("description: Never.", "{mode: world_event, event: ecology.plant_regrowth, max_batches: 3, every_game_hours: 0}")))), DiagnosticCodes.BadValue);
+    }
+
     [Theory]
     [InlineData("schema: otherwild.content/v2\nkind: item\nid: ITM-CRF-004\n", DiagnosticCodes.Envelope)]
     [InlineData("schema: otherwild.content/v1\nkind: weapon\nid: ITM-CRF-004\n", DiagnosticCodes.Envelope)]

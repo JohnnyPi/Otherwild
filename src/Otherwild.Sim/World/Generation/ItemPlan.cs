@@ -287,6 +287,16 @@ public static class ItemPlan
         new(["Chart room"], 40, ">keycard level=3", ["drowned"]),
         new(["Offices"], 40, ">keycard level=3", ["orchard"]),
         new(["Recording booths"], 40, ">keycard level=2", ["choir"]),
+
+        // the tools the resource sources need (P5a): now and then in any workshop, and nearly always at the coastal
+        // service yard, the slice's own workshop; spearguns where divers and boats were kept. Last, so every row
+        // before them rolls as it always has (a room's rolls go by row number).
+        new(Workshops, 15, ">ITM-TOL-012"),
+        new(Workshops, 15, ">ITM-TOL-003"),
+        new(["Store"], 85, "ITM-TOL-012", ["yard"]),
+        new(["Electrical bench"], 85, "ITM-TOL-003", ["yard"]),
+        new(["Workshop floor"], 70, "knife", ["yard"]),
+        new(["Dive lockers", "Boat bays"], 45, "ITM-RNG-006"),
     ];
 
     /// <summary>Every room name the table names (a name ending '*' is a prefix), in first-use order, for the table's tests.</summary>
@@ -438,7 +448,7 @@ public static class ItemPlan
     /// A room's free floor: inside its walls, off its furniture, and not just inside a door (so
     /// nothing stands in a doorway). Island metres, row by row.
     /// </summary>
-    private static List<(int X, int Y)> FreeTiles(Room room, List<Prim>? furniture, List<(int X, int Y)> doors)
+    internal static List<(int X, int Y)> FreeTiles(Room room, List<Prim>? furniture, List<(int X, int Y)> doors)
     {
         var free = new List<(int X, int Y)>();
         for (int y = room.Y0 + 1; y <= room.Y1 - 1; y++)

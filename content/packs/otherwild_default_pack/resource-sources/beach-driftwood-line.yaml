@@ -1,0 +1,22 @@
+# The catalog's SRC-006 (P5a). Placed on beaches island-wide (SourcePlan). It washes up again only after storms: the
+# hours counted are storm hours at the source, never clicks or reloads.
+schema: otherwild.content/v1
+kind: resource_source
+id: SRC-006
+name: Beach Driftwood Line
+description: Washed ashore after storms. Not an endless supply.
+handler: resource.harvest
+required_tool: ITM-TOL-012   # a hatchet
+duration_action_seconds: 60
+renewal:
+  mode: world_event
+  event: weather.storm_washup
+  max_batches: 2
+  every_game_hours: 6   # a placeholder for balance: six hours of storm bring a batch ashore
+yields:
+  - item: ITM-CRF-007
+    min_quantity: 1
+    max_quantity: 4
+  - item: ITM-CRF-006
+    min_quantity: 0
+    max_quantity: 2

@@ -1,0 +1,23 @@
+# The catalog's SRC-036 (P5a). Placed in the docks' cargo rooms and the coastal service yard's stores (SourcePlan).
+# Finite. The catalog's fuel canister waits for an item; its torn utility cloth is the existing rag.
+schema: otherwild.content/v1
+kind: resource_source
+id: SRC-036
+name: Dock Cargo Residue
+description: What's left of an old shipment.
+handler: resource.harvest
+required_tool: multitool   # the catalog's ITM-TOL-001
+duration_action_seconds: 120
+renewal:
+  mode: finite
+  max_batches: 2
+yields:
+  - item: ITM-MAT-004
+    min_quantity: 0
+    max_quantity: 2
+  - item: ITM-MAT-006
+    min_quantity: 0
+    max_quantity: 2
+  - item: rag   # the catalog's ITM-CRF-028
+    min_quantity: 0
+    max_quantity: 3

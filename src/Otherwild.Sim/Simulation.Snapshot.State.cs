@@ -114,6 +114,7 @@ public sealed partial class Simulation
             ["power"] = SavePower(),
             ["water"] = SaveWater(),
             ["rooms"] = SortedPairs(_roomOf),
+            ["sources"] = SaveSources(),
         };
     }
 
@@ -465,6 +466,8 @@ public sealed partial class Simulation
             JsonArray pair = Arr(node, "an actor's room");
             _roomOf[Val<int>(pair[0], "an actor")] = Val<int>(pair[1], "a room");
         }
+        // what's been taken from the island's sources; a save from before they existed has taken nothing
+        LoadSources(o["sources"] is { } sources ? Obj(sources, "the sources") : null);
         _lightGrid = null;
     }
 

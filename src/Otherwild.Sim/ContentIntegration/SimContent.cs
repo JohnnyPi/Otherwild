@@ -3,14 +3,20 @@ using Otherwild.Content;
 namespace Otherwild.Sim.ContentIntegration;
 
 /// <summary>
-/// How the sim loads content: with every handler this build knows (the content library's P5 contracts, which
-/// aren't implemented yet, and the item mechanics, which are), and with the game's version. The runner, the
+/// How the sim loads content: with every handler this build knows (the content library's P5 contracts, implemented
+/// as each part of P5 lands, and the item mechanics), and with the game's version. The runner, the
 /// tests and Godot all load through this, so they agree on what's runtime-ready and on the fingerprint.
 /// </summary>
 public static class SimContent
 {
+    /// <summary>The content library's P5 handlers this build carries out: gathering from sources (P5a). Before <see cref="Handlers"/>, which reads it.</summary>
+    private static readonly string[] P5Implemented = ["resource.harvest"];
+
+    /// <summary>The content library's P5 handlers this build carries out.</summary>
+    public static IReadOnlyList<string> Implemented => P5Implemented;
+
     public static HandlerRegistry Handlers { get; } =
-        new(HandlerRegistry.Default.Contracts.Concat(ItemHandlers.Contracts));
+        new(HandlerRegistry.Default.WithImplemented(P5Implemented).Contracts.Concat(ItemHandlers.Contracts));
 
     public static SemVersion? GameVersion { get; } =
         SemVersion.TryParse(SimInfo.Version, out SemVersion version) ? version : null;

@@ -302,16 +302,24 @@ internal static class DefinitionReader
     {
         IReadOnlyList<string> handlers = OneHandler(f, true);
         ContentId? tool = f.Ref("required_tool", false, ContentKinds.Item);
+        // a harvest's length is optional (P5a): without one the sim's default applies
+        long ticks = f.Has("duration_action_seconds") || f.Has("duration_game_minutes") ? ReadDuration(f, ctx) : 0;
         string mode = "finite";
         string? renewalEvent = null;
-        int batches = 1;
+        int batches = 1, every = 0;
         if (f.Map("renewal", true) is { } renewal)
         {
             mode = renewal.Token("mode", true, "finite", "world_event") ?? "finite";
             if (mode == "finite")
+            {
                 renewal.Forbid("event", "a finite source never renews");
+                renewal.Forbid("every_game_hours", "a finite source never renews");
+            }
             else
+            {
                 renewalEvent = renewal.Pattern("event", true, IdRules.IsEventName, "an event name such as ecology.plant_regrowth");
+                every = renewal.Int("every_game_hours", false, 1, 87_600) ?? 0;
+            }
             batches = renewal.Int("max_batches", true, 1, 10_000) ?? 1;
             renewal.Finish();
         }
@@ -339,6 +347,7 @@ internal static class DefinitionReader
             Id = c.Id, Name = c.Name, Description = c.Description, Tags = c.Tags, SourceIds = c.SourceIds,
             PackId = ctx.Namespace, SourcePath = ctx.File, SourceLine = c.Line, Handlers = handlers,
             RequiredTool = tool, RenewalMode = mode, RenewalEvent = renewalEvent, MaxBatches = batches,
+            DurationTicks = ticks, RenewEveryGameHours = every,
             Yields = yields.AsReadOnly(),
         };
     }

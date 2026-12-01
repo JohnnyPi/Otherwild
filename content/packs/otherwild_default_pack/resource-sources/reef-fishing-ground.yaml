@@ -1,0 +1,19 @@
+# The catalog's SRC-011 (P5a). Placed in reef shallows by the shore island-wide (SourcePlan). Catch odds, predators and
+# protected species wait for the living island (P12); today a speargun and time bring fish.
+schema: otherwild.content/v1
+kind: resource_source
+id: SRC-011
+name: Sheltered Reef Fishing Ground
+description: Reef shallows you can wade. The fish come back as the reef restocks.
+handler: resource.harvest
+required_tool: ITM-RNG-006   # a speargun
+duration_action_seconds: 240
+renewal:
+  mode: world_event
+  event: ecology.fish_restock
+  max_batches: 3
+  every_game_hours: 48   # a placeholder for balance
+yields:
+  - item: ITM-FOD-006
+    min_quantity: 1
+    max_quantity: 3

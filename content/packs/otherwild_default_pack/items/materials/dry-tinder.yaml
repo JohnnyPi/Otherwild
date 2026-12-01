@@ -1,0 +1,14 @@
+# The catalog's ITM-CRF-006 (P5a): what a resource source yields. What it makes comes with processing (P5b).
+schema: otherwild.content/v1
+kind: item
+id: ITM-CRF-006
+name: "handful of dry tinder"
+plural: "handfuls of dry tinder"
+description: "Fine dry stuff to catch a spark."
+categories: [part, fuel]
+size: pocket
+mass_g: 50
+volume_ml: 200   # a first guess; the catalog has no volume
+stack_limit: 10
+stacking: stack
+tags: [natural, fuel]

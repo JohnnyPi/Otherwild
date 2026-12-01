@@ -1,0 +1,13 @@
+# The catalog's ITM-TOL-003 (P5a): the tool a resource source needs.
+schema: otherwild.content/v1
+kind: item
+id: ITM-TOL-003
+name: "screwdriver set"
+plural: "screwdriver sets"
+glyph: "("
+description: "Drivers for every screw head: opens up dead equipment."
+categories: [tool]
+size: pocket
+mass_g: 400
+volume_ml: 300   # a first guess; the catalog has no volume
+stacking: unique

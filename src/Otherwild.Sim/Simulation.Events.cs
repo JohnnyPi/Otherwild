@@ -87,6 +87,8 @@ public sealed partial class Simulation
             case WeatherChangedPayload e: WeatherChanged?.Invoke(e.Settings); break;
             case LightningStruckPayload e: LightningStruck?.Invoke(e.Strike); break;
             case WindowShiftedPayload e: WindowShifted?.Invoke(e.Dx, e.Dy); break;
+            case ResourceGatheredPayload e: ResourceGathered?.Invoke(e.Actor, e.Source, e.Yield, e.Dropped); break;
+            case SourceRenewedPayload e: SourceRenewed?.Invoke(e.Source); break;
             case ActorActedPayload:
                 break; // a turn taken: in the ledger, with no C# event of its own
             case ExpeditionEndedPayload or IntermissionBegunPayload or IntermissionEndedPayload:

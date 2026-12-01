@@ -6,7 +6,7 @@ namespace Otherwild.Sim;
 
 /// <summary>
 /// Starts a game on the generated island in a session (P3b): the streamed window, the simulation on it, and everything
-/// the run lays over the island (weather, power, tides and rivers, the loot, the rooms) before the survivor lands. The
+/// the run lays over the island (weather, power, tides and rivers, the loot, the rooms, the resource sources) before the survivor lands. The
 /// game, the runner and the tests all start an island the same way, and a snapshot is put back over the same steps
 /// (<see cref="Snapshots.ExpeditionSnapshot.Restore"/>).
 /// </summary>
@@ -58,6 +58,8 @@ public static class IslandExpedition
         sim.UseItems(items);
         // every named room, so the sim can say which room a tile is in and who walked into which
         sim.UseRooms(RoomIndex.Build(world));
+        // the island's resource sources, full: palms, driftwood, vines, greens, fish, and salvage in the rooms (P5a)
+        sim.UseSources(SourcePlan.Build(world, sim.Session.Content));
         // the island's mean air temperature at sea level: the sea's (it cools 6.5 °C a kilometre up)
         sim.SetBaseTemperature(world.Params.SeaTemp);
     }

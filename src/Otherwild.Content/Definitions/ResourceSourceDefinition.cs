@@ -23,6 +23,19 @@ public sealed record ResourceSourceDefinition : ContentDefinition
     /// <summary>Harvests before it's empty (and, when renewable, before it needs its event).</summary>
     public int MaxBatches { get; init; } = 1;
 
+    /// <summary>
+    /// How long one harvest takes, in sim ticks, from <c>duration_action_seconds</c> or <c>duration_game_minutes</c>
+    /// (P5a). 0 when the source doesn't say, and the sim's default applies.
+    /// </summary>
+    public long DurationTicks { get; init; }
+
+    /// <summary>
+    /// For <c>world_event</c> renewal: game hours between the events that each give back one batch (P5a). For an
+    /// <c>ecology.*</c> event they're hours on the world clock; for a <c>weather.*</c> event, hours of storm at the
+    /// source. 0 when the source doesn't say: nothing in the sim raises its event yet.
+    /// </summary>
+    public int RenewEveryGameHours { get; init; }
+
     public IReadOnlyList<YieldRange> Yields { get; init; } = [];
 
     internal override void WriteFields(CanonicalWriter w)
@@ -35,6 +48,8 @@ public sealed record ResourceSourceDefinition : ContentDefinition
         else
             w.Text(RenewalEvent);
         w.Field("max_batches", MaxBatches);
+        w.Field("duration_ticks", DurationTicks);
+        w.Field("renew_every_game_hours", RenewEveryGameHours);
         w.Text("yields");
         w.Count(Yields.Count);
         foreach (YieldRange y in Yields)

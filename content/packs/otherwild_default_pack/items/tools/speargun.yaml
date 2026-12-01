@@ -1,0 +1,13 @@
+# The catalog's ITM-RNG-006 (P5a): the tool a resource source needs.
+schema: otherwild.content/v1
+kind: item
+id: ITM-RNG-006
+name: "speargun"
+plural: "spearguns"
+glyph: ")"
+description: "A pneumatic speargun for the reef. A weapon too, but carry-only until combat (T2)."
+categories: [tool, weapon]
+size: two_handed
+mass_g: 2200
+volume_ml: 3000   # a first guess; the catalog has no volume
+stacking: unique

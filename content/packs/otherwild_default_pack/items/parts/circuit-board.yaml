@@ -11,3 +11,4 @@ mass_g: 150
 volume_ml: 200
 stack_limit: 5
 stacking: stack
+source_ids: [ITM-CRF-029]

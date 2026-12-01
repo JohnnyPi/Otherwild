@@ -1,0 +1,20 @@
+# The catalog's SRC-023 (P5a). Placed in the Vitality Institute's labs and on the coastal service yard's electrical bench
+# (SourcePlan). Finite: once stripped, nothing restocks it. The catalog's cracked battery cases wait for an item.
+schema: otherwild.content/v1
+kind: resource_source
+id: SRC-023
+name: Disabled Laboratory Electronics
+description: Dead equipment you can strip for boards and wire.
+handler: resource.harvest
+required_tool: ITM-TOL-003   # a screwdriver set
+duration_action_seconds: 180
+renewal:
+  mode: finite
+  max_batches: 2
+yields:
+  - item: circuit-board   # the catalog's ITM-CRF-029
+    min_quantity: 1
+    max_quantity: 2
+  - item: ITM-MAT-002
+    min_quantity: 0
+    max_quantity: 2

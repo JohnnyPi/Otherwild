@@ -25,8 +25,8 @@ public class RepoPackTests
         Assert.Equal("otherwild", Assert.Single(registry.Packs).Id);
         foreach (string kind in ContentKinds.All)
             Assert.True(registry.Definitions.Any(d => d.Kind == kind), $"content/packs has no {kind}.");
-        // Only the definitions whose handlers arrive in P5 wait.
-        Assert.Equal(new[] { "otherwild:DEV-ADM-001", "otherwild:RCP-022", "otherwild:SRC-005" },
+        // Only the definitions whose handlers arrive later in P5 wait: gathering is here (P5a), processing and devices aren't.
+        Assert.Equal(new[] { "otherwild:DEV-ADM-001", "otherwild:RCP-022" },
             registry.NotRuntimeReady.Select(id => id.Value).OrderBy(s => s, StringComparer.Ordinal));
     }
 

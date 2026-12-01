@@ -171,6 +171,7 @@ public class ItemCatalogTests
         Assert.Equal(HandlerRegistry.Default.Contracts.Count + ItemHandlers.Contracts.Count, SimContent.Handlers.Contracts.Count);
         Assert.False(SimContent.Handlers.TryGet("process.transform", out HandlerContract? transform) && transform.Implemented);
         Assert.True(SimContent.Handlers.TryGet(ItemHandlers.Eat, out HandlerContract? eat) && eat.Implemented);
+        Assert.True(SimContent.Handlers.TryGet("resource.harvest", out HandlerContract? harvest) && harvest.Implemented); // P5a
         Assert.Equal(SimInfo.Version, SimContent.GameVersion?.ToString());
     }
 }

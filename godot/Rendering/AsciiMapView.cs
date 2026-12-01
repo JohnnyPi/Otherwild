@@ -176,6 +176,13 @@ public partial class AsciiMapView : Node2D
 
     /// <summary>The items on the map this redraw, by row: built once per redraw, drawn row by row.</summary>
     private readonly Dictionary<int, List<(WorldItem Lying, TilePos At)>> _itemRows = new();
+
+    /// <summary>The resource sources on the map this redraw, by row (P5a).</summary>
+    private readonly Dictionary<int, List<(SourceInstance Source, TilePos At)>> _sourceRows = new();
+
+    /// <summary>A source that grows back (palms, driftwood, vines, greens, fish), and salvage (dead electronics, old cargo).</summary>
+    private static readonly Color SourceInk = new(0.55f, 0.9f, 0.6f);
+    private static readonly Color SalvageInk = new(0.75f, 0.78f, 0.85f);
     private static readonly Color ExitBacking = new(0.05f, 0.35f, 0.12f, 0.85f);
     private static readonly Color PreviewDot = new(1f, 1f, 0.94f, 0.75f);
     private static readonly Color HoverEdge = new(1f, 1f, 1f, 0.8f);
@@ -584,6 +591,14 @@ public partial class AsciiMapView : Node2D
             _itemTiles.Add(at.Y * width + at.X);
         }
 
+        _sourceRows.Clear();
+        foreach (var (source, at) in sim.SourcesOnMap())
+        {
+            if (!_sourceRows.TryGetValue(at.Y, out var list))
+                _sourceRows[at.Y] = list = new List<(SourceInstance, TilePos)>();
+            list.Add((source, at));
+        }
+
         // only the tiles in (and a little around) the view are drawn; see SetView
         _x0 = Math.Clamp(_drawn.Position.X, 0, width - 1);
         _y0 = Math.Clamp(_drawn.Position.Y, 0, height - 1);
@@ -831,6 +846,26 @@ public partial class AsciiMapView : Node2D
             float top = p.Y * CellSize - Lift(p);
             DrawRect(new Rect2(p.X * CellSize + 1, top + 1, CellSize - 2, CellSize - 2), ExitBacking);
             DrawGlyphAt('>', p.X * CellSize, top, ExitInk);
+        }
+
+        // Resource sources (P5a): a ring on a token, green for what grows back, steel for salvage; dim when spent or
+        // remembered. Drawn under the items, so something dropped on the spot shows.
+        if (_sourceRows.TryGetValue(y, out var sourcesHere))
+        {
+            foreach (var (source, at) in sourcesHere)
+            {
+                if (at.X < _x0 || at.X > _x1)
+                    continue;
+                var seen = FogAt(at);
+                if (seen is not (FogState.Visible or FogState.Remembered) || RoofShown(at))
+                    continue;
+                Color ink = source.Finite ? SalvageInk : SourceInk;
+                if (source.Batches == 0 || seen == FogState.Remembered)
+                    ink = new Color(ink.R, ink.G, ink.B, ink.A * 0.45f);
+                float top = at.Y * CellSize - Lift(at);
+                DrawItemToken(at.X * CellSize, top, ink, seen == FogState.Visible ? ItemBacking : RememberedItemBacking);
+                DrawGlyphAt(source.Finite ? '◉' : '◌', at.X * CellSize, top, ink);
+            }
         }
 
         // Items: on each tile the most notable thing (a fixture over what lies by it), a dot if there's more.

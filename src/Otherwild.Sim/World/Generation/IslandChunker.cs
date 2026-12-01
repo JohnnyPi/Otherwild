@@ -108,7 +108,7 @@ public sealed class IslandChunker
 
     private static int ClampI(int v, int a, int b) => v < a ? a : v > b ? b : v;
 
-    private static double Bicubic(float[] f, int nx, int ny, double gx, double gy)
+    internal static double Bicubic(float[] f, int nx, int ny, double gx, double gy)
     {
         double fix = Math.Floor(gx), fiy = Math.Floor(gy);
         int ix = (int)fix, iy = (int)fiy;

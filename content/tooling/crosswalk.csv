@@ -1,3 +1,6 @@
 old,new,reason
 ITM-TOL-001,otherwild:multitool,"The catalog's Multi-Tool is the existing ItemKind.Multitool; the existing otherwild: ID wins (contracts §1)"
 ITM-MEL-002,otherwild:knife,"The catalog's Utility Knife is the existing ItemKind.Knife; the existing otherwild: ID wins (contracts §1)"
+ITM-FOD-005,otherwild:coconut,"The catalog's Coconut is the existing ItemKind.Coconut; the existing otherwild: ID wins (contracts §1)"
+ITM-CRF-028,otherwild:rag,"The catalog's Torn Utility Cloth is the existing ItemKind.Rag; the existing otherwild: ID wins (contracts §1)"
+ITM-CRF-029,otherwild:circuit-board,"The catalog's Salvaged Circuit Board is the existing ItemKind.CircuitBoard; the existing otherwild: ID wins (contracts §1)"

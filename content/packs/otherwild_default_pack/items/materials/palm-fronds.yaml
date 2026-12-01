@@ -1,0 +1,14 @@
+# The catalog's ITM-CRF-003 (P5a): what a resource source yields. What it makes comes with processing (P5b).
+schema: otherwild.content/v1
+kind: item
+id: ITM-CRF-003
+name: "palm frond"
+plural: "palm fronds"
+description: "Long leaves for mats, thatch and kindling."
+categories: [part]
+size: hand
+mass_g: 300
+volume_ml: 2000   # a first guess; the catalog has no volume
+stack_limit: 20
+stacking: stack
+tags: [natural, fiber, crafting]

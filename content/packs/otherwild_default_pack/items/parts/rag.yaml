@@ -11,3 +11,4 @@ mass_g: 50
 volume_ml: 100
 stack_limit: 10
 stacking: stack
+source_ids: [ITM-CRF-028]

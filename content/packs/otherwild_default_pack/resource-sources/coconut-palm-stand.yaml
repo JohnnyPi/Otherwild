@@ -1,0 +1,22 @@
+# The catalog's SRC-004 (P5a). Placed on shoreline groves island-wide (SourcePlan). The fruit comes back in its own time;
+# damage to the trees and hunger-driven stripping wait for the living island (P12).
+schema: otherwild.content/v1
+kind: resource_source
+id: SRC-004
+name: Coconut Palm Stand
+description: A shoreline grove. Finite fruit per tree per cycle.
+handler: resource.harvest
+required_tool: ITM-TOL-012   # a hatchet
+duration_action_seconds: 90
+renewal:
+  mode: world_event
+  event: ecology.fruit_cycle
+  max_batches: 3
+  every_game_hours: 168   # a placeholder for balance: a week of fruiting
+yields:
+  - item: coconut   # the catalog's ITM-FOD-005
+    min_quantity: 1
+    max_quantity: 3
+  - item: ITM-CRF-003
+    min_quantity: 1
+    max_quantity: 2

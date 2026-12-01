@@ -671,3 +671,36 @@ public sealed record WindowShiftedPayload(int Dx, int Dy) : SimEventPayload
 
     public override string Type => TypeName;
 }
+
+/// <summary>
+/// <c>resource.gathered</c>, or <c>salvage.recovered</c> from a finite source (<see cref="Simulation.ResourceGathered"/>; P5a):
+/// Someone gathered from a source: what they got, and whether some of it went on the ground. Subjects: the source's
+/// <c>WorldInstanceId</c>.
+/// </summary>
+public sealed record ResourceGatheredPayload(Actor Actor, SourceInstance Source, IReadOnlyList<GatheredYield> Yield, bool Dropped) : SimEventPayload
+{
+    public const string TypeName = "resource.gathered";
+
+    /// <summary>The type when the source is finite: salvage, which never comes back.</summary>
+    public const string SalvageTypeName = "salvage.recovered";
+
+    public override string Type => Source.Finite ? SalvageTypeName : TypeName;
+
+    public override Actor? Who => Actor;
+
+    protected override void AddSubjects(List<string> subjects) { subjects.Add(Source.Id); }
+}
+
+/// <summary>
+/// The source's renewal event, such as <c>ecology.fruit_cycle</c> or <c>weather.storm_washup</c>
+/// (<see cref="Simulation.SourceRenewed"/>; P5a): A source got a batch back. Subjects: the source's <c>WorldInstanceId</c>.
+/// </summary>
+public sealed record SourceRenewedPayload(SourceInstance Source) : SimEventPayload
+{
+    /// <summary>The type if a source somehow renews without naming its event (the reader never allows it).</summary>
+    public const string TypeName = "resource.renewed";
+
+    public override string Type => Source.Kind.RenewalEvent ?? TypeName;
+
+    protected override void AddSubjects(List<string> subjects) { subjects.Add(Source.Id); }
+}

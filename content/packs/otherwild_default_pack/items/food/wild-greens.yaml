@@ -1,0 +1,15 @@
+# The catalog's ITM-CRF-014 (P5a): what a resource source yields. Cooking and the rest come with processing (P5b).
+schema: otherwild.content/v1
+kind: item
+id: ITM-CRF-014
+name: "bunch of wild greens"
+plural: "bunches of wild greens"
+glyph: "♨"
+description: "Leafy greens, best cooked."
+categories: [part]
+size: pocket
+mass_g: 150
+volume_ml: 400   # a first guess; the catalog has no volume
+stack_limit: 10
+stacking: stack
+tags: [natural, food, crafting]

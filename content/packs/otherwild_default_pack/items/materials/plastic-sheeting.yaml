@@ -1,0 +1,14 @@
+# The catalog's ITM-MAT-004 (P5a): what a resource source yields. What it makes comes with processing (P5b).
+schema: otherwild.content/v1
+kind: item
+id: ITM-MAT-004
+name: "sheet of plastic"
+plural: "sheets of plastic"
+description: "Folded sheeting from old cargo: keeps rain and wind off."
+categories: [part]
+size: hand
+mass_g: 400
+volume_ml: 1000   # a first guess; the catalog has no volume
+stack_limit: 10
+stacking: stack
+tags: [salvage, crafting]

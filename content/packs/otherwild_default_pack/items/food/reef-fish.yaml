@@ -1,0 +1,15 @@
+# The catalog's ITM-FOD-006 (P5a): what a resource source yields. Cooking and the rest come with processing (P5b).
+schema: otherwild.content/v1
+kind: item
+id: ITM-FOD-006
+name: "reef fish"
+plural: "reef fish"
+glyph: "♨"
+description: "Fresh from the reef. It needs cleaning and cooking."
+categories: [part]
+size: hand
+mass_g: 600
+volume_ml: 700   # a first guess; the catalog has no volume
+stack_limit: 5
+stacking: stack
+tags: [natural, food, crafting]

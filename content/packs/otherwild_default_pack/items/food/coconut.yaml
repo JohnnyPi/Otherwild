@@ -14,3 +14,4 @@ stacking: stack
 use_ticks: 1500
 food: {kcal: 350, water_ml: 300, alert_minutes: 0}
 handlers: [use.eat]
+source_ids: [ITM-FOD-005]

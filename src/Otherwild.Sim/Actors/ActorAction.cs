@@ -114,3 +114,10 @@ public sealed record DrinkFromAction(Direction? Direction = null) : ActorAction;
 
 /// <summary>Fills a carried water bottle or canteen from a stream or pool on your tile or the next (untreated).</summary>
 public sealed record FillAction(int ItemId, Direction? Direction = null) : ActorAction;
+
+/// <summary>
+/// Gathers from a resource source within reach (P5a): palms, driftwood, vines, greens, a reef's fish, a lab's dead
+/// electronics, old cargo. The handle is the source's place in <c>Simulation.Sources</c>. Takes the source's time, needs
+/// its tool if it names one, and takes one of its batches.
+/// </summary>
+public sealed record GatherAction(int SourceIndex) : ActorAction;

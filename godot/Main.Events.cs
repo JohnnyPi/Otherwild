@@ -57,6 +57,7 @@ public partial class Main
         _sim.ParkMapRead += OnParkMapRead;
         SubscribeToItemEvents();
         SubscribeToNeedEvents();
+        SubscribeToSourceEvents();
         // what the weather is at the start, without saying so
         _weatherQuiet = true;
         OnWeatherChanged(_sim.Weather.Settings);

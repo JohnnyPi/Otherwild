@@ -1,0 +1,19 @@
+# The catalog's SRC-009 (P5a). Placed at forest margins island-wide (SourcePlan). Telling the edible species apart is a
+# skill question for P8; today anyone with a knife can cut them.
+schema: otherwild.content/v1
+kind: resource_source
+id: SRC-009
+name: Identified Edible Greens Patch
+description: Leafy greens at a forest margin.
+handler: resource.harvest
+required_tool: knife   # the catalog's ITM-MEL-002
+duration_action_seconds: 60
+renewal:
+  mode: world_event
+  event: ecology.plant_regrowth
+  max_batches: 2
+  every_game_hours: 96   # a placeholder for balance
+yields:
+  - item: ITM-CRF-014
+    min_quantity: 1
+    max_quantity: 4
