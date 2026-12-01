@@ -2,7 +2,7 @@
 
 > Reality is optional. Survival is not.
 
-**Phase: VA.1-D, keyboard, focus, error boundaries and the offline proof.** (VA.0's docs are in; VA.1-A's pinned scaffold and VA.1-B's shell passed on 29 Nov 2026; VA.1-C, tabs and the sample project, was committed on 1 Dec.)
+**Phase: VA.1-E, browser tests and the build gate; this closes VA.1.** (VA.0's docs are in; VA.1-A's pinned scaffold and VA.1-B's shell passed on 29 Nov 2026; VA.1-C, tabs and the sample project, and VA.1-D, keyboard, focus, error boundaries and the offline proof, were committed on 1 Dec.)
 
 Otherwild Studio is the offline-first React/TypeScript/Vite authoring application for *Otherwild: The Impossible Eden*. It lives at `tools/otherwild-studio/`, alongside the existing `tools/narrative-studio/`, which stays in use until the Studio reaches parity (G3).
 
@@ -35,6 +35,7 @@ The application shell (UX §3):
 
   On a Mac, ⌘ works for Ctrl and Option for Alt. Keys the browser keeps (Ctrl+W, Ctrl+T, Ctrl+Tab) aren't used, and Ctrl+F stays the browser's find until an editor has its own.
 - **Error boundaries:** the explorer, the editor and the inspector each have one, and so does the whole app. A region that fails to draw says so with **Try again**, the rest keeps working, and moving to another subject retries it.
+- **Tested in a real browser:** Playwright drives Chromium against the **built** Studio (`npm run test:e2e`, `tests/e2e/`): the shell and its three layouts as the window really resizes, the sample project's tabs, selection, Back and scroll, every keyboard flow above, and the offline proof. Every test runs with all non-local requests refused, and fails if the Studio tried to make one or logged a warning or an error.
 - **Real projects** need the content repository (VA.2) and project safety (VA.5).
 - **Local only, and proven:** system fonts, nothing fetched, no external links. The build writes a Content-Security-Policy into the page that lets it load only from where it was served and connect nowhere else, and the build fails if the page or a style sheet points at another host (`src/offline/policy.ts`). The dev server runs without the policy (React's fast refresh needs an inline script); `npm run preview` serves the build with it.
 
@@ -42,14 +43,22 @@ The application shell (UX §3):
 
 ```powershell
 npm ci
+npm run test:e2e:install   # once per machine: Playwright's Chromium (the only download, never at test time)
+
+npm run typecheck          # tsc -b: the app, the build config and the browser tests
 npm run lint
+npm test                   # vitest: the pure and component tests
 npm run build
-npm test
-npm run dev        # http://127.0.0.1:5174
-npm run preview    # the built Studio with its offline policy, after npm run build: http://127.0.0.1:4174
+npm run test:e2e           # builds, serves the build on 127.0.0.1:4174, and runs the browser tests
+npm run gate               # all of the above in order (typecheck, lint, test, then test:e2e, which builds)
+
+npm run dev                # http://127.0.0.1:5174
+npm run preview            # the built Studio with its offline policy, after npm run build: http://127.0.0.1:4174
 ```
 
-Node 22.14.0 and npm 11 (see `.nvmrc` and `package.json` engines). Dependencies are pinned exactly (`.npmrc` has `save-exact=true`), with `package-lock.json` committed.
+`npm run gate` is the build gate: it stops at the first failure. `npm run test:e2e` needs port 4174 free (close a running `npm run preview` first). A failed browser test keeps a trace in `test-results/`; open it with `npx playwright show-trace <path>`, or see `playwright-report/` (`npx playwright show-report`). Neither folder is committed.
+
+Node 22.14.0 and npm 11 (see `.nvmrc` and `package.json` engines). Dependencies are pinned exactly (`.npmrc` has `save-exact=true`), with `package-lock.json` committed. Playwright is 1.63.0; its Chromium is installed outside the repo (`%LOCALAPPDATA%\ms-playwright` on Windows).
 
 ## Start here
 
@@ -74,6 +83,4 @@ Otherwild is the product name everywhere since the rename of 29 Nov 2026: the re
 
 ## Next
 
-VA.1 finishes with **E:** Playwright browser tests (the shell, the keyboard flows and the offline proof with every non-local request blocked) and the build gate.
-
-VA.2, the content repository, follows once VA.1's gate passes.
+VA.1 is complete once `npm run gate` passes on a developer machine (G1). **VA.2, the content repository,** follows: reading real packs through the native rules, read-only first.

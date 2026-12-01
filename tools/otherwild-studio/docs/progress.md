@@ -92,4 +92,34 @@
   - Both TypeScript projects (`tsconfig.app.json`, `tsconfig.node.json`) type-checked with TypeScript 6.0.3 against stand-in types for React, Testing Library, Vite and Vitest.
   - The app was bundled with React 19.2.8, development and production builds, served under the build's policy, and driven in Chromium with every non-local request blocked and recorded: 9/9 scenarios on each build (the six new component tests' flows, Enter from the compact explorer, Alt+← never leaving the page, and the error boundary on a harness page). No request was blocked because none was attempted, and there were no console warnings. A deliberate `fetch` and image to another host were refused by the policy (`connect-src`, `img-src`; Chromium failed the image with `csp`).
   - Not run there: vitest itself, Testing Library, ESLint and the Vite build, which need the npm registry.
+- **Result:** committed by the user as 888b359 (1 Dec 2026).
+
+## VA.1-E — browser tests and the build gate
+
+- **Base:** `feature/otherwild-studio` @ f65d26b (VA.1-D at 888b359, then P5a).
+- **Scope:**
+  - **Playwright** (`@playwright/test` 1.63.0, Chromium only; `playwright.config.ts`): the tests run against the **built** Studio. The config's web server runs `npm run build && npm run preview`, so `npm run test:e2e` always tests what the build makes, served on 127.0.0.1:4174 with the offline policy. Traces are kept on failure; an HTML report goes to `playwright-report/`. Neither it nor `test-results/` is committed or linted.
+  - **The guard** (`tests/e2e/fixtures.ts`, an automatic fixture): every request and WebSocket that isn't the page's own origin is refused and recorded, and so is every console warning, console error and uncaught exception. After each test both lists must be empty. A test that causes errors on purpose names the ones it expects (`allowConsole`). Shared helpers find the regions, tree items, rows and tabs by role, as the component tests do.
+  - **The tests** (24):
+    - `shell.spec.ts` (11): the landmarks; Project the only workspace; the three columns docked side by side (measured); the intermediate overlay with Escape and Pin; the compact surfaces; tabs and selection kept while the window is really resized across both breakpoints and back; the fixture labels; select versus open; closing with × and Back with its selection; the editor's scroll put back by Back; nothing linking outside.
+    - `keyboard.spec.ts` (9): the tree's keys, type-ahead included; the tabs' keys and Delete; focus after × and when Back runs out; focus into an overlay and back to its toggle; Enter from the compact explorer; F6 and Shift+F6 in order; Ctrl+S answered by the Studio; Alt+← and Alt+→, and Alt+← with nothing left to go back to staying on the page; Alt+↑ only in the editor; the shortcut list from the button and F1; focus and selection drawn differently.
+    - `offline.spec.ts` (4): the Studio loads and works with every non-local request refused and asks for none; the page carries the build's exact policy, first in its head; the policy itself refuses a fetch and an image from another host (`connect-src`, `img-src` violations), so the guard never sees them; and the same after a reload.
+  - **The gate:** `npm run gate` runs `typecheck` (new: `tsc -b`), `lint`, `test` and `test:e2e` (which builds), stopping at the first failure. `npm run test:e2e:install` installs Chromium once.
+  - **TypeScript:** a third project, `tsconfig.e2e.json` (ES2023 and the DOM, Node types, strict), for the config and the browser tests, referenced from `tsconfig.json`, so `tsc -b` and the build check them too.
+- **Non-goals:** Firefox and WebKit (later, if wanted); visual snapshots; an accessibility scanner (axe would be a new dependency; the role-based queries already check names and roles); CI configuration; tests of the dev server.
+- **Checked where the work was written:**
+  - The 24 tests ran with Playwright 1.63.0 and its Chromium against a production bundle of the current source (esbuild, React 19.2.8) served with the build's policy: **24/24**, then 72/72 repeated three times on one worker and 48/48 twice on four workers.
+  - The guard was checked against itself: a navigation to another host, a console warning and an uncaught exception each failed their test.
+  - `tsconfig.e2e.json` type-checked clean with TypeScript 6.0.3 against Playwright's and Node's own types. The new files follow the repo's Prettier settings.
+  - Not run there: `npm ci` with the new dependency, the Vite build itself, vitest and ESLint, which need the npm registry. The lock file gains `@playwright/test` when `npm install` runs on the developer machine.
+- **Seen on the way (not changed):** at a window height around 320 px the problems panel and the workspace list overlap the editor. That's below the UX bible's layouts, which are chosen by width only; worth a look with the resizable splitters.
 - **Result:** **delivered, waiting for the user's run.**
+
+## G1 — VA.1's gate
+
+To bank on the developer machine, from `tools/otherwild-studio`:
+
+- [ ] `npm install` (adds `@playwright/test` to `package-lock.json`), then `npm ci` from the committed lock
+- [ ] `npm run test:e2e:install`
+- [ ] `npm run gate`: typecheck, lint, **74** vitest tests, the build, **24** browser tests
+- [ ] the versions: Node, npm, Playwright and Chromium (`npx playwright --version`)
