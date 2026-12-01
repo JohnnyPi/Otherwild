@@ -69,7 +69,8 @@
   font-size: var(--ow-size-label);
 }
 
-.shell--compact .shell-save {
+/* without the panel toggles (compact), the shortcuts button starts the right-hand group */
+.shell--compact .shortcuts-button {
   margin-left: auto;
 }
 
@@ -356,11 +357,49 @@
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  column-gap: var(--ow-space-2);
+  column-gap: var(--ow-space-1);
+  min-height: 28px;
+  padding: var(--ow-space-1) var(--ow-space-2) var(--ow-space-1) 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: default;
+  user-select: none;
+}
+
+.tree-row:hover {
+  border-color: var(--ow-border);
+}
+
+/* selected: a fill and the accent edge; focused: the focus ring around the row (never the whole subtree) */
+.tree-item[aria-selected='true'] > .tree-row {
+  background: var(--ow-selection);
+  border-color: var(--ow-accent);
+}
+
+.shell .tree-item:focus-visible {
+  outline: none;
+}
+
+.shell .tree-item:focus-visible > .tree-row {
+  outline: 2px solid var(--ow-focus);
+  outline-offset: 1px;
+}
+
+.tree-twisty {
+  flex: none;
+  display: inline-block;
+  width: 1.25em;
+  text-align: center;
+  color: var(--ow-muted);
+  cursor: pointer;
+}
+
+.tree-label {
+  overflow-wrap: anywhere;
 }
 
 .tree-meta {
-  padding-left: var(--ow-space-2); /* lines up with the button's text when it wraps below it */
+  padding-left: var(--ow-space-1);
   font-size: var(--ow-size-label);
   color: var(--ow-muted);
 }
@@ -551,4 +590,82 @@
 
 .subject-table tbody th {
   font-weight: normal;
+}
+
+/* ---------- keyboard shortcuts (VA.1-D) ---------- */
+
+.shortcut-help {
+  max-height: 50vh;
+  overflow: auto;
+  padding: var(--ow-space-3) var(--ow-space-4);
+  background: var(--ow-surface);
+  border-bottom: 1px solid var(--ow-border);
+  box-shadow: 0 8px 24px rgb(40 51 45 / 12%);
+}
+
+.shortcut-help-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ow-space-2);
+  margin-bottom: var(--ow-space-2);
+}
+
+.shortcut-help-title {
+  margin: 0;
+  font-size: var(--ow-size-title);
+}
+
+.shortcut-table {
+  border-collapse: collapse;
+  margin-bottom: var(--ow-space-2);
+}
+
+.shortcut-table th,
+.shortcut-table td {
+  padding: var(--ow-space-1) var(--ow-space-3) var(--ow-space-1) 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+.shortcut-table thead th {
+  font-size: var(--ow-size-label);
+  color: var(--ow-muted);
+}
+
+.shortcut-table kbd {
+  font-family: var(--ow-font-mono);
+  font-size: var(--ow-size-label);
+  white-space: nowrap;
+}
+
+.shell-announcement {
+  margin-left: auto;
+  color: var(--ow-text);
+}
+
+/* ---------- a region that stopped working (VA.1-D) ---------- */
+
+.error-fallback {
+  max-width: 72ch;
+  padding: var(--ow-space-3);
+  border: 1px solid var(--ow-error);
+  border-left-width: 4px;
+  border-radius: 4px;
+  background: var(--ow-surface);
+}
+
+.error-title {
+  margin: 0 0 var(--ow-space-2);
+  font-weight: 600;
+  color: var(--ow-error);
+}
+
+.error-message {
+  margin: 0 0 var(--ow-space-2);
+  overflow-wrap: anywhere;
+}
+
+.error-fallback .empty-note {
+  margin-bottom: var(--ow-space-3);
 }

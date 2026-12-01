@@ -2,10 +2,12 @@
  * The shell's state, as a pure reducer (no React): which workspace and project are open, the editor's tabs and
  * history (`navigation.ts`), and where the explorer and the inspector are in each of the three layouts. Each layout
  * keeps its own arrangement, so a window resized across a breakpoint and back finds its panels as it left them, and
- * a reflow never touches the tabs or the selection (UX §3.2).
+ * a reflow never touches the tabs or the selection (UX §3.2). The explorer's collapsed rows live here too, so they
+ * survive the explorer being hidden (VA.1-D).
  */
 
 import type { StudioProject } from '../project/model'
+import type { SubjectKey } from '../project/subjects'
 import { PROJECT_KEY } from '../project/subjects'
 import type { LayoutMode } from './layout'
 import type { EditorView, NavAction } from './navigation'
@@ -38,6 +40,8 @@ export interface ShellState {
   readonly project: StudioProject | null
   /** The editor's tabs, selection and history for the open project. */
   readonly view: EditorView
+  /** The explorer rows the user collapsed, for the open project (everything starts expanded). */
+  readonly collapsed: readonly SubjectKey[]
 }
 
 export const initialShell: ShellState = {
@@ -49,6 +53,7 @@ export const initialShell: ShellState = {
   problemsOpen: true,
   project: null,
   view: emptyView,
+  collapsed: [],
 }
 
 export type ShellAction =
@@ -61,6 +66,7 @@ export type ShellAction =
   | { readonly type: 'openProject'; readonly project: StudioProject }
   | { readonly type: 'closeProject' }
   | { readonly type: 'navigate'; readonly action: NavAction }
+  | { readonly type: 'setExpanded'; readonly key: SubjectKey; readonly expanded: boolean }
 
 export function shellReducer(state: ShellState, action: ShellAction): ShellState {
   switch (action.type) {
@@ -85,9 +91,19 @@ export function shellReducer(state: ShellState, action: ShellAction): ShellState
         ...state,
         project: action.project,
         view: navigate(emptyView, { type: 'open', key: PROJECT_KEY }, action.project),
+        collapsed: [],
       })
     case 'closeProject':
-      return state.project === null ? state : { ...state, project: null, view: emptyView }
+      return state.project === null ? state : { ...state, project: null, view: emptyView, collapsed: [] }
+    case 'setExpanded': {
+      if (state.project === null) return state
+      const shut = state.collapsed.includes(action.key)
+      if (shut !== action.expanded) return state
+      return {
+        ...state,
+        collapsed: action.expanded ? state.collapsed.filter((k) => k !== action.key) : [...state.collapsed, action.key],
+      }
+    }
     case 'navigate': {
       if (state.project === null) return state
       const view = navigate(state.view, action.action, state.project)

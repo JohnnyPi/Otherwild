@@ -133,3 +133,32 @@ describe('the shell with a project', () => {
     expect(placement(compact, 'wide', 'explorer')).toBe('docked')
   })
 })
+
+describe('the explorer’s collapsed rows', () => {
+  it('collapse and expand a row once each way, and stay through a breakpoint', () => {
+    const sample = packKey('fixture.sample')
+    const open = run(initialShell, { type: 'openProject', project: SAMPLE_PROJECT })
+    expect(open.collapsed).toEqual([])
+    const shut = run(
+      open,
+      { type: 'setExpanded', key: sample, expanded: false },
+      { type: 'setExpanded', key: sample, expanded: false },
+      { type: 'showSurface', surface: 'inspector' },
+    )
+    expect(shut.collapsed).toEqual([sample])
+    expect(run(shut, { type: 'setExpanded', key: sample, expanded: true }).collapsed).toEqual([])
+    const same = run(open, { type: 'setExpanded', key: sample, expanded: true })
+    expect(same).toBe(open)
+  })
+
+  it('start afresh with each project, and need a project at all', () => {
+    const shut = run(
+      initialShell,
+      { type: 'openProject', project: SAMPLE_PROJECT },
+      { type: 'setExpanded', key: PROJECT_KEY, expanded: false },
+    )
+    expect(run(shut, { type: 'closeProject' }).collapsed).toEqual([])
+    expect(run(shut, { type: 'openProject', project: SAMPLE_PROJECT }).collapsed).toEqual([])
+    expect(run(initialShell, { type: 'setExpanded', key: PROJECT_KEY, expanded: false })).toBe(initialShell)
+  })
+})

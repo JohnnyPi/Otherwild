@@ -71,4 +71,25 @@
   - The source was type-checked with TypeScript 6.0.3 against stand-in React types.
   - The app was bundled with React 19.2.8 (development build) and driven in Chromium through the same steps as the component tests, plus scroll restoration and the intermediate overlay: 8/8 scenarios, no console warnings and no requests outside the page.
   - Not run there: vitest itself, Testing Library, ESLint and the Vite build, which need the npm registry.
+- **Result:** committed by the user as 2c19a0e (1 Dec 2026).
+
+## VA.1-D — keyboard, focus, error boundaries and the offline proof
+
+- **Base:** `feature/otherwild-studio` @ 737d1b5 (VA.1-C at 2c19a0e, then P4f).
+- **Scope:**
+  - **The explorer as a tree** (`src/app/tree.ts` pure, `Explorer.tsx`): the WAI-ARIA tree view pattern with a roving tab stop; ↑ ↓ Home End and type-ahead move, → ← expand, collapse and move in or up, Space selects, Enter opens. Moving never selects. The collapsed rows live in the shell's state (`setExpanded`), so they survive the explorer being hidden, and reset with each project. Each item is named by its own row (`aria-labelledby`), not its children's text.
+  - **Focus return** (`src/app/focus.ts`): the shell dispatches with `flushSync`, then puts focus on the active tab if its control went away or was disabled: × and Delete, Back running out, opening from a panel over the editor or the compact explorer, opening and closing the project. A panel opened over the editor takes focus; Escape and Close give it back to its toggle. The shortcut list gives focus back to whatever had it.
+  - **Scoped shortcuts** (`src/app/shortcuts.ts` pure): anywhere (Ctrl+S, F1, F6/Shift+F6), anywhere but a text field (Alt+←/→ Back and Forward), the editor only (Alt+↑, the level above). One window listener; controls that use a key themselves (the tree, the tabs, a panel's Escape) mark it handled first, and the tabs and the tree leave modified keys alone. F6 follows the UX bible's region order. **Shortcuts** in the top bar, or F1, lists them all.
+  - **Error boundaries** (`ErrorBoundary.tsx`): around the app, the explorer, the editor and the inspector. A failing region shows what went wrong and Try again; a new subject or project retries it.
+  - **The offline proof** (`src/offline/policy.ts`, `vite.config.ts`): the build writes a Content-Security-Policy (`'self'` only, images also as data URLs, no connections elsewhere) into the page, and fails if the emitted page or a style sheet refers to another host. Script text isn't searched (libraries carry harmless URLs in strings); the policy is what stops them. The dev server runs without it; `npm run preview` (port 4174) serves the build with it.
+- **Non-goals:** Playwright tests and the build gate (VA.1-E); resizable splitters and panel-size persistence; global find (Ctrl+F stays the browser's until an editor has its own, VA.3); revealing a selection inside collapsed rows; a modal dialog (nothing needs one yet).
+- **Tests:**
+  - **Pure:** `src/test/tree.test.ts` (7), `src/test/shortcuts.test.ts` (7), `src/test/offline.test.ts` (6), and 2 more in `src/test/shellState.test.ts`.
+  - **Component (jsdom):** `src/test/errorBoundary.test.tsx` (3), and 6 more in `src/test/shell.test.tsx`: the tree's keys, focus after × and Back, the overlay's focus in and out, F6, Ctrl+S with Alt+arrows and Alt+↑, and the shortcut list. The VA.1-C tests that clicked explorer buttons now use the tree's items.
+  - **Expect 74 in all** (43 before, plus 31 new).
+- **Checked where the work was written:**
+  - The pure tests ran against a stand-in for vitest: **50/50**.
+  - Both TypeScript projects (`tsconfig.app.json`, `tsconfig.node.json`) type-checked with TypeScript 6.0.3 against stand-in types for React, Testing Library, Vite and Vitest.
+  - The app was bundled with React 19.2.8, development and production builds, served under the build's policy, and driven in Chromium with every non-local request blocked and recorded: 9/9 scenarios on each build (the six new component tests' flows, Enter from the compact explorer, Alt+← never leaving the page, and the error boundary on a harness page). No request was blocked because none was attempted, and there were no console warnings. A deliberate `fetch` and image to another host were refused by the policy (`connect-src`, `img-src`; Chromium failed the image with `csp`).
+  - Not run there: vitest itself, Testing Library, ESLint and the Vite build, which need the npm registry.
 - **Result:** **delivered, waiting for the user's run.**

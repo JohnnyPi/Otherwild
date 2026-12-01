@@ -19,7 +19,9 @@ export interface EditorAreaProps {
 /**
  * The central editor (UX §3.1): Back and Forward, the open tabs, and the active tab's editor. Tabs follow the ARIA
  * tabs pattern: the arrow keys, Home and End move between them, and Delete closes the focused one. The close (×)
- * buttons are for the mouse, so they are left out of the tab order and the accessibility tree.
+ * buttons are for the mouse, so they are left out of the tab order and the accessibility tree; either way of closing
+ * moves focus first, to the tab that will be active (or the panel), so it is never lost (VA.1-D). The tab bar and the
+ * panel are regions for F6, and together they are where editor shortcuts apply (Alt+↑).
  */
 export function EditorArea({ project, view, onCommand, onCloseProject }: EditorAreaProps) {
   const panelRef = useRef<HTMLDivElement>(null)
@@ -35,7 +37,15 @@ export function EditorArea({ project, view, onCommand, onCloseProject }: EditorA
     active?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   }, [view.active, view.restored, restoreTo])
 
+  // focus moves first, to the tab that will be active (or the panel), while it is still on the page
+  const closeTab = (key: SubjectKey) => {
+    focusTabOrPanel(view.active === key ? activeAfterClose(view, key) : view.active)
+    onCommand({ type: 'close', key })
+  }
+
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, key: SubjectKey) => {
+    // with Ctrl, Alt or Meta held the key is a shortcut's (Alt+← is Back), not the tab list's
+    if (event.ctrlKey || event.altKey || event.metaKey) return
     const keys = view.tabs.map((t) => t.key)
     const index = keys.indexOf(key)
     let next: SubjectKey | null | undefined
@@ -52,14 +62,10 @@ export function EditorArea({ project, view, onCommand, onCloseProject }: EditorA
       case 'End':
         next = keys[keys.length - 1]
         break
-      case 'Delete': {
+      case 'Delete':
         event.preventDefault()
-        // focus moves first, to the tab that will be active (or the panel), while it is still on the page
-        const after = view.active === key ? activeAfterClose(view, key) : view.active
-        focusTabOrPanel(after)
-        onCommand({ type: 'close', key })
+        closeTab(key)
         return
-      }
       default:
         return
     }
@@ -81,7 +87,7 @@ export function EditorArea({ project, view, onCommand, onCloseProject }: EditorA
             Forward<span aria-hidden="true"> →</span>
           </button>
         </div>
-        <div className="tablist" role="tablist" aria-label="Open editors">
+        <div className="tablist" role="tablist" aria-label="Open editors" data-region="tabs">
           {view.tabs.map((t) => {
             const selected = t.key === view.active
             const title = titleOf(project, t.key)
@@ -107,7 +113,7 @@ export function EditorArea({ project, view, onCommand, onCloseProject }: EditorA
                   tabIndex={-1}
                   aria-hidden="true"
                   title={`Close ${title} (Delete)`}
-                  onClick={() => onCommand({ type: 'close', key: t.key })}
+                  onClick={() => closeTab(t.key)}
                 >
                   ×
                 </button>
@@ -122,6 +128,7 @@ export function EditorArea({ project, view, onCommand, onCloseProject }: EditorA
         id={EDITOR_PANEL_ID}
         role={tab ? 'tabpanel' : undefined}
         aria-labelledby={tab ? tabId(tab.key) : undefined}
+        data-region="editor"
         tabIndex={0}
       >
         {subject ? (

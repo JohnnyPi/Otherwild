@@ -2,7 +2,7 @@
 
 > Reality is optional. Survival is not.
 
-**Phase: VA.1-C, tabs, navigation and the sample project.** (VA.0's docs are in; VA.1-A's pinned scaffold and VA.1-B's shell passed on 29 Nov 2026.)
+**Phase: VA.1-D, keyboard, focus, error boundaries and the offline proof.** (VA.0's docs are in; VA.1-A's pinned scaffold and VA.1-B's shell passed on 29 Nov 2026; VA.1-C, tabs and the sample project, was committed on 1 Dec.)
 
 Otherwild Studio is the offline-first React/TypeScript/Vite authoring application for *Otherwild: The Impossible Eden*. It lives at `tools/otherwild-studio/`, alongside the existing `tools/narrative-studio/`, which stays in use until the Studio reaches parity (G3).
 
@@ -21,8 +21,22 @@ The application shell (UX §3):
 - **Selecting and opening:** a click selects (the inspector shows the subject's identity); a double-click, or **Open** in the inspector, opens it in a tab. Selecting is never a navigation.
 - **Tabs:** keyed by identity, so opening an open subject focuses its tab, and titles come from the subject. Closing a tab never touches the project. The arrow keys, Home and End move between tabs, and Delete closes the focused one.
 - **Back and Forward:** opening, switching tabs and closing the active tab are navigations. Back and Forward put back the tab, its selection and its scroll position, reopening a closed tab if need be.
+- **The explorer is a tree** (WAI-ARIA tree view): one row is in the tab order; ↑ ↓ Home End and a first letter move between rows, → and ← expand and collapse, Space selects and Enter opens. With the mouse, ▸/▾ expands and collapses. Focus (a blue ring) and selection (a green fill) always look different, and collapsed rows survive the explorer being hidden.
+- **Focus is never lost:** closing a tab (× or Delete), running out of Back, opening something from a panel over the editor or from the compact explorer, and opening or closing the project all leave focus on the active tab. A panel opened over the editor takes focus, and Escape or Close gives it back to its toggle in the top bar.
+- **Shortcuts, by scope** (`src/app/shortcuts.ts`; **Shortcuts** in the top bar or F1 lists them):
+
+  | Keys | Where | What it does |
+  |---|---|---|
+  | Ctrl+S | anywhere | says what was saved (with the sample project: nothing, it's a fixture) instead of the browser's Save page |
+  | F1 | anywhere | shows or hides the shortcut list |
+  | F6 / Shift+F6 | anywhere | moves to the next or previous region: top bar, workspaces, explorer, tabs, editor, inspector, problems |
+  | Alt+← / Alt+→ | anywhere but a text field | Back / Forward (the browser's own Back never leaves the Studio) |
+  | Alt+↑ | the editor | opens the level above, as the breadcrumbs do |
+
+  On a Mac, ⌘ works for Ctrl and Option for Alt. Keys the browser keeps (Ctrl+W, Ctrl+T, Ctrl+Tab) aren't used, and Ctrl+F stays the browser's find until an editor has its own.
+- **Error boundaries:** the explorer, the editor and the inspector each have one, and so does the whole app. A region that fails to draw says so with **Try again**, the rest keeps working, and moving to another subject retries it.
 - **Real projects** need the content repository (VA.2) and project safety (VA.5).
-- **Local only:** system fonts, nothing fetched, no external links.
+- **Local only, and proven:** system fonts, nothing fetched, no external links. The build writes a Content-Security-Policy into the page that lets it load only from where it was served and connect nowhere else, and the build fails if the page or a style sheet points at another host (`src/offline/policy.ts`). The dev server runs without the policy (React's fast refresh needs an inline script); `npm run preview` serves the build with it.
 
 ## Commands (from this folder)
 
@@ -32,6 +46,7 @@ npm run lint
 npm run build
 npm test
 npm run dev        # http://127.0.0.1:5174
+npm run preview    # the built Studio with its offline policy, after npm run build: http://127.0.0.1:4174
 ```
 
 Node 22.14.0 and npm 11 (see `.nvmrc` and `package.json` engines). Dependencies are pinned exactly (`.npmrc` has `save-exact=true`), with `package-lock.json` committed.
@@ -59,8 +74,6 @@ Otherwild is the product name everywhere since the rename of 29 Nov 2026: the re
 
 ## Next
 
-VA.1 continues, step by step:
-- **D:** keyboard and focus (tree keys in the explorer, focus return, shortcuts scoped to the active editor), an error boundary, and proof that nothing is fetched;
-- **E:** a browser smoke test and the build gate.
+VA.1 finishes with **E:** Playwright browser tests (the shell, the keyboard flows and the offline proof with every non-local request blocked) and the build gate.
 
 VA.2, the content repository, follows once VA.1's gate passes.

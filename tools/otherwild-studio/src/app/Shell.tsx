@@ -1,13 +1,26 @@
-import { useReducer, useSyncExternalStore } from 'react'
+import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
+import { flushSync } from 'react-dom'
+import type { StudioProject } from '../project/model'
 import { SAMPLE_PROJECT } from '../project/sampleProject'
 import type { SubjectKey } from '../project/subjects'
-import { titleOf } from '../project/subjects'
+import { titleOf, trail } from '../project/subjects'
 import { editorScrollTop } from './domIds'
 import { EditorArea } from './EditorArea'
+import { ErrorBoundary } from './ErrorBoundary'
 import { Explorer } from './Explorer'
 import { FEATURES } from './features'
 import type { Features } from './features'
+import {
+  currentRegion,
+  focusById,
+  focusEditor,
+  focusLost,
+  focusRegion,
+  isInEditor,
+  isTyping,
+  presentRegions,
+} from './focus'
 import { Inspector } from './Inspector'
 import { layoutFor, WIDE_FROM } from './layout'
 import type { LayoutMode } from './layout'
@@ -15,13 +28,19 @@ import { selectionOf, withScroll } from './navigation'
 import type { NavCommand } from './navigation'
 import { editorVisible, initialShell, placement, shellReducer } from './shellState'
 import type { Placement, ShellAction, SidePanel, Surface } from './shellState'
+import { nextRegion, SHORTCUT_HELP, shortcutFor } from './shortcuts'
+import type { ShortcutId } from './shortcuts'
 import { plannedLabel, workspaceById, WORKSPACES } from './workspaces'
 
 /**
  * The application shell (UX §3): top bar, workspace navigation, explorer, editor, inspector, problems and status
  * line, each a labelled landmark. Wide windows dock all three columns; intermediate ones open a side panel over the
  * editor (one can be pinned); compact ones show one surface at a time (VA.1-B). The editor has tabs and Back and
- * Forward, and the built-in sample project can be opened to try them, always labelled as a fixture (VA.1-C). Real
+ * Forward, and the built-in sample project can be opened to try them, always labelled as a fixture (VA.1-C).
+ *
+ * Keyboard and focus (VA.1-D): F6 moves between the regions; shortcuts are scoped (`shortcuts.ts`); whenever an action
+ * takes away the control that had focus (a closed tab or panel, an opened overlay item, a disabled Back), focus goes
+ * to the active tab or back to the control that opened the panel. Each region has its own error boundary. Real
  * projects arrive with the content repository (VA.2) and saving with project safety (VA.5).
  */
 export interface ShellProps {
@@ -39,6 +58,17 @@ function subscribeToResize(onChange: () => void): () => void {
 const windowWidth = (): number => window.innerWidth
 const unmeasuredWidth = (): number => WIDE_FROM
 
+const toggleId = (panel: SidePanel) => `toggle-${panel}`
+const SHORTCUTS_BUTTON_ID = 'shortcuts-button'
+const SHORTCUT_HELP_ID = 'shortcut-help'
+
+/** What Ctrl+S says: nothing is ever saved before VA.5. */
+function saveMessage(project: StudioProject | null): string {
+  if (project === null) return 'Ctrl+S: nothing to save. No project is open.'
+  if (project.source === 'fixture') return 'Ctrl+S: nothing was saved. The sample project is a fixture.'
+  return 'Ctrl+S: saving comes with project safety (VA.5). Nothing was saved.'
+}
+
 export function Shell({ width, features = FEATURES }: ShellProps) {
   const measured = useSyncExternalStore(subscribeToResize, windowWidth, unmeasuredWidth)
   const mode = layoutFor(width ?? measured)
@@ -46,10 +76,89 @@ export function Shell({ width, features = FEATURES }: ShellProps) {
   const workspace = workspaceById(state.workspace)
   const project = state.project
   const selection = selectionOf(state.view)
-  const command = (c: NavCommand) => dispatch({ type: 'navigate', action: withScroll(c, editorScrollTop()) })
+  const [announcement, setAnnouncement] = useState({ text: '', count: 0 })
+  const [helpOpen, setHelpOpen] = useState(false)
+  const helpInvoker = useRef<HTMLElement | null>(null)
+
+  // dispatches at once, so the page is up to date, then rescues focus if its control went away or was disabled
+  const act = (action: ShellAction) => {
+    flushSync(() => dispatch(action))
+    if (focusLost()) focusEditor()
+  }
+  const command = (c: NavCommand) => act({ type: 'navigate', action: withScroll(c, editorScrollTop()) })
   const select = (key: SubjectKey) => command({ type: 'select', key })
   const open = (key: SubjectKey) => command({ type: 'open', key })
-  const closeProject = () => dispatch({ type: 'closeProject' })
+  const closeProject = () => act({ type: 'closeProject' })
+  const expand = (key: SubjectKey, expanded: boolean) => act({ type: 'setExpanded', key, expanded })
+
+  /** Opens a side panel over the editor and moves focus into it; a docked panel toggles in place. */
+  const togglePanel = (panel: SidePanel) => {
+    flushSync(() => dispatch({ type: 'togglePanel', panel, mode }))
+    if (document.getElementById(panel)?.classList.contains('dock--overlay')) focusRegion(panel)
+    else if (focusLost()) focusById(toggleId(panel))
+  }
+  /** Closes the panel open over the editor, and gives focus back to its toggle in the top bar. */
+  const closeOverlay = (panel: SidePanel) => {
+    flushSync(() => dispatch({ type: 'closeOverlay' }))
+    focusById(toggleId(panel))
+  }
+
+  const announce = (text: string) => setAnnouncement((a) => ({ text, count: a.count + 1 }))
+  const openHelp = () => {
+    helpInvoker.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    flushSync(() => setHelpOpen(true))
+    focusById(SHORTCUT_HELP_ID)
+  }
+  /** Closes the shortcut list and gives focus back to what had it when the list opened. */
+  const closeHelp = () => {
+    const back = helpInvoker.current
+    flushSync(() => setHelpOpen(false))
+    if (back?.isConnected) back.focus()
+    else focusById(SHORTCUTS_BUTTON_ID)
+  }
+
+  const runShortcut = (id: ShortcutId) => {
+    switch (id) {
+      case 'save':
+        announce(saveMessage(project))
+        break
+      case 'help':
+        if (helpOpen) closeHelp()
+        else openHelp()
+        break
+      case 'nextRegion':
+      case 'previousRegion': {
+        const next = nextRegion(presentRegions(), currentRegion(), id === 'nextRegion' ? 1 : -1)
+        if (next !== null) focusRegion(next)
+        break
+      }
+      case 'back':
+      case 'forward':
+        if (project) command({ type: id })
+        break
+      case 'parent': {
+        const active = state.view.active
+        const steps = project && active ? trail(project, active) : []
+        if (steps.length >= 2) command({ type: 'open', key: steps[steps.length - 2] })
+        break
+      }
+    }
+  }
+
+  // one listener for the shortcuts, on the window so they work wherever focus is (even on the page itself); controls
+  // that use a key themselves (the tree, the tabs, a panel's Escape) mark it handled first. Re-subscribed after each
+  // render, so it always sees the current state.
+  useEffect(() => {
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented) return
+      const id = shortcutFor(event, { typing: isTyping(event.target), inEditor: isInEditor(event.target) })
+      if (id === null) return
+      event.preventDefault()
+      runShortcut(id)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  })
   const explorer = placement(state, mode, 'explorer')
   const inspector = placement(state, mode, 'inspector')
   const available = WORKSPACES.filter((w) => w.available)
@@ -57,7 +166,7 @@ export function Shell({ width, features = FEATURES }: ShellProps) {
 
   return (
     <div className={`shell shell--${mode}`} data-layout={mode}>
-      <header className="shell-topbar">
+      <header className="shell-topbar" data-region="topbar">
         <span className="shell-brand">Otherwild Studio</span>
         {project ? (
           <span className="shell-project">
@@ -69,16 +178,69 @@ export function Shell({ width, features = FEATURES }: ShellProps) {
         )}
         {mode !== 'compact' && (
           <div className="shell-panel-toggles" role="group" aria-label="Side panels">
-            <PanelToggle panel="explorer" label="Explorer" shown={explorer} mode={mode} dispatch={dispatch} />
-            <PanelToggle panel="inspector" label="Inspector" shown={inspector} mode={mode} dispatch={dispatch} />
+            <PanelToggle panel="explorer" label="Explorer" shown={explorer} onToggle={togglePanel} />
+            <PanelToggle panel="inspector" label="Inspector" shown={inspector} onToggle={togglePanel} />
           </div>
         )}
+        <button
+          type="button"
+          id={SHORTCUTS_BUTTON_ID}
+          className="shortcuts-button"
+          aria-expanded={helpOpen}
+          aria-controls={SHORTCUT_HELP_ID}
+          aria-keyshortcuts="F1"
+          onClick={() => (helpOpen ? closeHelp() : openHelp())}
+        >
+          Shortcuts
+        </button>
         <span className="shell-save" role="status">
           {project?.source === 'fixture' ? 'Fixture: nothing is saved' : 'Nothing to save'}
         </span>
       </header>
 
-      <nav className="shell-workspaces" aria-label="Workspaces">
+      {helpOpen && (
+        <section
+          id={SHORTCUT_HELP_ID}
+          className="shortcut-help"
+          aria-label="Keyboard shortcuts"
+          tabIndex={-1}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return
+            event.preventDefault()
+            closeHelp()
+          }}
+        >
+          <div className="shortcut-help-header">
+            <h2 className="shortcut-help-title">Keyboard shortcuts</h2>
+            <button type="button" onClick={closeHelp}>
+              Close
+            </button>
+          </div>
+          <table className="shortcut-table">
+            <thead>
+              <tr>
+                <th scope="col">Keys</th>
+                <th scope="col">Where</th>
+                <th scope="col">What it does</th>
+              </tr>
+            </thead>
+            <tbody>
+              {SHORTCUT_HELP.map((line) => (
+                <tr key={line.keys}>
+                  <th scope="row">
+                    <kbd>{line.keys}</kbd>
+                  </th>
+                  <td>{line.where}</td>
+                  <td>{line.action}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="empty-note">On a Mac, ⌘ works for Ctrl, and Option for Alt.</p>
+        </section>
+      )}
+
+      <nav className="shell-workspaces" aria-label="Workspaces" data-region="workspaces">
         <ul className="workspace-list">
           {available.map((w) => (
             <li key={w.id}>
@@ -124,21 +286,39 @@ export function Shell({ width, features = FEATURES }: ShellProps) {
 
       <div className="shell-body">
         {explorer !== 'hidden' && (
-          <Dock panel="explorer" title="Explorer" shown={explorer} mode={mode} dispatch={dispatch}>
-            {project ? (
-              <Explorer project={project} selection={selection} onSelect={select} onOpen={open} />
-            ) : (
-              <p className="empty-note">No project is open.</p>
-            )}
+          <Dock
+            panel="explorer"
+            title="Explorer"
+            shown={explorer}
+            mode={mode}
+            dispatch={dispatch}
+            onClose={closeOverlay}
+          >
+            <ErrorBoundary region="The explorer" resetKey={project?.name ?? null}>
+              {project ? (
+                <Explorer
+                  project={project}
+                  selection={selection}
+                  collapsed={state.collapsed}
+                  onSelect={select}
+                  onOpen={open}
+                  onExpand={expand}
+                />
+              ) : (
+                <p className="empty-note">No project is open.</p>
+              )}
+            </ErrorBoundary>
           </Dock>
         )}
         {editorVisible(state, mode) &&
           (project ? (
             <main className="shell-editor shell-editor--tabs" id="editor">
-              <EditorArea project={project} view={state.view} onCommand={command} onCloseProject={closeProject} />
+              <ErrorBoundary region="The editor" resetKey={state.view.active}>
+                <EditorArea project={project} view={state.view} onCommand={command} onCloseProject={closeProject} />
+              </ErrorBoundary>
             </main>
           ) : (
-            <main className="shell-editor" id="editor">
+            <main className="shell-editor" id="editor" data-region="editor">
               <h1 className="editor-title">{workspace.title}</h1>
               <p className="editor-landing">{workspace.landing}</p>
               <p>
@@ -147,7 +327,7 @@ export function Shell({ width, features = FEATURES }: ShellProps) {
               </p>
               {features.sampleProject && (
                 <div className="sample-offer">
-                  <button type="button" onClick={() => dispatch({ type: 'openProject', project: SAMPLE_PROJECT })}>
+                  <button type="button" onClick={() => act({ type: 'openProject', project: SAMPLE_PROJECT })}>
                     Open the sample project
                   </button>
                   <p className="empty-note">
@@ -159,17 +339,26 @@ export function Shell({ width, features = FEATURES }: ShellProps) {
             </main>
           ))}
         {inspector !== 'hidden' && (
-          <Dock panel="inspector" title="Inspector" shown={inspector} mode={mode} dispatch={dispatch}>
-            {project ? (
-              <Inspector project={project} selection={selection} onOpen={open} />
-            ) : (
-              <p className="empty-note">Nothing selected.</p>
-            )}
+          <Dock
+            panel="inspector"
+            title="Inspector"
+            shown={inspector}
+            mode={mode}
+            dispatch={dispatch}
+            onClose={closeOverlay}
+          >
+            <ErrorBoundary region="The inspector" resetKey={selection}>
+              {project ? (
+                <Inspector project={project} selection={selection} onOpen={open} />
+              ) : (
+                <p className="empty-note">Nothing selected.</p>
+              )}
+            </ErrorBoundary>
           </Dock>
         )}
       </div>
 
-      <section className="shell-problems" aria-label="Problems">
+      <section className="shell-problems" aria-label="Problems" data-region="problems">
         <h2 className="problems-heading">
           <button
             type="button"
@@ -198,6 +387,11 @@ export function Shell({ width, features = FEATURES }: ShellProps) {
         <span>Local only</span>
         <span>Native validation: not run</span>
         {project && selection !== null && <span>Selected: {titleOf(project, selection)}</span>}
+        {/* what a shortcut did, read out politely; the trailing no-break space alternates so a repeat is read again */}
+        <span className="shell-announcement" role="status">
+          {announcement.text}
+          {announcement.count % 2 === 1 ? '\u00a0' : ''}
+        </span>
       </footer>
     </div>
   )
@@ -211,19 +405,19 @@ interface PanelToggleProps {
   readonly panel: SidePanel
   readonly label: string
   readonly shown: Placement
-  readonly mode: LayoutMode
-  readonly dispatch: (action: ShellAction) => void
+  readonly onToggle: (panel: SidePanel) => void
 }
 
-/** Shows or hides a side panel in the wide and intermediate layouts. */
-function PanelToggle({ panel, label, shown, mode, dispatch }: PanelToggleProps) {
+/** Shows or hides a side panel in the wide and intermediate layouts. Focus comes back here when its overlay closes. */
+function PanelToggle({ panel, label, shown, onToggle }: PanelToggleProps) {
   return (
     <button
       type="button"
+      id={toggleId(panel)}
       className="panel-toggle"
       aria-pressed={shown !== 'hidden'}
       aria-controls={panel}
-      onClick={() => dispatch({ type: 'togglePanel', panel, mode })}
+      onClick={() => onToggle(panel)}
     >
       {label}
     </button>
@@ -236,20 +430,33 @@ interface DockProps {
   readonly shown: Placement
   readonly mode: LayoutMode
   readonly dispatch: (action: ShellAction) => void
+  /** Closes the panel when it is open over the editor (Escape or Close), returning focus to its toggle. */
+  readonly onClose: (panel: SidePanel) => void
   readonly children: ReactNode
 }
 
-/** A side panel: docked beside the editor, or open over it (Escape closes it; Pin docks it). */
-function Dock({ panel, title, shown, mode, dispatch, children }: DockProps) {
+/**
+ * A side panel: docked beside the editor, or open over it (Escape closes it; Pin docks it). It is a region for F6, and
+ * can take focus itself when it holds nothing focusable.
+ */
+function Dock({ panel, title, shown, mode, dispatch, onClose, children }: DockProps) {
   const overlay = shown === 'overlay'
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (overlay && event.key === 'Escape') {
+      event.preventDefault()
       event.stopPropagation()
-      dispatch({ type: 'closeOverlay' })
+      onClose(panel)
     }
   }
   return (
-    <aside id={panel} className={`dock dock--${panel} dock--${shown}`} aria-label={title} onKeyDown={onKeyDown}>
+    <aside
+      id={panel}
+      className={`dock dock--${panel} dock--${shown}`}
+      aria-label={title}
+      data-region={panel}
+      tabIndex={-1}
+      onKeyDown={onKeyDown}
+    >
       <div className="dock-header">
         <h2 className="dock-title">{title}</h2>
         {mode === 'intermediate' && (
@@ -267,7 +474,7 @@ function Dock({ panel, title, shown, mode, dispatch, children }: DockProps) {
                 type="button"
                 className="dock-action"
                 aria-label={`Close ${title.toLowerCase()}`}
-                onClick={() => dispatch({ type: 'closeOverlay' })}
+                onClick={() => onClose(panel)}
               >
                 Close
               </button>

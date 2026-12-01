@@ -13,6 +13,11 @@ export function tabId(key: SubjectKey): string {
   return domId('tab', key)
 }
 
+/** A subject's row in the explorer's tree. */
+export function treeItemId(key: SubjectKey): string {
+  return domId('tree', key)
+}
+
 /** The one tab panel, which shows the active tab's editor. */
 export const EDITOR_PANEL_ID = 'editor-panel'
 
