@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { emptyView, selectionOf } from '../app/navigation'
 import { editorVisible, initialShell, placement, shellReducer } from '../app/shellState'
 import type { ShellAction, ShellState } from '../app/shellState'
 import { plannedLabel, WORKSPACES } from '../app/workspaces'
+import { SAMPLE_PROJECT } from '../project/sampleProject'
+import { definitionKey, packKey, PROJECT_KEY } from '../project/subjects'
 
 const run = (state: ShellState, ...actions: ShellAction[]): ShellState => actions.reduce(shellReducer, state)
 
@@ -89,5 +92,44 @@ describe('the shell across layouts', () => {
   it('collapses and expands the problems panel', () => {
     expect(initialShell.problemsOpen).toBe(true)
     expect(run(initialShell, { type: 'toggleProblems' }).problemsOpen).toBe(false)
+  })
+})
+
+describe('the shell with a project', () => {
+  it('opens the sample project on its overview, and closing the project closes every tab', () => {
+    const open = run(initialShell, { type: 'openProject', project: SAMPLE_PROJECT })
+    expect(open.project).toBe(SAMPLE_PROJECT)
+    expect(open.view.tabs.map((t) => t.key)).toEqual([PROJECT_KEY])
+    expect(selectionOf(open.view)).toBe(PROJECT_KEY)
+    expect(open.view.back).toHaveLength(0)
+
+    const closed = run(
+      open,
+      { type: 'navigate', action: { type: 'open', key: packKey('fixture.sample') } },
+      { type: 'closeProject' },
+    )
+    expect(closed.project).toBeNull()
+    expect(closed.view).toBe(emptyView)
+    expect(run(initialShell, { type: 'navigate', action: { type: 'back' } })).toBe(initialShell)
+  })
+
+  it('brings the editor into view when something opens from a side panel, but not when something is selected', () => {
+    const open = run(initialShell, { type: 'openProject', project: SAMPLE_PROJECT })
+    const note = definitionKey('fixture.sample:NAR-DOC-0001')
+
+    const overlaid = run(open, { type: 'togglePanel', panel: 'explorer', mode: 'intermediate' })
+    const selected = run(overlaid, { type: 'navigate', action: { type: 'select', key: note } })
+    expect(placement(selected, 'intermediate', 'explorer')).toBe('overlay')
+    const opened = run(selected, { type: 'navigate', action: { type: 'open', key: note } })
+    expect(placement(opened, 'intermediate', 'explorer')).toBe('hidden')
+
+    const compact = run(
+      open,
+      { type: 'showSurface', surface: 'explorer' },
+      { type: 'navigate', action: { type: 'open', key: note } },
+    )
+    expect(editorVisible(compact, 'compact')).toBe(true)
+    // the layouts themselves are untouched
+    expect(placement(compact, 'wide', 'explorer')).toBe('docked')
   })
 })

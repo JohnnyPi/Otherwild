@@ -2,7 +2,7 @@
 
 > Reality is optional. Survival is not.
 
-**Phase: VA.1-B, the application shell.** (VA.0's docs are in; VA.1-A's pinned scaffold passed on 29 Nov 2026.)
+**Phase: VA.1-C, tabs, navigation and the sample project.** (VA.0's docs are in; VA.1-A's pinned scaffold and VA.1-B's shell passed on 29 Nov 2026.)
 
 Otherwild Studio is the offline-first React/TypeScript/Vite authoring application for *Otherwild: The Impossible Eden*. It lives at `tools/otherwild-studio/`, alongside the existing `tools/narrative-studio/`, which stays in use until the Studio reaches parity (G3).
 
@@ -17,7 +17,11 @@ The application shell (UX §3):
   - **compact (below 900 px):** one surface at a time, switched between Explorer, Editor and Inspector.
 - **Each layout keeps its own arrangement,** so resizing across a breakpoint and back loses nothing.
 - **Workspaces:** only **Project** can be opened. The other ten are listed under *Planned* with the phase that brings each one, and have no controls.
-- **No project is open yet.** A labelled sample project comes in VA.1-C; real projects need the content repository (VA.2) and project safety (VA.5).
+- **The sample project (fixture mode):** *Open the sample project* loads a small project built into the Studio: two packs (`fixture.sample`, and `fixture.reference` as a read-only dependency) and nine definitions, with identities and titles only, no prose. It is labelled **Fixture** in the top bar, the explorer, its overview and the status line. Nothing in it is read from or saved to your files. It's behind the `sampleProject` feature flag (`src/app/features.ts`).
+- **Selecting and opening:** a click selects (the inspector shows the subject's identity); a double-click, or **Open** in the inspector, opens it in a tab. Selecting is never a navigation.
+- **Tabs:** keyed by identity, so opening an open subject focuses its tab, and titles come from the subject. Closing a tab never touches the project. The arrow keys, Home and End move between tabs, and Delete closes the focused one.
+- **Back and Forward:** opening, switching tabs and closing the active tab are navigations. Back and Forward put back the tab, its selection and its scroll position, reopening a closed tab if need be.
+- **Real projects** need the content repository (VA.2) and project safety (VA.5).
 - **Local only:** system fonts, nothing fetched, no external links.
 
 ## Commands (from this folder)
@@ -56,8 +60,7 @@ Otherwild is the product name everywhere since the rename of 29 Nov 2026: the re
 ## Next
 
 VA.1 continues, step by step:
-- **C:** tabs, navigation state and the labelled sample project;
-- **D:** keyboard and focus, and proof that nothing is fetched;
+- **D:** keyboard and focus (tree keys in the explorer, focus return, shortcuts scoped to the active editor), an error boundary, and proof that nothing is fetched;
 - **E:** a browser smoke test and the build gate.
 
 VA.2, the content repository, follows once VA.1's gate passes.

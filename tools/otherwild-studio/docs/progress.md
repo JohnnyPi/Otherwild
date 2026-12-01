@@ -50,4 +50,25 @@
   - `src/test/layout.test.ts` (4) and `src/test/shellState.test.ts` (7). These were type-checked with TypeScript 7.0.2 and run against a stand-in for vitest where the work was written: **11/11**.
   - `src/test/shell.test.tsx` (7, jsdom): landmarks, planned workspaces without controls, panel toggles, problems collapse, the intermediate overlay with Escape and Pin, compact surfaces, and no external links.
   - **Expect 21 in all** (3 from VA.1-A plus 18 new).
+- **Result:** **passed** on the user's machine (29 Nov 2026) and committed as 5dad870.
+
+## VA.1-C — tabs, navigation state and the sample project
+
+- **Base:** `feature/otherwild-studio` @ 7c98927 (after the rename to Otherwild).
+- **Scope:**
+  - **The sample project** (`src/project/sampleProject.ts`): a synthetic fixture with two packs, `fixture.sample` (five narrative documents and a dialogue) and `fixture.reference` (a read-only dependency with two items and a device). It holds identities, kinds and titles only: no prose, dialogue lines or canon. Its IDs follow the native rules (`IdRules.cs`). It's labelled **Fixture** in the top bar, the explorer, its overview and the status line; the save state reads "Fixture: nothing is saved".
+  - **The project model** (`src/project/model.ts`, `subjects.ts`): packs and definitions summarised by identity, and subjects (the project, a pack or a definition) named by keys built from IDs, never from titles.
+  - **Feature flags** (`src/app/features.ts`): `sampleProject`, on in this build. With it off, the landing page offers nothing.
+  - **Navigation** (`src/app/navigation.ts`, pure): identity-keyed tabs; a click selects, a double-click or Open opens; Back and Forward restore tab, selection and scroll, reopening closed tabs and skipping subjects that have left the project. The history is capped at 50 places.
+  - **The UI:** explorer tree (`Explorer.tsx`), inspector with Open (`Inspector.tsx`), tab bar with Back, Forward and the ARIA tabs keys (`EditorArea.tsx`), and read-only editors for the project, a pack and a definition, with breadcrumbs (`SubjectEditor.tsx`). Opening from a side panel brings the editor into view in the intermediate and compact layouts.
+- **Non-goals:** arrow-key navigation in the explorer tree, focus return when a tab is closed with the mouse, global shortcuts, the error boundary and the offline proof (VA.1-D); Playwright tests (VA.1-E); keeping tabs over a reload (needs persistence, VA.5); per-workspace tab sets (with the second workspace); any editing, source or graph view (VA.2 onward).
+- **Tests:**
+  - **Pure:** `src/test/navigation.test.ts` (10), `src/test/sampleProject.test.ts` (4) and 2 more in `src/test/shellState.test.ts`.
+  - **Component (jsdom):** 6 more in `src/test/shell.test.tsx`: the fixture labels, select versus open, close and Back, tab keys, breakpoints, and the flag turned off.
+  - **Expect 43 in all** (21 before, plus 22 new).
+- **Checked where the work was written:**
+  - The pure tests ran against a stand-in for vitest: **28/28** (with the 4 layout tests and the infrastructure test).
+  - The source was type-checked with TypeScript 6.0.3 against stand-in React types.
+  - The app was bundled with React 19.2.8 (development build) and driven in Chromium through the same steps as the component tests, plus scroll restoration and the intermediate overlay: 8/8 scenarios, no console warnings and no requests outside the page.
+  - Not run there: vitest itself, Testing Library, ESLint and the Vite build, which need the npm registry.
 - **Result:** **delivered, waiting for the user's run.**

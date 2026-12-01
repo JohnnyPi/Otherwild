@@ -1,4 +1,4 @@
-/* The application shell (VA.1-B, UX §3). */
+/* The application shell (VA.1-B and VA.1-C, UX §3). */
 
 .shell {
   display: flex;
@@ -272,4 +272,283 @@
   color: var(--ow-muted);
   background: var(--ow-secondary);
   border-top: 1px solid var(--ow-border);
+}
+
+/* ---------- fixture labels (VA.1-C) ---------- */
+
+.fixture-badge {
+  display: inline-block;
+  margin: 0 var(--ow-space-2);
+  padding: 0 var(--ow-space-2);
+  font-size: var(--ow-size-label);
+  font-weight: 600;
+  line-height: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ow-warning);
+  background: var(--ow-bg);
+  border: 1px dashed var(--ow-warning);
+  border-radius: 4px;
+}
+
+.fixture-note .fixture-badge,
+.fixture-banner .fixture-badge {
+  margin-left: 0;
+}
+
+.fixture-note {
+  margin: 0 0 var(--ow-space-3);
+  font-size: var(--ow-size-label);
+  color: var(--ow-muted);
+}
+
+.fixture-banner {
+  max-width: 72ch;
+  margin: 0 0 var(--ow-space-4);
+  padding: var(--ow-space-3);
+  background: var(--ow-bg);
+  border: 1px dashed var(--ow-warning);
+  border-radius: 4px;
+}
+
+.sample-offer {
+  max-width: 72ch;
+  margin-top: var(--ow-space-6);
+}
+
+.sample-offer .empty-note {
+  margin-top: var(--ow-space-2);
+}
+
+/* ---------- subjects: selected is its own colour, never the focus ring ---------- */
+
+.shell .subject-button {
+  min-height: 28px;
+  padding: 0 var(--ow-space-2);
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+}
+
+.shell .subject-button:hover {
+  border-color: var(--ow-border);
+}
+
+.shell .subject-button[aria-current='true'] {
+  background: var(--ow-selection);
+  border-color: var(--ow-accent);
+}
+
+/* ---------- explorer tree ---------- */
+
+.tree,
+.tree-group {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tree-group {
+  padding-left: var(--ow-space-4);
+}
+
+.tree-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: var(--ow-space-2);
+}
+
+.tree-meta {
+  padding-left: var(--ow-space-2); /* lines up with the button's text when it wraps below it */
+  font-size: var(--ow-size-label);
+  color: var(--ow-muted);
+}
+
+/* ---------- inspector ---------- */
+
+.inspector-title {
+  margin: 0 0 var(--ow-space-3);
+  font-size: var(--ow-size-title);
+}
+
+.inspector-open {
+  margin-top: var(--ow-space-3);
+}
+
+.facts {
+  margin: 0 0 var(--ow-space-4);
+}
+
+.facts-row {
+  display: grid;
+  grid-template-columns: minmax(7em, max-content) 1fr;
+  gap: var(--ow-space-3);
+  padding: var(--ow-space-1) 0;
+  border-bottom: 1px solid var(--ow-secondary);
+}
+
+.facts dt {
+  color: var(--ow-muted);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.shell code {
+  font-family: var(--ow-font-mono);
+  font-size: 13px;
+}
+
+/* ---------- editor: tabs, history, panel ---------- */
+
+.shell-editor--tabs {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.editor-tabbar {
+  display: flex;
+  align-items: stretch;
+  gap: var(--ow-space-2);
+  padding: var(--ow-space-2) var(--ow-space-3) 0;
+  background: var(--ow-secondary);
+  border-bottom: 1px solid var(--ow-border);
+}
+
+.history-buttons {
+  display: flex;
+  flex: none;
+  gap: var(--ow-space-1);
+  padding-bottom: var(--ow-space-2);
+  white-space: nowrap;
+}
+
+.shell button:disabled {
+  color: var(--ow-muted);
+  cursor: default;
+  opacity: 0.6;
+}
+
+.tablist {
+  display: flex;
+  gap: var(--ow-space-1);
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  flex: none;
+  background: var(--ow-bg);
+  border: 1px solid var(--ow-border);
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+}
+
+.tab--active {
+  background: var(--ow-surface);
+  box-shadow: inset 0 3px 0 var(--ow-accent);
+}
+
+.shell .tab-button,
+.shell .tab-close {
+  background: transparent;
+  border: none;
+}
+
+.shell .tab-button {
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab--active .tab-button {
+  font-weight: 600;
+}
+
+.shell .tab-close {
+  padding: 0 var(--ow-space-2);
+  color: var(--ow-muted);
+}
+
+.shell .tab-close:hover {
+  color: var(--ow-text);
+}
+
+.editor-panel {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--ow-space-6);
+  background: var(--ow-surface);
+}
+
+.subject-editor {
+  max-width: 960px;
+}
+
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ow-space-1);
+  margin: 0 0 var(--ow-space-2);
+  padding: 0;
+  list-style: none;
+  font-size: var(--ow-size-label);
+  color: var(--ow-muted);
+}
+
+.breadcrumbs li {
+  display: flex;
+  align-items: center;
+}
+
+.breadcrumbs li + li::before {
+  content: '›';
+  margin-right: var(--ow-space-1);
+}
+
+.shell .breadcrumb-button {
+  min-height: 24px;
+  padding: 0 var(--ow-space-1);
+  font-size: var(--ow-size-label);
+  background: transparent;
+  border-color: transparent;
+  text-decoration: underline;
+}
+
+.editor-section {
+  margin: var(--ow-space-6) 0 var(--ow-space-2);
+  font-size: var(--ow-size-title);
+}
+
+.subject-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.subject-table th,
+.subject-table td {
+  padding: var(--ow-space-1) var(--ow-space-2);
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--ow-secondary);
+}
+
+.subject-table thead th {
+  font-size: var(--ow-size-label);
+  font-weight: 600;
+  color: var(--ow-muted);
+}
+
+.subject-table tbody th {
+  font-weight: normal;
 }

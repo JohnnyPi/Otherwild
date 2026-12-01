@@ -1,10 +1,15 @@
 /**
- * The shell's layout state, as a pure reducer (no React): which workspace is open, and where the explorer and the
- * inspector are in each of the three layouts. Each layout keeps its own arrangement, so a window resized across a
- * breakpoint and back finds its panels as it left them (UX §3.2: reflow never loses state).
+ * The shell's state, as a pure reducer (no React): which workspace and project are open, the editor's tabs and
+ * history (`navigation.ts`), and where the explorer and the inspector are in each of the three layouts. Each layout
+ * keeps its own arrangement, so a window resized across a breakpoint and back finds its panels as it left them, and
+ * a reflow never touches the tabs or the selection (UX §3.2).
  */
 
+import type { StudioProject } from '../project/model'
+import { PROJECT_KEY } from '../project/subjects'
 import type { LayoutMode } from './layout'
+import type { EditorView, NavAction } from './navigation'
+import { emptyView, navigate } from './navigation'
 import type { WorkspaceId } from './workspaces'
 import { workspaceById } from './workspaces'
 
@@ -29,6 +34,10 @@ export interface ShellState {
   readonly surface: Surface
   /** Whether the problems panel is expanded. */
   readonly problemsOpen: boolean
+  /** The open project, or null. Before VA.2 the only project there is is the sample (a fixture). */
+  readonly project: StudioProject | null
+  /** The editor's tabs, selection and history for the open project. */
+  readonly view: EditorView
 }
 
 export const initialShell: ShellState = {
@@ -38,6 +47,8 @@ export const initialShell: ShellState = {
   overlay: null,
   surface: 'editor',
   problemsOpen: true,
+  project: null,
+  view: emptyView,
 }
 
 export type ShellAction =
@@ -47,6 +58,9 @@ export type ShellAction =
   | { readonly type: 'showSurface'; readonly surface: Surface }
   | { readonly type: 'toggleProblems' }
   | { readonly type: 'selectWorkspace'; readonly workspace: WorkspaceId }
+  | { readonly type: 'openProject'; readonly project: StudioProject }
+  | { readonly type: 'closeProject' }
+  | { readonly type: 'navigate'; readonly action: NavAction }
 
 export function shellReducer(state: ShellState, action: ShellAction): ShellState {
   switch (action.type) {
@@ -65,7 +79,28 @@ export function shellReducer(state: ShellState, action: ShellAction): ShellState
       // a planned workspace can't be opened; opening one in a compact layout shows the editor
       if (!workspaceById(action.workspace).available) return state
       return { ...state, workspace: action.workspace, surface: 'editor' }
+    case 'openProject':
+      // a project opens on its overview, with nothing behind it in the history
+      return showEditor({
+        ...state,
+        project: action.project,
+        view: navigate(emptyView, { type: 'open', key: PROJECT_KEY }, action.project),
+      })
+    case 'closeProject':
+      return state.project === null ? state : { ...state, project: null, view: emptyView }
+    case 'navigate': {
+      if (state.project === null) return state
+      const view = navigate(state.view, action.action, state.project)
+      if (view === state.view) return state
+      const moved = action.action.type === 'open' || action.action.type === 'back' || action.action.type === 'forward'
+      return moved ? showEditor({ ...state, view }) : { ...state, view }
+    }
   }
+}
+
+/** Brings the editor into view after something opens: a compact layout shows it, and a panel open over it closes. */
+function showEditor(state: ShellState): ShellState {
+  return { ...state, surface: 'editor', overlay: null }
 }
 
 function togglePanel(state: ShellState, panel: SidePanel, mode: LayoutMode): ShellState {
