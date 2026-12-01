@@ -124,6 +124,18 @@ public static class IslandMapImage
         (400, (0xD9, 0xC0, 0x8A)), (1200, (0xB9, 0xC9, 0x8C)), (2200, (0x6F, 0xB3, 0x9A)), (3500, (0x3E, 0x86, 0xB0)), (6000, (0x2A, 0x3F, 0x8F)),
     ];
 
+    /// <summary>The height layer's colour scale (metres, colour), for the explorer's legend (P4f).</summary>
+    public static IReadOnlyList<(double At, (byte R, byte G, byte B) Color)> HeightScale => HeightRamp;
+
+    /// <summary>The rain layer's colour scale (mm a year, colour), for the explorer's legend (P4f).</summary>
+    public static IReadOnlyList<(double At, (byte R, byte G, byte B) Color)> RainScale => RainRamp;
+
+    /// <summary>How sea and lakes are coloured on every layer but the outline and the facility areas, for the legend (P4f).</summary>
+    public static IReadOnlyList<(string Name, (byte R, byte G, byte B) Color)> WaterKey { get; } = new (string, (byte, byte, byte))[]
+    {
+        ("Deep sea", DeepSea), ("Shallow sea", ShelfSea), ("Reef", ReefSea), ("Lagoon", LagoonSea), ("Lake", LakeBlue),
+    };
+
     // background, and a brighter "ink" colour for built things so walls and doors read at a glance
     private static readonly (byte R, byte G, byte B)[] CoverBg = CoverLegend.Looks.Select(l => Hex(l.Bg)).ToArray();
     private static readonly (byte R, byte G, byte B)[] CoverFg = CoverLegend.Looks.Select(l => Hex(l.Fg)).ToArray();

@@ -593,7 +593,7 @@ public partial class Main : Node2D
         var start = new IslandStart(Island.IslandLaunch.X, Island.IslandLaunch.Y, Seed, IslandStartHour);
         IslandExpedition.Start(NewSession(), world, chunker, start, _player);
         _island = _session.Island;
-        Say($"Island {world.Params.Seed}. You are on foot; the map follows you. F10 for the menu.");
+        Say($"Crosswake Island, seed {world.Params.Seed}. You are on foot; the map follows you. F10 for the menu.");
     }
 
     private void LoadSimulation()

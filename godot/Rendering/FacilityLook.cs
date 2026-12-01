@@ -1,5 +1,6 @@
 #nullable enable
 using Otherwild.Sim.World;
+using Otherwild.Sim.World.Generation;
 using Godot;
 
 namespace Otherwild.Game.Rendering;
@@ -18,12 +19,18 @@ public enum Sector : byte
     Vitality,
     /// <summary>The Ninth Weather: the weather station. Heavy exposed framing, slate and electric violet.</summary>
     NinthWeather,
-    /// <summary>The park's ordinary works (control, comms, docks, depot, airstrip, nuclear, geothermal, labs, watch posts, ley sites, transit): plain concrete, light walls inside a heavy perimeter.</summary>
+    /// <summary>The park's ordinary works, Central Administration's (the Court, docks, airstrip, comms relay, depots, geothermal plant, watch posts, coastal service yard, survey posts) and transit: plain concrete, light walls inside a heavy perimeter.</summary>
     Industrial,
     /// <summary>Ancient ruins (terraces, standing stones, platforms): worn masonry, no engineered lines.</summary>
     RuinAncient,
     /// <summary>Newer ruins (chapel, sugar mill, lighthouse, bunker, radar, camps): weathered industrial.</summary>
     RuinWeathered,
+    /// <summary>The Glass Orchard (P4f): greenhouse glazing. Light glass lines inside a double perimeter, leaf green.</summary>
+    Orchard,
+    /// <summary>Choir Below (P4f): concentric basalt. Rounded inner walls inside a heavy perimeter, dark basalt and dusky lavender.</summary>
+    Choir,
+    /// <summary>The Drowned Observatory (P4f): bulkheads. Double walls inside a heavy perimeter, rust on sea-teal.</summary>
+    Drowned,
 }
 
 /// <summary>How a sector's walls are drawn. Every style keeps a wall a wall: only the line changes.</summary>
@@ -104,14 +111,59 @@ public static class FacilityLook
         Roof: C(0.31f, 0.27f, 0.23f), RoofFace: C(0.23f, 0.21f, 0.18f), RoofSeam: C(0.18f, 0.15f, 0.13f),
         Inner: WallStyle.Light, Perimeter: WallStyle.Light, FencePost: '┼');
 
+    private static readonly SectorLook Orchard = new(
+        WallGround: C(0.55f, 0.62f, 0.55f), WallInk: C(0.25f, 0.42f, 0.28f), WallFace: C(0.40f, 0.47f, 0.40f),
+        FloorGround: C(0.22f, 0.28f, 0.24f), FloorInk: C(0.70f, 0.95f, 0.70f, 0.22f),
+        YardGround: C(0.26f, 0.31f, 0.26f), YardInk: C(1f, 1f, 1f, 0.16f),
+        EquipmentGround: C(0.22f, 0.30f, 0.25f), EquipmentInk: C(0.62f, 0.83f, 0.56f),
+        Roof: C(0.36f, 0.46f, 0.40f), RoofFace: C(0.28f, 0.36f, 0.31f), RoofSeam: C(0.22f, 0.30f, 0.25f),
+        Inner: WallStyle.Light, Perimeter: WallStyle.Double, FencePost: '┼');
+
+    private static readonly SectorLook Choir = new(
+        WallGround: C(0.24f, 0.25f, 0.30f), WallInk: C(0.65f, 0.62f, 0.77f), WallFace: C(0.17f, 0.18f, 0.22f),
+        FloorGround: C(0.17f, 0.18f, 0.23f), FloorInk: C(0.80f, 0.78f, 0.95f, 0.2f),
+        YardGround: C(0.20f, 0.20f, 0.24f), YardInk: C(1f, 1f, 1f, 0.15f),
+        EquipmentGround: C(0.20f, 0.20f, 0.27f), EquipmentInk: C(0.72f, 0.68f, 0.88f),
+        Roof: C(0.21f, 0.21f, 0.26f), RoofFace: C(0.15f, 0.15f, 0.19f), RoofSeam: C(0.12f, 0.12f, 0.15f),
+        Inner: WallStyle.Rounded, Perimeter: WallStyle.Heavy, FencePost: '╋');
+
+    private static readonly SectorLook Drowned = new(
+        WallGround: C(0.38f, 0.42f, 0.42f), WallInk: C(0.62f, 0.36f, 0.24f), WallFace: C(0.28f, 0.31f, 0.31f),
+        FloorGround: C(0.20f, 0.26f, 0.27f), FloorInk: C(0.65f, 0.90f, 0.90f, 0.2f),
+        YardGround: C(0.25f, 0.28f, 0.28f), YardInk: C(1f, 1f, 1f, 0.16f),
+        EquipmentGround: C(0.20f, 0.27f, 0.29f), EquipmentInk: C(0.50f, 0.82f, 0.80f),
+        Roof: C(0.30f, 0.33f, 0.33f), RoofFace: C(0.22f, 0.25f, 0.25f), RoofSeam: C(0.17f, 0.19f, 0.19f),
+        Inner: WallStyle.Double, Perimeter: WallStyle.Heavy, FencePost: '╋');
+
     /// <summary>The sector a facility kind belongs to (the room index's and the sites' Kind).</summary>
     public static Sector OfKind(string kind) => kind switch
     {
         "genetics" or "raptors" or "paddock" => Sector.Menagerie,
         "orgone" => Sector.Vitality,
         "weather" => Sector.NinthWeather,
+        "orchard" => Sector.Orchard,
+        "choir" => Sector.Choir,
+        "drowned" => Sector.Drowned,
         _ => Sector.Industrial,
     };
+
+    /// <summary>The look of a sector code (<see cref="IslandWorks.SectorCodes"/>); null (Central Administration's sites) is industrial.</summary>
+    public static Sector OfSectorCode(string? code) => code switch
+    {
+        "MEN" => Sector.Menagerie,
+        "VIT" => Sector.Vitality,
+        "ORC" => Sector.Orchard,
+        "WTH" => Sector.NinthWeather,
+        "CHO" => Sector.Choir,
+        "DRW" => Sector.Drowned,
+        _ => Sector.Industrial,
+    };
+
+    /// <summary>
+    /// The sector a placed site belongs to: its sector's look when it has one (so an outstation looks like its sector's
+    /// compound), otherwise by its kind.
+    /// </summary>
+    public static Sector OfSite(Site site) => site.Sector is { } code ? OfSectorCode(code) : OfKind(site.Kind);
 
     /// <summary>The sector a ruin kind belongs to (decision 6).</summary>
     public static Sector OfRuin(string kind) => kind is "terraces" or "stones" or "platform" ? Sector.RuinAncient : Sector.RuinWeathered;
@@ -124,6 +176,9 @@ public static class FacilityLook
         Sector.NinthWeather => NinthWeather,
         Sector.RuinAncient => RuinAncient,
         Sector.RuinWeathered => RuinWeathered,
+        Sector.Orchard => Orchard,
+        Sector.Choir => Choir,
+        Sector.Drowned => Drowned,
         _ => Industrial,
     };
 

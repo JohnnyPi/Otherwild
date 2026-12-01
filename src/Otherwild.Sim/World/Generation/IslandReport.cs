@@ -223,7 +223,7 @@ public static class IslandReport
         if (withReach.Count == 0) return;
         sb.AppendLine("## Walking routes between key sites");
         sb.AppendLine();
-        sb.AppendLine("Key sites: docks, airstrip, comms relay, control centre and watch posts. Every pair is walked on foot "
+        sb.AppendLine("Key sites: docks, airstrip, comms relay, the Court of Unfinished Measures and watch posts. Every pair is walked on foot "
             + "with road tunnels shut (impassable until step 55) and rivers too deep to wade at base flow (32 m³/s and up) shut.");
         sb.AppendLine();
         int connected = withReach.Count(r => r.Reach!.FullyConnected);

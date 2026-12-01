@@ -166,8 +166,8 @@ public sealed class RoomIndex
     public static string Describe(IndexedRoom room) => room.Title;
 
     /// <summary>
-    /// A transit station's name from its line and building ("Station at Genetics complex"): "Monorail
-    /// station at Genetics complex", "Summit lift station at Control centre", or the stop's own name
+    /// A transit station's name from its line and building ("Station at The Menagerie"): "Monorail
+    /// station at The Menagerie", "Summit lift station at Court of Unfinished Measures", or the stop's own name
     /// where it isn't at a facility ("Skyway station, north-east").
     /// </summary>
     private static string StationName(string line, string building, Dictionary<string, int> siteByName)

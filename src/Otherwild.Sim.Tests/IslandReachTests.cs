@@ -5,7 +5,7 @@ using Xunit.Abstractions;
 namespace Otherwild.Sim.Tests;
 
 /// <summary>
-/// Steps 24b and 24c: walking routes between the key sites (docks, airstrip, comms relay, control centre, watch posts).
+/// Steps 24b and 24c: walking routes between the key sites (docks, airstrip, comms relay, the Court, watch posts; the Court replaced the control centre in P4c).
 /// Everything here is asserted; <see cref="GoldenRoutes_Print"/> prints the current rows for pinning columns added later.
 /// </summary>
 public class IslandReachTests

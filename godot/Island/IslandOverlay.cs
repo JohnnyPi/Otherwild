@@ -16,8 +16,9 @@ namespace Otherwild.Game.Island;
 /// survivor's knowledge set (the in-game map, step 25b-3) the toggles are ignored and it shows only what
 /// they know: what lies on ground they have seen, the park's own features (roads, paddocks, facilities,
 /// transit) fainter on ground they only have from a park map, the ruins, wrecks and caves they've found,
-/// the facilities they've been in by name, their trail, their notes and where they are. Never power or
-/// ley lines.
+/// the facilities they've been in by name, their trail, their notes and where they are. Never power,
+/// ley lines, the authored ruins' debug marks or Central Administration's footprint.
+/// The colours are internal so the explorer's legend (P4f) draws the same ones.
 /// </summary>
 public partial class IslandOverlay : Node2D
 {
@@ -26,6 +27,8 @@ public partial class IslandOverlay : Node2D
     private float _zoom = 1f;
 
     public bool Rivers = true, Roads = true, Sites = true, Paddocks = true, Power, Transit = true, Relics = true, LeyLines;
+    /// <summary>The seven authored ruins with their names and RUIN-06's approach, and Central Administration's footprint and ways in (P4f).</summary>
+    public bool AuthoredRuins = true, Adm;
 
     private bool _tileView;
 
@@ -76,18 +79,22 @@ public partial class IslandOverlay : Node2D
         QueueRedraw();
     }
 
-    private static readonly Color RiverColor = new(0.55f, 0.82f, 0.95f);
-    private static readonly Color MainRoad = new(0.93f, 0.88f, 0.74f);
-    private static readonly Color Track = new(0.72f, 0.66f, 0.52f);
-    private static readonly Color Fence = new(0.95f, 0.75f, 0.30f);
-    private static readonly Color PowerColor = new(0.95f, 0.85f, 0.35f, 0.55f);
-    private static readonly Color LiftColor = new(0.85f, 0.95f, 1f);
-    private static readonly Color TramColor = new(1f, 0.55f, 0.25f);
-    private static readonly Color MonoColor = new(0.90f, 0.45f, 0.95f);
-    private static readonly Color CaveColor = new(0.62f, 0.55f, 0.80f);
-    private static readonly Color WreckColor = new(0.85f, 0.55f, 0.35f);
-    private static readonly Color RuinColor = new(0.78f, 0.72f, 0.60f);
-    private static readonly Color LeyColor = new(0.75f, 0.6f, 0.95f, 0.35f);
+    internal static readonly Color RiverColor = new(0.55f, 0.82f, 0.95f);
+    internal static readonly Color MainRoad = new(0.93f, 0.88f, 0.74f);
+    internal static readonly Color Track = new(0.72f, 0.66f, 0.52f);
+    internal static readonly Color Fence = new(0.95f, 0.75f, 0.30f);
+    internal static readonly Color PowerColor = new(0.95f, 0.85f, 0.35f, 0.55f);
+    internal static readonly Color LiftColor = new(0.85f, 0.95f, 1f);
+    internal static readonly Color TramColor = new(1f, 0.55f, 0.25f);
+    internal static readonly Color MonoColor = new(0.90f, 0.45f, 0.95f);
+    internal static readonly Color CaveColor = new(0.62f, 0.55f, 0.80f);
+    internal static readonly Color WreckColor = new(0.85f, 0.55f, 0.35f);
+    internal static readonly Color RuinColor = new(0.78f, 0.72f, 0.60f);
+    internal static readonly Color LeyColor = new(0.75f, 0.6f, 0.95f, 0.35f);
+    /// <summary>The ley lines' names: the line's colour, opaque.</summary>
+    internal static readonly Color LeyLabel = new(0.80f, 0.68f, 0.98f);
+    internal static readonly Color AuthoredColor = new(0.98f, 0.86f, 0.55f);
+    internal static readonly Color AdmColor = new(0.60f, 0.85f, 0.80f);
     private static readonly Color BuildingColor = new(0.86f, 0.84f, 0.78f);
     private static readonly Color TrailColor = new(0.95f, 0.80f, 0.35f, 0.9f);
     private static readonly Color OldTrailColor = new(0.95f, 0.80f, 0.35f, 0.35f);
@@ -176,7 +183,19 @@ public partial class IslandOverlay : Node2D
         }
 
         if (LeyLines && !filtered)
-            foreach (LeyLine l in k.LeyLines) DrawLine(P(l.X1, l.Y1), P(l.X2, l.Y2), LeyColor, 1.5f * px);
+        {
+            // each line along its bent route through the Court, named about a third of the way along (on the island, not the frame's edge)
+            if (k.LeyRoutes.Count == 0)
+                foreach (LeyLine l in k.LeyLines) DrawLine(P(l.X1, l.Y1), P(l.X2, l.Y2), LeyColor, 1.5f * px);
+            foreach (LeyLineRoute route in k.LeyRoutes)
+            {
+                if (route.Xs.Length < 2) continue;
+                var pts = new Vector2[route.Xs.Length];
+                for (int i = 0; i < pts.Length; i++) pts[i] = P(route.Xs[i], route.Ys[i]);
+                DrawPolyline(pts, LeyColor, 1.5f * px);
+                Caption(pts[pts.Length * 3 / 10], route.Name, LeyLabel, 12);
+            }
+        }
 
         if (Rivers || filtered)
         {
@@ -266,6 +285,43 @@ public partial class IslandOverlay : Node2D
             {
                 Vector2 at = P(q.X, q.Y);
                 DrawRect(new Rect2(at - new Vector2(3, 3) * px, new Vector2(6, 6) * px), RuinColor, false, 1.5f * px);
+            }
+        }
+
+        if (AuthoredRuins && !filtered)
+        {
+            // the six perimeters (RUIN-07 is the Court, drawn with the facilities); RUIN-06's way out across the reef
+            foreach (AuthoredRuin q in k.AuthoredRuins)
+            {
+                if (!q.Placed || q.Id == "RUIN-07") continue;
+                Vector2 at = P(q.X, q.Y);
+                if (q.Landing is { } land)
+                {
+                    Vector2 shore = P(land.X, land.Y);
+                    if (q.LowTide) DrawDashedLine(shore, at, AuthoredColor, 1.5f * px, 5f * px);
+                    else DrawLine(shore, at, AuthoredColor, 2.5f * px);
+                    Caption((shore + at) / 2f, q.LowTide ? "on foot at low tide" : $"causeway, {q.CausewayM:0} m", AuthoredColor, 11);
+                }
+                DrawCircle(at, Mathf.Max(q.R / cell, 4f * px), AuthoredColor, false, 1f * px);
+                Vector2[] diamond = { at + new Vector2(0, -5) * px, at + new Vector2(5, 0) * px, at + new Vector2(0, 5) * px, at + new Vector2(-5, 0) * px, at + new Vector2(0, -5) * px };
+                DrawPolyline(diamond, AuthoredColor, 1.5f * px);
+                Caption(at, $"{q.Id} {q.Name}", AuthoredColor, 12);
+            }
+        }
+
+        if (Adm && !filtered && k.Program.Adm is { } adm)
+        {
+            // Central Administration's reserved footprint beneath the Court (built in P10), and its ways in
+            Vector2 lo = P(adm.X - adm.HalfW, adm.Y - adm.HalfH), hi = P(adm.X + adm.HalfW, adm.Y + adm.HalfH);
+            Vector2 size = new(Mathf.Max(hi.X - lo.X, 4f * px), Mathf.Max(hi.Y - lo.Y, 4f * px));
+            DrawRect(new Rect2((lo + hi) / 2f - size / 2f, size), AdmColor, false, 1.5f * px);
+            Caption(new Vector2(hi.X, lo.Y), $"Central Administration, B1 floor at {adm.B1Z:0} m", AdmColor, 12);
+            foreach (AdmPort port in adm.Ports)
+            {
+                Vector2 at = P(port.X, port.Y);
+                Vector2[] tri = { at + new Vector2(0, -5) * px, at + new Vector2(4.5f, 3.5f) * px, at + new Vector2(-4.5f, 3.5f) * px };
+                DrawColoredPolygon(tri, AdmColor);
+                if (port.Kind != "stair") Caption(at, port.Kind, AdmColor, 11);
             }
         }
 

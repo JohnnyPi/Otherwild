@@ -15,8 +15,9 @@ namespace Otherwild.Game.Island;
 /// Random skips seeds that fail the seed checks (<see cref="IslandChecks"/>); a typed seed is always shown,
 /// with its failures in the debug view.
 /// Basic view shows only what a survivor knows on arrival: the island's outline, and later whatever
-/// they have unlocked. Debug view (F9) reveals the whole island: layers, roads, facilities and the rest,
-/// and zoomed far enough in it streams the 1 m tiles: buildings, rooms, fences, river beds.
+/// they have unlocked. Debug view (F9) reveals the whole island: layers (with a legend), roads, facilities, the
+/// authored ruins, ley lines, Central Administration's footprint and the rest, and zoomed far enough in it streams
+/// the 1 m tiles: buildings, rooms, fences, river beds.
 /// Esc goes back to the menu.
 /// When the slot picker sent us to choose a new campaign's island, a banner says so, and the walk starts that
 /// campaign (an island seed another slot already keeps is refused).
@@ -52,15 +53,18 @@ public partial class IslandExplorer : Node2D
     private Control _debugBox = null!;
     private Control _basicBox = null!;
     private OptionButton _layer = null!;
+    private Button _legendToggle = null!;
+    private VBoxContainer _legend = null!;
     private RichTextLabel _facts = null!;
     private RichTextLabel _hover = null!;
 
     // Crosswake Island is generated at 100% (D-12); the smaller sizes stay for quick looks
     private static readonly (string Name, double Scale)[] Sizes = { ("Small (50%)", 50), ("Medium (75%)", 75), ("Crosswake Island (100%)", 100) };
-    private static readonly (string Name, MapLayer Layer)[] Layers =
+    // null is the sectors-and-powers layer, drawn here rather than by the sim (P4f)
+    private static readonly (string Name, MapLayer? Layer)[] Layers =
     {
         ("Biomes", MapLayer.Biomes), ("Height", MapLayer.Height), ("Rainfall", MapLayer.Rain), ("Regions", MapLayer.Regions),
-        ("Facility areas", MapLayer.Areas),
+        ("Facility areas", MapLayer.Areas), ("Sectors and powers", null),
     };
 
     private bool DebugOn => _debug.ButtonPressed;
@@ -151,8 +155,12 @@ public partial class IslandExplorer : Node2D
         };
         panel.AddThemeStyleboxOverride("panel", HudTheme.Box(HudTheme.Panel, HudTheme.Line, 0, 14));
         layer.AddChild(panel);
+        // the debug view with its legend open is taller than most screens, so the panel scrolls (wheel over it)
+        var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = false, FocusMode = Control.FocusModeEnum.None };
+        panel.AddChild(scroll);
         var column = HudTheme.Column(8);
-        panel.AddChild(column);
+        column.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+        scroll.AddChild(column);
 
         var title = HudTheme.Heading("Island generator");
         title.AddThemeColorOverride("font_color", HudTheme.Amber);
@@ -206,8 +214,12 @@ public partial class IslandExplorer : Node2D
         column.AddChild(debug);
         debug.AddChild(HudTheme.Heading("Layer"));
         _layer = new OptionButton { FocusMode = Control.FocusModeEnum.None };
-        foreach ((string name, MapLayer _) in Layers) _layer.AddItem(name);
-        _layer.ItemSelected += _ => ShowPicture();
+        foreach ((string name, MapLayer? _) in Layers) _layer.AddItem(name);
+        _layer.ItemSelected += _ =>
+        {
+            ShowPicture();
+            ShowLegend();
+        };
         debug.AddChild(_layer);
         debug.AddChild(HudTheme.Heading("Show"));
         var grid = new GridContainer { Columns = 2 };
@@ -220,6 +232,19 @@ public partial class IslandExplorer : Node2D
         AddToggle(grid, "Power lines", () => _overlay.Power, v => _overlay.Power = v);
         AddToggle(grid, "Caves, wrecks, ruins", () => _overlay.Relics, v => _overlay.Relics = v);
         AddToggle(grid, "Ley lines", () => _overlay.LeyLines, v => _overlay.LeyLines = v);
+        AddToggle(grid, "Authored ruins", () => _overlay.AuthoredRuins, v => _overlay.AuthoredRuins = v);
+        AddToggle(grid, "Central Admin.", () => _overlay.Adm, v => _overlay.Adm = v);
+        _legendToggle = HudTheme.PlainButton("▸ Legend");
+        _legendToggle.Alignment = HorizontalAlignment.Left;
+        _legendToggle.Pressed += () =>
+        {
+            _legend.Visible = !_legend.Visible;
+            ShowLegend();
+        };
+        debug.AddChild(_legendToggle);
+        _legend = HudTheme.Column(3);
+        _legend.Visible = false;
+        debug.AddChild(_legend);
         debug.AddChild(HudTheme.Heading("Island"));
         _facts = HudTheme.Rich(HudTheme.SmallSize);
         debug.AddChild(_facts);
@@ -244,6 +269,7 @@ public partial class IslandExplorer : Node2D
         {
             set(on);
             _overlay.QueueRedraw();
+            ShowLegend();
         };
         parent.AddChild(box);
     }
@@ -355,13 +381,14 @@ public partial class IslandExplorer : Node2D
         _basicBox.Visible = !debug;
         _overlay.Visible = debug;
         ShowPicture();
+        ShowLegend();
     }
 
     private void ShowPicture()
     {
         if (_world == null) return;
-        MapLayer layer = DebugOn ? Layers[Math.Max(0, _layer.Selected)].Layer : MapLayer.Outline;
-        byte[] pixels = IslandMapImage.Render(_world, layer);
+        MapLayer? layer = DebugOn ? Layers[Math.Max(0, _layer.Selected)].Layer : MapLayer.Outline;
+        byte[] pixels = layer is { } shown ? IslandMapImage.Render(_world, shown) : SectorMapImage.Render(_world);
         Image image = Image.CreateFromData(_world.Shape.Nx, _world.Shape.Ny, false, Image.Format.Rgba8, pixels);
         _sprite.Texture = ImageTexture.CreateFromImage(image);
     }
@@ -384,7 +411,9 @@ public partial class IslandExplorer : Node2D
         {
             $"{_world.WidthM / 1000:0} × {_world.HeightM / 1000:0} km frame, {km2:0} km² of land",
             $"Peak {peak:0} m, {s.Rivers.Count} rivers, {s.Lakes.Count} lakes, {s.Falls.Count} falls",
-            $"{k.Sites.Count} facilities, {k.Paddocks.Count} paddocks",
+            $"{k.Sites.Count} facilities, {k.Paddocks.Count} paddocks, {k.Program.Outstations.Count} outstations",
+            $"{k.AuthoredRuins.Count(q => q.Placed)} of {IslandWorks.AuthoredRuinTypes.Length} authored ruins, {k.LeyRoutes.Count} ley lines",
+            "States: " + string.Join(", ", k.Program.States.Select(st => $"{st.Sector} {st.State}")),
             $"{k.RoadKm:0} km of road, {k.Bridges} bridges, {k.Tunnels} tunnels",
             $"{k.Lifts.Count} lifts, tram {(k.Tram != null ? $"{k.Tram.Km:0.0} km" : "none")}, monorail {(k.Monorail != null ? $"{k.Monorail.Km:0.0} km" : "none")}",
             $"{k.Caves.Count} caves, {k.Wrecks.Count} wrecks, {k.Ruins.Count} ruins",
@@ -460,10 +489,182 @@ public partial class IslandExplorer : Node2D
         }
         if (near != null)
         {
-            lines.Add($"[color={HudTheme.Hex(HudTheme.Amber)}]{HudTheme.Escape(near.Name)}[/color]  ({HudTheme.Escape(near.Owner)})");
+            lines.Add($"[color={HudTheme.Hex(HudTheme.Amber)}]{HudTheme.Escape(near.Name)}[/color]");
+            lines.Add(OwnerLine(_world.Works, near));
             if (near.Nearest is { } n) lines.Add($"Nearest: {HudTheme.Escape(n.Name)}, {n.Minutes:0} min on foot");
         }
+        else if (NearestAuthoredRuin(_world.Works, xm, ym, 6 * s.Cell / Math.Max(_zoom, 0.01)) is { } ruin)
+        {
+            lines.Add($"[color={HudTheme.Hex(IslandOverlay.AuthoredColor)}]{ruin.Id} {HudTheme.Escape(ruin.Name)}[/color]");
+            string home = ruin.SectorSite >= 0 && ruin.SectorSite < _world.Works.Sites.Count ? _world.Works.Sites[ruin.SectorSite].Name : "its sector";
+            lines.Add($"{HudTheme.Escape(home)} is {ruin.FromSector / 1000:0.0} km away");
+            if (ruin.Approach is { } way) lines.Add("Reached by " + (ruin.LowTide ? way : $"{way}, {ruin.CausewayM:0} m"));
+        }
         _hover.Text = string.Join("\n", lines);
+    }
+
+    /// <summary>
+    /// Who owns a facility and what they're after; for a sector's site its seeded state (data with no effect yet, P4.11);
+    /// for the Court its ruin, and for a survey post its ley line.
+    /// </summary>
+    private static string OwnerLine(IslandWorks k, Site t)
+    {
+        string line = $"{HudTheme.Escape(t.Owner)}: {HudTheme.Escape(t.OwnerGoal)}";
+        if (t.Sector is { } code && k.Program.States.Find(st => st.Sector == code) is { } state)
+            line += $"\nSector {code}, seeded state: {state.State}";
+        if (t.Ruin is { } ruin)
+            line += $"\nStands on {ruin}";
+        if (t.Line is { } key && k.LeyRoutes.Find(r => r.Key == key) is { } route)
+            line += $"\nOn the {HudTheme.Escape(route.Name)}";
+        return line;
+    }
+
+    /// <summary>The placed authored ruin (not the Court's RUIN-07) within its radius or <paramref name="reach"/> metres of a point, nearest first.</summary>
+    private static AuthoredRuin? NearestAuthoredRuin(IslandWorks k, double xm, double ym, double reach)
+    {
+        AuthoredRuin? best = null;
+        double bestD = double.MaxValue;
+        foreach (AuthoredRuin q in k.AuthoredRuins)
+        {
+            if (!q.Placed || q.Id == "RUIN-07") continue;
+            double d = Math.Sqrt((q.X - xm) * (q.X - xm) + (q.Y - ym) * (q.Y - ym));
+            if (d < Math.Max(q.R, reach) && d < bestD)
+            {
+                bestD = d;
+                best = q;
+            }
+        }
+        return best;
+    }
+
+    // ---------- the legend ----------
+    private const float SwatchWidth = 18f;
+
+    /// <summary>Fills the legend for the layer shown and the marks switched on (only while it's open in the debug view).</summary>
+    private void ShowLegend()
+    {
+        _legendToggle.Text = _legend.Visible ? "▾ Legend" : "▸ Legend";
+        foreach (Node child in _legend.GetChildren())
+        {
+            _legend.RemoveChild(child);
+            child.QueueFree();
+        }
+        if (!_legend.Visible || !DebugOn)
+            return;
+        (string Name, MapLayer? Layer) shown = Layers[Math.Max(0, _layer.Selected)];
+        _legend.AddChild(HudTheme.Text(shown.Name, HudTheme.SmallSize, HudTheme.Amber));
+        bool water = true;
+        switch (shown.Layer)
+        {
+            case MapLayer.Biomes:
+                foreach (LegendEntry b in Legend.Biomes)
+                    if (b.Name is not ("Ocean" or "Lake")) Swatch(Color.FromHtml(b.Color), b.Name);
+                break;
+            case MapLayer.Regions:
+                foreach (LegendEntry r in Legend.Regions)
+                    if (r.Name != "Sea") Swatch(Color.FromHtml(r.Color), r.Name);
+                break;
+            case MapLayer.Height:
+                ScaleRows(IslandMapImage.HeightScale, "m");
+                break;
+            case MapLayer.Rain:
+                ScaleRows(IslandMapImage.RainScale, "mm a year");
+                break;
+            case MapLayer.Areas:
+                water = false;
+                Note("Each facility's area in its own colour, with dark lines between areas and lighter ones between its park-map sheets.");
+                break;
+            case null:
+                water = false;
+                foreach (SectorMapImage.PowerKey key in SectorMapImage.Keys)
+                    Swatch(key.Color, $"{IslandWorks.Powers[key.Code].Name} ({key.Code}): {key.Place}");
+                Note("Each facility area in its owner's colour; dark lines where two areas meet.");
+                break;
+        }
+        if (water)
+            foreach ((string name, (byte R, byte G, byte B) c) in IslandMapImage.WaterKey) Swatch(Color.Color8(c.R, c.G, c.B), name);
+        Note("Land is shaded with light from the north-west.");
+
+        _legend.AddChild(HudTheme.Text("On the map", HudTheme.SmallSize, HudTheme.Amber));
+        if (_overlay.Rivers) Mark(IslandOverlay.RiverColor, "River (wider with more water)");
+        if (_overlay.Roads)
+        {
+            Mark(IslandOverlay.MainRoad, "Main road", 3f);
+            Mark(IslandOverlay.Track, "Track");
+        }
+        if (_overlay.Paddocks)
+        {
+            Mark(IslandOverlay.Fence, "Heavy paddock fence", 3f);
+            Mark(IslandOverlay.Fence, "Paddock fence");
+        }
+        if (_overlay.Power) Mark(IslandOverlay.PowerColor, "Power line");
+        if (_overlay.Transit)
+        {
+            Mark(IslandOverlay.LiftColor, "Lift");
+            Mark(IslandOverlay.TramColor, "Tram line, ● stops", 3f);
+            Mark(IslandOverlay.MonoColor, "Monorail, ■ stations");
+        }
+        if (_overlay.Relics)
+        {
+            Swatch(IslandOverlay.CaveColor, "● Cave mouth (lines: its passages)");
+            Swatch(IslandOverlay.WreckColor, "✕ Wreck");
+            Swatch(IslandOverlay.RuinColor, "□ Ruin");
+        }
+        if (_overlay.AuthoredRuins)
+            Swatch(IslandOverlay.AuthoredColor, "◇ Authored ruin (RUIN-07 is the Court); RUIN-06's way across the reef: dashed at low tide, solid by causeway");
+        if (_overlay.LeyLines) Mark(IslandOverlay.LeyLabel, "Ley line (hidden in play until researched)");
+        if (_overlay.Adm) Swatch(IslandOverlay.AdmColor, "▭ Central Administration's footprint, ▲ its ways in");
+        if (_overlay.Sites)
+        {
+            Swatch(HudTheme.Amber, "○ Major facility");
+            Swatch(HudTheme.Ink, "○ Other facility");
+            Swatch(HudTheme.Danger, "● Objective");
+        }
+    }
+
+    /// <summary>A legend row: a colour block and its meaning.</summary>
+    private void Swatch(Color color, string text) => Row(color, text, 12f);
+
+    /// <summary>A legend row for a line on the map: a stroke of the line's colour.</summary>
+    private void Mark(Color color, string text, float thickness = 2f) => Row(new Color(color.R, color.G, color.B), text, thickness);
+
+    private void Row(Color color, string text, float height)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 8);
+        var block = new ColorRect
+        {
+            Color = color,
+            CustomMinimumSize = new Vector2(SwatchWidth, height),
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        row.AddChild(block);
+        // a fixed width: autowrapping labels in a row collapse to nothing (P3d fix2)
+        Label label = HudTheme.Text(text, HudTheme.SmallSize);
+        label.CustomMinimumSize = new Vector2(PanelWidth - 70f, 0f);
+        label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        row.AddChild(label);
+        _legend.AddChild(row);
+    }
+
+    private void Note(string text)
+    {
+        Label label = HudTheme.Text(text, HudTheme.SmallSize, HudTheme.Muted);
+        label.CustomMinimumSize = new Vector2(PanelWidth - 44f, 0f);
+        _legend.AddChild(label);
+    }
+
+    /// <summary>A colour scale as rows: each stop's colour and the value it starts at.</summary>
+    private void ScaleRows(IReadOnlyList<(double At, (byte R, byte G, byte B) Color)> stops, string unit)
+    {
+        for (int k = 0; k < stops.Count; k++)
+        {
+            (double at, (byte r, byte g, byte b)) = stops[k];
+            string text = k == 0 ? $"{at:0} {unit} and below" : k == stops.Count - 1 ? $"{at:0} {unit} and above" : $"{at:0} {unit}";
+            Swatch(Color.Color8(r, g, b), text);
+        }
+        Note("Colours blend between the stops.");
     }
 
     /// <summary>Debug view: writes the 320 m of island around the cursor as a game map (.owmap) in the user folder.</summary>

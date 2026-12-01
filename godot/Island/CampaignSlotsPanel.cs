@@ -193,7 +193,7 @@ public partial class CampaignSlotsPanel : PanelContainer
         };
         string survivors = h.Expeditions == 1 ? "1 survivor" : $"{h.Expeditions} survivors";
         string quick = slot.HasQuickSave ? "  Saved anywhere too." : "";
-        return ($"Island {h.Seed}  ·  {h.Difficulty}", $"{h.Scale:0}% size, {survivors}, {Ticks.Format(h.Tick)} in. {phase}{quick}");
+        return ($"Crosswake Island  ·  seed {h.Seed}  ·  {h.Difficulty}", $"{h.Scale:0}% size, {survivors}, {Ticks.Format(h.Tick)} in. {phase}{quick}");
     }
 
     private void StartNew(int slot)

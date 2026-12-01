@@ -9,7 +9,7 @@ using Godot;
 namespace Otherwild.Game.Ui;
 
 /// <summary>
-/// The survivor's map of the island (step 25b-3), on M: full screen, over everything but the menu.
+/// The survivor's map of Crosswake Island (step 25b-3; titled with the island's name since P4f), on M: full screen, over everything but the menu.
 /// The outline always; the ground as it looks where they've seen it, muted where they only have it from a
 /// park map; and over that what they know (<see cref="IslandOverlay"/> with their knowledge set).
 /// Drag to pan, wheel or + − to zoom, W A S D or the arrows to pan, Home to centre on yourself,
@@ -70,9 +70,10 @@ public partial class IslandMapScreen : Control
         var column = HudTheme.Column(4);
         column.CustomMinimumSize = new Vector2(360f, 0f);
         title.AddChild(column);
-        var heading = HudTheme.Heading("Your map of the island");
+        var heading = HudTheme.Heading("Crosswake Island");
         heading.AddThemeColorOverride("font_color", HudTheme.Amber);
         column.AddChild(heading);
+        column.AddChild(HudTheme.Text("Your map", HudTheme.SmallSize, HudTheme.Muted));
         _facts = HudTheme.Rich(HudTheme.SmallSize);
         column.AddChild(_facts);
         _hover = HudTheme.Rich(HudTheme.SmallSize);

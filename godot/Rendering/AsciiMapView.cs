@@ -361,9 +361,10 @@ public partial class AsciiMapView : Node2D
     }
 
     /// <summary>
-    /// Which sector each map tile is in: the ruins' footprints and the compounds' squares (a little
-    /// past their radius, for buildings at the edge; the first one marked keeps a tile), then the room
-    /// index's rooms, which are exact and also cover paddock viewing stations and transit stations.
+    /// Which sector each map tile is in: the ruins' footprints (the authored ruins' perimeters too) and the
+    /// compounds' squares (a little past their radius, for buildings at the edge; the first one marked keeps a
+    /// tile), then the room index's rooms, which are exact and also cover paddock viewing stations and transit
+    /// stations. Outstations take their sector's look.
     /// The testbed is a paddock: all of it is the Menagerie's.
     /// </summary>
     private void ComputeSectors(Simulation sim)
@@ -397,15 +398,29 @@ public partial class AsciiMapView : Node2D
             int cx = (int)Math.Floor(ruin.X), cy = (int)Math.Floor(ruin.Y), r = ruin.R + 3;
             Mark(cx - r, cy - r, cx + r, cy + r, FacilityLook.OfRuin(ruin.Kind), false);
         }
+        // the six authored ruins' perimeters are ancient masonry, over the square the chunker draws them in (their terraces and
+        // forecourts reach past R); RUIN-07 is the Court's compound, marked with the sites
+        foreach (var ruin in works.AuthoredRuins)
+        {
+            if (!ruin.Placed || ruin.Id == "RUIN-07") continue;
+            int cx = (int)Math.Floor(ruin.X), cy = (int)Math.Floor(ruin.Y), r = ruin.R + 20;
+            Mark(cx - r, cy - r, cx + r, cy + r, Sector.RuinAncient, false);
+        }
         foreach (var site in works.Sites)
         {
             int cx = (int)Math.Floor(site.X), cy = (int)Math.Floor(site.Y), r = site.R + 2;
-            Mark(cx - r, cy - r, cx + r, cy + r, FacilityLook.OfKind(site.Kind), false);
+            Mark(cx - r, cy - r, cx + r, cy + r, FacilityLook.OfSite(site), false);
         }
         if (sim.Rooms is { } rooms)
         {
+            // a compound's rooms take their site's look (an outstation's rooms are its sector's); paddock and transit rooms go by kind
             foreach (var room in rooms.In(ox, oy, ox + w - 1, oy + h - 1))
-                Mark(room.X0, room.Y0, room.X1, room.Y1, FacilityLook.OfKind(room.Kind), true);
+            {
+                Sector look = room.SiteIndex >= 0 && room.SiteIndex < works.Sites.Count
+                    ? FacilityLook.OfSite(works.Sites[room.SiteIndex])
+                    : FacilityLook.OfKind(room.Kind);
+                Mark(room.X0, room.Y0, room.X1, room.Y1, look, true);
+            }
         }
     }
 
