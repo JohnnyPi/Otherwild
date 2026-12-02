@@ -242,7 +242,9 @@ internal static class DefinitionReader
             power = req.Token("power", false, "none", "available") ?? "none";
             req.Finish();
         }
-        if (outputs.Count == 0 && targets.Count == 0)
+        int safeWater = f.Int("safe_water_ml", false, 1, MaxSafeWaterMl) ?? 0;
+        // boiling changes the water in a container the worker chooses: it has neither outputs nor targets
+        if (outputs.Count == 0 && targets.Count == 0 && !handlers.Contains("process.boil"))
             ctx.Error(DiagnosticCodes.MissingField, f.Node, $"{ctx.Who} has no outputs and no targets, so it would do nothing.");
         return new RecipeDefinition
         {
@@ -251,9 +253,12 @@ internal static class DefinitionReader
             Station = station ?? new ContentId(ctx.Namespace + ":missing"),
             DurationTicks = ticks,
             Inputs = inputs, Tools = tools, Outputs = outputs, Byproducts = byproducts, Targets = targets,
-            Heat = heat, Power = power,
+            Heat = heat, Power = power, SafeWaterMl = safeWater,
         };
     }
+
+    /// <summary>The most safe water a recipe may use, ml: a few canteens' worth.</summary>
+    const int MaxSafeWaterMl = 10_000;
 
     /// <summary>Exactly one of duration_action_seconds and duration_game_minutes, converted to ticks.</summary>
     static long ReadDuration(FieldReader f, ParseContext ctx)

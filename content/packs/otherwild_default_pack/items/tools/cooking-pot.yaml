@@ -1,0 +1,14 @@
+# The catalog's ITM-SUR-005 (P5b-2): the tool every cooking and boiling recipe at a fire pit needs. It waits at the pit
+# with the job and comes back when you take the food or water.
+schema: otherwild.content/v1
+kind: item
+id: ITM-SUR-005
+name: "metal cooking pot"
+plural: "metal cooking pots"
+glyph: "("
+description: "A dented steel pot with a wire handle: boils water, cooks fish and greens over a fire."
+categories: [tool]
+size: hand
+mass_g: 900
+volume_ml: 3000   # a first guess; the catalog has no volume
+stacking: unique

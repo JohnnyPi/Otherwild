@@ -59,6 +59,7 @@ public partial class Main
         SubscribeToNeedEvents();
         SubscribeToSourceEvents();
         SubscribeToPitEvents();
+        SubscribeToJobEvents();
         // what the weather is at the start, without saying so
         _weatherQuiet = true;
         OnWeatherChanged(_sim.Weather.Settings);

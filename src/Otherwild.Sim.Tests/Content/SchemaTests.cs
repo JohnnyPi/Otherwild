@@ -6,6 +6,23 @@ namespace Otherwild.Sim.Tests.ContentLibrary;
 public class SchemaTests
 {
     [Fact]
+    public void ARecipesSafeWater_IsMillilitres_AndNoneUnlessGiven()
+    {
+        // P5b-2: water a recipe draws from what the worker carries, as long as it isn't untreated
+        string stew = TestPacks.Recipe("RCP-011", extra: "safe_water_ml: 250");
+        var result = TestPacks.LoadDefaultPack(TestPacks.Slice().With(("recipes/stew.yaml", stew)));
+        TestPacks.AssertLoads(result);
+        Assert.Equal(250, result.Registry!.Get<RecipeDefinition>("otherwild:RCP-011").SafeWaterMl);
+        Assert.Equal(0, result.Registry!.Get<RecipeDefinition>("otherwild:RCP-022").SafeWaterMl);
+
+        foreach (string bad in new[] { "safe_water_ml: 0", "safe_water_ml: 20000", "safe_water_ml: lots" })
+        {
+            string recipe = TestPacks.Recipe("RCP-011", extra: bad);
+            TestPacks.AssertError(TestPacks.LoadDefaultPack(TestPacks.Slice().With(("recipes/stew.yaml", recipe))), DiagnosticCodes.BadValue);
+        }
+    }
+
+    [Fact]
     public void TheSliceGraph_LoadsIntoTypedDefinitions()
     {
         var result = TestPacks.LoadDefaultPack(TestPacks.Slice());

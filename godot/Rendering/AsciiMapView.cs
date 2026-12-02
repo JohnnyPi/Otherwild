@@ -879,7 +879,9 @@ public partial class AsciiMapView : Node2D
                 if (seen == FogState.Remembered)
                     ink = new Color(ink.R, ink.G, ink.B, ink.A * 0.45f);
                 float top = at.Y * CellSize - Lift(at);
-                DrawGlyphAt('○', at.X * CellSize, top, ink);
+                // a pot on it while a job is there (P5b-2)
+                char ring = sim.PitAt(at) is { } pit && sim.JobAt(pit) is not null ? '◎' : '○';
+                DrawGlyphAt(ring, at.X * CellSize, top, ink);
             }
         }
 

@@ -29,6 +29,12 @@ public sealed record RecipeDefinition : ContentDefinition
     /// <summary><c>none</c> or <c>available</c>.</summary>
     public string Power { get; init; } = "none";
 
+    /// <summary>
+    /// Safe water the recipe uses, ml, from <c>safe_water_ml</c>: drawn at the start from water the worker carries that
+    /// isn't untreated (P5b). 0 for none.
+    /// </summary>
+    public int SafeWaterMl { get; init; }
+
     internal override void WriteFields(CanonicalWriter w)
     {
         w.Field("station", Station);
@@ -40,5 +46,6 @@ public sealed record RecipeDefinition : ContentDefinition
         CanonicalLines.Write(w, "targets", Targets);
         w.Field("heat", Heat);
         w.Field("power", Power);
+        w.Field("safe_water_ml", SafeWaterMl);
     }
 }

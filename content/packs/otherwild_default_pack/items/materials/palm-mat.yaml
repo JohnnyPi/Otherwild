@@ -1,0 +1,14 @@
+# The catalog's ITM-CRF-025 (P5b): woven from palm fronds and vine fibre. Something to sleep on; what it does for
+# rest comes later.
+schema: otherwild.content/v1
+kind: item
+id: ITM-CRF-025
+name: "woven palm mat"
+plural: "woven palm mats"
+description: "Palm fronds woven tight and bound with vine: a mat to lie on, off the wet ground."
+categories: [part]
+size: hand
+mass_g: 1500
+volume_ml: 6000   # a first guess; the catalog has no volume
+stacking: unique
+tags: [natural, crafting, shelter]

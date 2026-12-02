@@ -1,0 +1,14 @@
+# The catalog's ITM-MAT-013 (P5b-2): what salvaging a circuit board gives besides copper wire (RCP-109).
+schema: otherwild.content/v1
+kind: item
+id: ITM-MAT-013
+name: "ceramic insulator ring"
+plural: "ceramic insulator rings"
+description: "A small white ceramic ring off an old board: it keeps a live wire from touching what it mustn't."
+categories: [part]
+size: pocket
+mass_g: 30
+volume_ml: 20   # a first guess; the catalog has no volume
+stack_limit: 15
+stacking: stack
+tags: [salvage, crafting]

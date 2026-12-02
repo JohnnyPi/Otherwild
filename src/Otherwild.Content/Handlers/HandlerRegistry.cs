@@ -43,13 +43,16 @@ public sealed class HandlerRegistry
     }
 
     /// <summary>
-    /// The contracts known at P1a. None is implemented yet: processing, gathering and devices arrive in P5, so
-    /// recipes, sources and devices are authoring-valid and not runtime-ready until then.
+    /// The contracts known to the content library (P1a, with <c>process.boil</c> since P5b). None is implemented here:
+    /// the sim marks the ones it carries out (<c>SimContent.Handlers</c>), so recipes, sources and devices are
+    /// authoring-valid and not runtime-ready until their phase.
     /// </summary>
     public static HandlerRegistry Default { get; } = new(new[]
     {
         new HandlerContract("process.transform", ContentKinds.Recipe, false,
             "Consumes inputs and makes new outputs (P5b).", CheckTransform),
+        new HandlerContract("process.boil", ContentKinds.Recipe, false,
+            "Boils the water in one carried container: the same container, its water made safe (P5b).", CheckBoil),
         new HandlerContract("process.repair", ContentKinds.Recipe, false,
             "Services targets in place: the same item instance, better condition (P5c).", CheckRepair),
         new HandlerContract("resource.harvest", ContentKinds.ResourceSource, false,
@@ -66,6 +69,17 @@ public sealed class HandlerRegistry
             return "process.transform needs at least one output.";
         if (r.Targets.Count > 0)
             return "process.transform doesn't take targets; a recipe that changes an item in place uses process.repair.";
+        return null;
+    }
+
+    static string? CheckBoil(ContentDefinition d)
+    {
+        if (d is not RecipeDefinition r)
+            return null;
+        if (r.Inputs.Count > 0 || r.Outputs.Count > 0 || r.Byproducts.Count > 0 || r.Targets.Count > 0 || r.SafeWaterMl > 0)
+            return "process.boil changes the water in the container the worker chooses: it takes tools only, no inputs, outputs, byproducts, targets or safe water.";
+        if (r.Heat != "available")
+            return "process.boil needs heat (requirements: heat: available).";
         return null;
     }
 

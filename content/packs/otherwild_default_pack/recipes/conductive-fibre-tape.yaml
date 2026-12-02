@@ -1,0 +1,29 @@
+# The fixture's RCP-114 (P5b-2): conductive tape for the radio's repair (P5c), made at the coastal service yard's
+# electrical bench.
+schema: otherwild.content/v1
+kind: recipe
+id: RCP-114
+name: Prepare Conductive Fibre Tape
+handler: process.transform
+station: STN-REPAIR
+duration_action_seconds: 260   # about 43 game minutes
+inputs:
+  - item: ITM-MAT-002
+    quantity: 1
+    mode: consume
+  - item: ITM-MAT-004
+    quantity: 1
+    mode: consume
+  - item: ITM-MAT-007
+    quantity: 1
+    mode: consume
+tools:
+  - item: ITM-TOL-008
+    quantity: 1
+    mode: retain
+outputs:
+  - item: ITM-CRF-046
+    quantity: 2
+requirements:
+  heat: none
+  power: none

@@ -1,0 +1,19 @@
+# The catalog's ITM-CRF-020 (P5b-2): a fillet cooked in a pot over a fire pit (RCP-009).
+schema: otherwild.content/v1
+kind: item
+id: ITM-CRF-020
+name: "cooked reef fish"
+plural: "cooked reef fish"
+glyph: "♨"
+description: "A fillet cooked white through, flaking off the skin."
+categories: [edible]
+size: pocket
+mass_g: 220
+volume_ml: 300   # a first guess; the catalog has no volume
+stack_limit: 5
+stacking: stack
+use_ticks: 1000
+# food values are first guesses: the needs rules decide
+food: {kcal: 250, water_ml: 50, alert_minutes: 0}
+handlers: [use.eat]
+tags: [natural, food]

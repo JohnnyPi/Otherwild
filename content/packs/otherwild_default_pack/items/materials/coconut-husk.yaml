@@ -1,0 +1,14 @@
+# The catalog's ITM-CRF-010 (P5b): the fibrous outer shell of a split coconut. It twists into cordage, and it burns.
+schema: otherwild.content/v1
+kind: item
+id: ITM-CRF-010
+name: "coconut husk"
+plural: "coconut husks"
+description: "Coarse brown fibre: it twists into cord, and it makes good kindling."
+categories: [part, fuel]
+size: hand
+mass_g: 400
+volume_ml: 900   # a first guess; the catalog has no volume
+stack_limit: 20
+stacking: stack
+tags: [natural, fiber, fuel, crafting]

@@ -6,7 +6,7 @@ namespace Otherwild.Sim.Tests.ContentLibrary;
 public class HandlerTests
 {
     static readonly HandlerRegistry AllImplemented =
-        HandlerRegistry.Default.WithImplemented("process.transform", "process.repair", "resource.harvest", "device.install_and_activate");
+        HandlerRegistry.Default.WithImplemented("process.transform", "process.boil", "process.repair", "resource.harvest", "device.install_and_activate");
 
     [Fact]
     public void AKnownUnimplementedHandler_IsANote_WhenAuthoring()
@@ -73,6 +73,36 @@ public class HandlerTests
     }
 
     [Fact]
+    public void ABoil_ChangesTheWaterInAContainer_SoItHasNoOutputs_AndItNeedsHeat()
+    {
+        // P5b-2: process.boil makes a chosen container's water safe; it has nothing to list but tools
+        const string boil = """
+            schema: otherwild.content/v1
+            kind: recipe
+            id: RCP-001
+            name: Boil Water
+            handler: process.boil
+            station: STN-HAND
+            duration_action_seconds: 180
+            requirements:
+              heat: available
+            """;
+        TestPacks.AssertLoads(TestPacks.LoadDefaultPack(TestPacks.Slice()[..3].With(("recipes/boil.yaml", boil))));
+
+        string cold = boil.Replace("heat: available", "heat: none");
+        Assert.Contains("needs heat",
+            TestPacks.AssertError(TestPacks.LoadDefaultPack(TestPacks.Slice()[..3].With(("recipes/boil.yaml", cold))), DiagnosticCodes.HandlerMismatch).Message);
+
+        string makes = TestPacks.Recipe("RCP-001", handler: "process.boil", extra: "requirements:\n  heat: available");
+        Assert.Contains("takes tools only",
+            TestPacks.AssertError(TestPacks.LoadDefaultPack(TestPacks.Slice()[..3].With(("recipes/boil.yaml", makes))), DiagnosticCodes.HandlerMismatch).Message);
+
+        // any other recipe with nothing coming out of it still does nothing
+        string nothing = boil.Replace("process.boil", "process.transform");
+        TestPacks.AssertError(TestPacks.LoadDefaultPack(TestPacks.Slice()[..3].With(("recipes/boil.yaml", nothing))), DiagnosticCodes.MissingField);
+    }
+
+    [Fact]
     public void HandlerKeys_MustLookLikeHandlerKeys()
     {
         string recipe = TestPacks.Recipe("RCP-022", handler: "Process.Transform");
@@ -82,7 +112,7 @@ public class HandlerTests
     [Fact]
     public void TheDefaultRegistry_ImplementsNothingYet()
     {
-        Assert.Equal(new[] { "device.install_and_activate", "process.repair", "process.transform", "resource.harvest" },
+        Assert.Equal(new[] { "device.install_and_activate", "process.boil", "process.repair", "process.transform", "resource.harvest" },
             HandlerRegistry.Default.Contracts.Select(c => c.Key));
         Assert.All(HandlerRegistry.Default.Contracts, c => Assert.False(c.Implemented));
         Assert.Throws<ArgumentException>(() => HandlerRegistry.Default.WithImplemented("no.such"));

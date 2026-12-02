@@ -1,0 +1,22 @@
+# The fixture's RCP-009 (P5b-2): a fillet cooked in a pot over a fire pit.
+schema: otherwild.content/v1
+kind: recipe
+id: RCP-009
+name: Cook Reef Fish
+handler: process.transform
+station: STN-COOK
+duration_action_seconds: 120   # 20 game minutes over the fire
+inputs:
+  - item: ITM-CRF-019
+    quantity: 1
+    mode: consume
+tools:
+  - item: ITM-SUR-005
+    quantity: 1
+    mode: retain
+outputs:
+  - item: ITM-CRF-020
+    quantity: 1
+requirements:
+  heat: available
+  power: none

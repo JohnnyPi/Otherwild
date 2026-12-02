@@ -1,0 +1,17 @@
+# The fixture's RCP-001 (P5b-2): boiling makes untreated water safe. Not 2 raw water into 2 boiled water, as the
+# fixture has it: water stays in its bottle or canteen (contracts §9), so the job takes the container of untreated
+# water you choose and gives it back boiled, the same container. At a burning fire pit, with a pot.
+schema: otherwild.content/v1
+kind: recipe
+id: RCP-001
+name: Boil Water
+handler: process.boil
+station: STN-COOK
+duration_action_seconds: 180   # 30 game minutes over the fire
+tools:
+  - item: ITM-SUR-005
+    quantity: 1
+    mode: retain
+requirements:
+  heat: available
+  power: none

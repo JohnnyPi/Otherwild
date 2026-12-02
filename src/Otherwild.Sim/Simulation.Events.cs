@@ -92,6 +92,10 @@ public sealed partial class Simulation
             case FirePitDugPayload e: FirePitDug?.Invoke(e.Actor, e.Pit); break;
             case FirePitFedPayload e: FirePitFed?.Invoke(e.Actor, e.Pit, e.Fuel, e.Burning); break;
             case RecipeMadePayload e: RecipeMade?.Invoke(e.Actor, e.Recipe, e.Made, e.Dropped); break;
+            case JobStartedPayload e: JobStarted?.Invoke(e.Actor, e.Job); break;
+            case JobCompletedPayload e: JobCompleted?.Invoke(e.Job); break;
+            case JobCollectedPayload e: JobCollected?.Invoke(e.Actor, e.Job, e.Made, e.Dropped); break;
+            case JobCancelledPayload e: JobCancelled?.Invoke(e.Actor, e.Job, e.Dropped); break;
             case ActorActedPayload:
                 break; // a turn taken: in the ledger, with no C# event of its own
             case ExpeditionEndedPayload or IntermissionBegunPayload or IntermissionEndedPayload:

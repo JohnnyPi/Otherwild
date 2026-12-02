@@ -1,0 +1,19 @@
+# The catalog's ITM-CRF-070 (P5b-2): fish and coconut stewed in safe water (RCP-016), the slice's best meal.
+schema: otherwild.content/v1
+kind: item
+id: ITM-CRF-070
+name: "portion of coconut fish meal"
+plural: "portions of coconut fish meal"
+glyph: "♨"
+description: "Fish stewed with coconut: thick, rich and filling."
+categories: [edible]
+size: pocket
+mass_g: 300
+volume_ml: 350   # a first guess; the catalog has no volume
+stack_limit: 5
+stacking: stack
+use_ticks: 1200
+# food values are first guesses: the needs rules decide
+food: {kcal: 320, water_ml: 120, alert_minutes: 0}
+handlers: [use.eat]
+tags: [natural, food]

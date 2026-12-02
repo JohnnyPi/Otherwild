@@ -9,7 +9,7 @@ namespace Otherwild.Sim;
 /// Processing (P5b): recipes from the content packs. P5b-1 brings the hand recipes (<c>STN-HAND</c>): worked at
 /// once, wherever you are, with what you carry: split a coconut, fillet a fish, twist cordage, weave a mat. Inputs
 /// are used up, tools kept, outputs and byproducts made. Timed jobs at a station (cooking and boiling at a fire pit,
-/// salvage and repair at the yard's benches) come in P5b-2.
+/// salvage and tape at the yard's benches) are in Simulation.Jobs (P5b-2).
 /// </summary>
 public sealed partial class Simulation
 {

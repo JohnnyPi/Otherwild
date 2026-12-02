@@ -1097,6 +1097,7 @@ public sealed partial class Simulation
         AdvanceMachinery();
         AdvanceFire();
         AdvanceSources();
+        AdvanceJobs();
         var actor = _actors[id];
         UpdateHealth(actor);
         UpdateNeeds(actor);
@@ -1174,6 +1175,7 @@ public sealed partial class Simulation
             AdvanceMachinery();
             AdvanceFire();
             AdvanceSources();
+            AdvanceJobs();
         }
         finally
         {
@@ -1243,6 +1245,7 @@ public sealed partial class Simulation
         AddKnowledgeTo(hasher);
         AddSourcesTo(hasher);
         AddPitsTo(hasher);
+        AddJobsTo(hasher);
         hasher.Add(_scent.Count).Add(_vibrations.Count);
         if (_scent.Count > 0)
             hasher.Add(_scent[^1].Tick).Add(_scent[^1].Position.X).Add(_scent[^1].Position.Y);
@@ -1334,6 +1337,9 @@ public sealed partial class Simulation
         DigPitAction dig => DigPit(actor, dig.Direction),
         FeedPitAction feed => FeedPit(actor, feed.ItemId, feed.Direction),
         ProcessAction process => Process(actor, process.Recipe),
+        StartJobAction start => StartJob(actor, start.Recipe, start.Station, start.ItemId),
+        CollectJobAction collect => CollectJob(actor, collect.Station),
+        CancelJobAction cancel => CancelJob(actor, cancel.Station),
         _ => throw new ArgumentOutOfRangeException(nameof(action), $"Unknown action {action}."),
     };
 

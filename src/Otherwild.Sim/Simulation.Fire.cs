@@ -461,7 +461,10 @@ public sealed partial class Simulation
 
         bool hadFires = _fires.Count > 0;
         if (hadFires)
+        {
+            HeatJobs(); // a pot over a pit's fire cooks on by the step (P5b)
             BurnStep(tick, rain);
+        }
         TanksStep();
         BurnActors(tick);
         UpdateSmoke();

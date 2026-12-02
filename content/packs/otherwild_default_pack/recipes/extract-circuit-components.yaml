@@ -1,0 +1,24 @@
+# The fixture's RCP-109 (P5b-2): a dead circuit board taken apart on the coastal service yard's workshop floor.
+schema: otherwild.content/v1
+kind: recipe
+id: RCP-109
+name: Extract Circuit Donor Components
+handler: process.transform
+station: STN-SALVAGE
+duration_action_seconds: 230   # about 38 game minutes
+inputs:
+  - item: circuit-board   # the catalog's ITM-CRF-029
+    quantity: 1
+    mode: consume
+tools:
+  - item: ITM-TOL-008
+    quantity: 1
+    mode: retain
+outputs:
+  - item: ITM-MAT-002
+    quantity: 1
+  - item: ITM-MAT-013
+    quantity: 1
+requirements:
+  heat: none
+  power: none

@@ -116,6 +116,7 @@ public sealed partial class Simulation
             ["rooms"] = SortedPairs(_roomOf),
             ["sources"] = SaveSources(),
             ["pits"] = SavePits(),
+            ["jobs"] = SaveJobs(),
         };
     }
 
@@ -471,6 +472,8 @@ public sealed partial class Simulation
         LoadSources(o["sources"] is { } sources ? Obj(sources, "the sources") : null);
         // the fire pits dug (a save from before pits existed has none)
         LoadPits(o["pits"] is JsonArray pits ? pits : null);
+        // the jobs at stations, after the pits they're worked at (a save from before jobs existed has none)
+        LoadJobs(o["jobs"] is JsonArray jobs ? jobs : null, seen, made);
         _lightGrid = null;
     }
 

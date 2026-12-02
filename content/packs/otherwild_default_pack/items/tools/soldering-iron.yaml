@@ -1,0 +1,14 @@
+# The catalog's ITM-TOL-008 (P5b-2): the tool the yard's bench recipes need (salvage, conductive tape). It waits at the
+# bench with the job.
+schema: otherwild.content/v1
+kind: item
+id: ITM-TOL-008
+name: "soldering iron"
+plural: "soldering irons"
+glyph: "("
+description: "A battery soldering iron with a fine tip: lifts parts off old boards and joins wire."
+categories: [tool]
+size: pocket
+mass_g: 250
+volume_ml: 300   # a first guess; the catalog has no volume
+stacking: unique

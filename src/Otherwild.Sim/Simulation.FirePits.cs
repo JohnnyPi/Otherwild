@@ -10,11 +10,12 @@ using static Otherwild.Sim.Snapshots.SnapshotJson;
 namespace Otherwild.Sim;
 
 /// <summary>
-/// Fire pits (P5b): dig one in earth or sand beside you, lay wood (and tinder) in it, and light it with a match, a
-/// lighter, a flare or a torch, as you would anything else. The fire in it is an ordinary fire: it lights the night,
-/// smokes, frightens animals, burns whoever stands in it, dies in heavy rain, and lights a torch held to it. The pit
-/// only holds it: no heat passes to the ground around, and it burns the wood laid in it, never the tile. It burns
-/// down as the wood goes, and you feed it more. A torch lit from it carries fire anywhere, as any torch does.
+/// Fire pits (P5b): dig one in earth or sand beside you (in sparse jungle with a machete or a shovel), lay wood (and
+/// tinder) in it, and light it with a match, a lighter, a flare or a torch, as you would anything else. The fire in it
+/// is an ordinary fire: it lights the night, smokes, frightens animals, burns whoever stands in it, dies in heavy rain,
+/// and lights a torch held to it. The pit only holds it: no heat passes to the ground around, and it burns the wood
+/// laid in it, never the tile. It burns down as the wood goes, and you feed it more. A torch lit from it carries fire
+/// anywhere, as any torch does.
 /// </summary>
 public sealed partial class Simulation
 {
@@ -58,9 +59,24 @@ public sealed partial class Simulation
             return "it's burning";
         if (Map.IsIndoor(tile))
             return "not indoors";
+        if (PitRules.ClearableWithTool(Cover[tile]))
+            return PitRules.ClearingTools.Any(actor.Inventory.Has) ? null : $"you need a machete or a shovel to clear the {Covers.Get(Cover[tile]).Name}";
         if (!PitRules.Diggable(Cover[tile]))
             return $"you can't dig a pit in {Covers.Get(Cover[tile]).Name}";
         return null;
+    }
+
+    /// <summary>
+    /// How long digging a pit on a tile takes an actor, in ticks: a minute of action time, half that with a shovel, half a
+    /// minute more to clear sparse jungle first; slowed by hands that aren't working well.
+    /// </summary>
+    public long DigTicks(Actor actor, TilePos tile)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        long ticks = actor.Inventory.Has(PitRules.Shovel) ? PitRules.DigTicks * PitRules.ShovelPercent / 100 : PitRules.DigTicks;
+        if (Map.InBounds(tile) && PitRules.ClearableWithTool(Cover[tile]))
+            ticks += PitRules.ClearTicks;
+        return Math.Max(1, ticks * NeedEffectsOf(actor).HandsPercent / 100);
     }
 
     /// <summary>Why an actor couldn't lay this carried item in the pit on a tile now, or null if they could.</summary>
@@ -87,6 +103,7 @@ public sealed partial class Simulation
         TilePos tile = direction is { } d ? actor.Position.Offset(d) : actor.Position;
         if (DigRefusal(actor, tile) is { } why)
             return Refuse(actor, why);
+        int ticks = (int)DigTicks(actor, tile); // before the pit is there: the ground it's dug in
         var (x, y) = ToIsland(tile);
         var pit = new FirePit(x, y);
         _pits[(x, y)] = pit;
@@ -95,7 +112,7 @@ public sealed partial class Simulation
         actor.LastMovedTick = CurrentTick;
         EmitNoise(actor.Position, PitRules.DigLoudness, NoiseKinds.Rummaging, actor.Id);
         Emit(new FirePitDugPayload(actor, pit));
-        return Math.Max(1, PitRules.DigTicks * NeedEffectsOf(actor).HandsPercent / 100);
+        return ticks;
     }
 
     /// <summary>

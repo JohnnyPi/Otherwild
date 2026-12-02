@@ -21,7 +21,7 @@ public static class GlyphSet
         "·∴∵˙°" +                   // ground: grains, litter, grit, shells, droplets
         "▲△▴∩▰▧▪■" +                // stone and elevation
         "≈∼≋∽⌒~" +                  // water and air
-        "≡∕◌○◉↑↗" +                 // tracks, breaks, rings and devices, direction
+        "≡∕◌○◎◉↑↗" +                // tracks, breaks, rings (◎ a pot on a fire pit, P5b-2) and devices, direction
         "✚♨☕•▣" +                   // item families: medical, food, drinks, ammunition, furniture
         "─│┌┐└┘├┤┬┴┼═║╔╗╚╝╠╣╦╩╬╤╧╪╫╌╭╮╰╯╱╲" + // architecture (drawn as shapes)
         "━┃┏┓┗┛┣┫┳┻╋" +             // heavy framing (drawn as shapes)

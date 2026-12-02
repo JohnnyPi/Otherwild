@@ -297,6 +297,19 @@ public static class ItemPlan
         new(["Electrical bench"], 85, "ITM-TOL-003", ["yard"]),
         new(["Workshop floor"], 70, "knife", ["yard"]),
         new(["Dive lockers", "Boat bays"], 45, "ITM-RNG-006"),
+
+        // what the station recipes need (P5b-2): a cooking pot in kitchens now and then and nearly always in the coastal
+        // service yard's stores; the soldering iron on the yard's electrical bench, now and then in other workshops;
+        // epoxy in the yard's parts store; the field shovel in workshops and the yard's stores. Last again, so every row
+        // before them rolls as it always has.
+        new(Kitchens, 30, "ITM-SUR-005"),
+        new(["Store"], 85, "ITM-SUR-005", ["yard"]),
+        new(["Electrical bench"], 85, "ITM-TOL-008", ["yard"]),
+        new(Workshops, 10, ">ITM-TOL-008"),
+        new(["Parts store"], 75, "ITM-MAT-007 x2", ["yard"]),
+        new(Workshops, 15, ">ITM-MAT-007"),
+        new(Workshops, 12, ">ITM-TOL-011"),
+        new(["Store"], 60, "ITM-TOL-011", ["yard"]),
     ];
 
     /// <summary>Every room name the table names (a name ending '*' is a prefix), in first-use order, for the table's tests.</summary>

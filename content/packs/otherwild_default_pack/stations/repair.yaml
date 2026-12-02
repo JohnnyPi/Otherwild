@@ -1,0 +1,6 @@
+# P5b-2: electrical work (conductive tape now, repairs in P5c), at the coastal service yard's electrical bench.
+schema: otherwild.content/v1
+kind: station
+id: STN-REPAIR
+name: Electrical Bench
+description: The coastal service yard's electrical bench.

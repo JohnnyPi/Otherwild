@@ -1,0 +1,448 @@
+using System.Text.Json.Nodes;
+using Otherwild.Content;
+using Otherwild.Sim.Actors;
+using Otherwild.Sim.ContentIntegration;
+using Otherwild.Sim.Core;
+using Otherwild.Sim.Events;
+using Otherwild.Sim.World;
+using Otherwild.Sim.World.Generation;
+using static Otherwild.Sim.Snapshots.SnapshotJson;
+
+namespace Otherwild.Sim;
+
+/// <summary>
+/// Timed jobs at stations (P5b-2): cooking and boiling at a burning fire pit, salvage and electrical work at the
+/// coastal service yard's benches. Starting one uses up its inputs (and any safe water it needs) and leaves its tools
+/// with it; for boiling, the container of water goes with it too. It works on the world clock, whoever stays: a bench
+/// job by time alone, a pit job only while the pit's fire burns. Done, what it made waits at the station with the
+/// tools, for anyone to collect. Cancelled before then, everything comes back, the inputs as new items of their
+/// kinds and the water poured back where it fits. One job at a time at each station. Start, completion and
+/// cancelling each settle once under the job's ID.
+/// </summary>
+public sealed partial class Simulation
+{
+    /// <summary>The handler of a recipe that boils the water in a container the worker chooses.</summary>
+    public const string BoilHandler = "process.boil";
+
+    /// <summary>Every job at a station, by the station's key.</summary>
+    private readonly SortedDictionary<string, StationJob> _jobs = new(StringComparer.Ordinal);
+
+    private IReadOnlyList<RecipeDefinition>? _stationRecipes;
+
+    /// <summary>Someone started a job at a station.</summary>
+    public event Action<Actor, StationJob>? JobStarted;
+
+    /// <summary>A job finished: what it made waits at its station.</summary>
+    public event Action<StationJob>? JobCompleted;
+
+    /// <summary>Someone took a finished job's output and tools: what it made, and whether some went on the ground.</summary>
+    public event Action<Actor, StationJob, IReadOnlyList<GatheredYield>, bool>? JobCollected;
+
+    /// <summary>Someone stopped a job before it was done and took everything back; whether some went on the ground.</summary>
+    public event Action<Actor, StationJob, bool>? JobCancelled;
+
+    /// <summary>Every job at a station, in station order.</summary>
+    public IEnumerable<StationJob> Jobs => _jobs.Values;
+
+    /// <summary>The job at a station, or null.</summary>
+    public StationJob? JobAt(string station) => _jobs.TryGetValue(station, out StationJob? job) ? job : null;
+
+    /// <summary>The job at a fire pit, or null.</summary>
+    public StationJob? JobAt(FirePit pit) => JobAt(PitStation(pit));
+
+    /// <summary>A fire pit's station key: <c>pit:&lt;x&gt;:&lt;y&gt;</c>.</summary>
+    public static string PitStation(FirePit pit)
+    {
+        ArgumentNullException.ThrowIfNull(pit);
+        return $"pit:{pit.X}:{pit.Y}";
+    }
+
+    /// <summary>A bench room's station key: <c>room:&lt;id&gt;</c>.</summary>
+    public static string RoomStation(IndexedRoom room)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        return $"room:{room.Id}";
+    }
+
+    /// <summary>The recipes worked at stations, in ID order: the runtime-ready transforms and boils at any station but your hands.</summary>
+    public IReadOnlyList<RecipeDefinition> StationRecipes => _stationRecipes ??= Session.Content.All<RecipeDefinition>()
+        .Where(r => r.Station != HandStation && (r.Handler == TransformHandler || r.Handler == BoilHandler) && Session.Content.IsRuntimeReady(r.Id))
+        .OrderBy(r => r.Id.Value, StringComparer.Ordinal)
+        .ToList();
+
+    /// <summary>The recipes worked at one kind of station, in ID order.</summary>
+    public IEnumerable<RecipeDefinition> RecipesAt(ContentId station) => StationRecipes.Where(r => r.Station == station);
+
+    /// <summary>
+    /// The stations an actor can work at now: each fire pit on their tile or beside it (from the ground), and the
+    /// bench of the room they stand in.
+    /// </summary>
+    public IReadOnlyList<StationPlace> StationsWithinReach(Actor actor)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        var places = new List<StationPlace>();
+        if (!actor.OnDeck)
+        {
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    if (PitAt(new TilePos(actor.Position.X + dx, actor.Position.Y + dy)) is { } pit)
+                        places.Add(new StationPlace(StationRules.Cook, PitStation(pit), "the fire pit", pit, null));
+                }
+            }
+        }
+        if (RoomAt(actor.Position) is { } room && StationRules.BenchIn(room) is { } bench)
+            places.Add(new StationPlace(bench, RoomStation(room), $"the {room.Name.ToLowerInvariant()}", null, room));
+        return places;
+    }
+
+    /// <summary>The station with this key, if the actor can work at it now.</summary>
+    public StationPlace? StationWithinReach(Actor actor, string station) =>
+        StationsWithinReach(actor).FirstOrDefault(s => s.Key == station);
+
+    /// <summary>Whether a job's station is a fire pit with a fire burning in it now.</summary>
+    private bool PitBurning(string station) =>
+        TryPitOf(station, out FirePit? pit) && TileOf(pit!) is { } p && FireAt(p) is not null;
+
+    private bool TryPitOf(string station, out FirePit? pit)
+    {
+        pit = null;
+        if (!station.StartsWith("pit:", StringComparison.Ordinal))
+            return false;
+        string[] parts = station.Split(':');
+        return parts.Length == 3 && long.TryParse(parts[1], out long x) && long.TryParse(parts[2], out long y)
+            && _pits.TryGetValue((x, y), out pit);
+    }
+
+    /// <summary>The safe water an actor carries, ml: what's in their water bottles and canteens that isn't untreated.</summary>
+    public int SafeWaterCarried(Actor actor)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        return actor.Inventory.All.Where(SafeWater).Sum(i => i.Amount);
+    }
+
+    private static bool SafeWater(Item item) => item.Def.Has(ItemHandlers.Refill) && !item.Unsafe && item.Amount > 0;
+
+    /// <summary>The carried container whose water a boil would take: this one if given, or the first holding untreated water.</summary>
+    public static Item? WaterToBoil(Actor actor, int? itemId = null)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        static bool Boilable(Item i) => i.Def.Has(ItemHandlers.Refill) && i.Unsafe && i.Amount > 0;
+        if (itemId is int id)
+            return actor.Inventory.Find(id) is { } chosen && Boilable(chosen) ? chosen : null;
+        return actor.Inventory.All.FirstOrDefault(Boilable);
+    }
+
+    /// <summary>Why an actor couldn't start a recipe at a station now, or null if they could. <paramref name="itemId"/>: the water to boil.</summary>
+    public string? JobRefusal(Actor actor, RecipeDefinition recipe, string station, int? itemId = null)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentNullException.ThrowIfNull(recipe);
+        ArgumentNullException.ThrowIfNull(station);
+        if (!HasHands(actor))
+            return "it can't do that";
+        if (!StationRecipes.Contains(recipe))
+            return recipe.Station == HandStation ? "that's worked in your hands, not at a station" : $"you don't know how to {recipe.Name.ToLowerInvariant()} yet";
+        if (StationWithinReach(actor, station) is not { } place)
+            return "you can't reach that from here";
+        if (place.Kind != recipe.Station)
+            return $"that isn't worked at {place.Name}";
+        if (recipe.Power != "none")
+            return "that needs power";
+        if (JobAt(station) is { } busy)
+            return busy.Done ? $"{busy.Recipe.Name} is waiting at {place.Name}: take it first" : $"{place.Name} is in use ({busy.Recipe.Name})";
+        if (Session.IsProcessed(StationJob.JobId(station, CurrentTick) + "/started"))
+            return $"{place.Name} has only just been used";
+        if (recipe.Heat != "none" && !PitBurning(station))
+            return "the fire isn't lit";
+        foreach (ItemQuantity tool in recipe.Tools)
+            if (actor.Inventory.Count(tool.Item) < tool.Quantity)
+                return $"you need {Quantity(tool.Item, tool.Quantity)}";
+        foreach (ItemQuantity input in recipe.Inputs)
+            if (actor.Inventory.Count(input.Item) < input.Quantity)
+                return $"you need {Quantity(input.Item, input.Quantity)}";
+        if (recipe.SafeWaterMl > 0 && SafeWaterCarried(actor) < recipe.SafeWaterMl)
+            return $"you need {recipe.SafeWaterMl} ml of safe water: boil some, or treat it";
+        if (recipe.Handler == BoilHandler && WaterToBoil(actor, itemId) is null)
+            return itemId is null ? "you have no untreated water to boil" : "there's no untreated water in that";
+        return null;
+    }
+
+    /// <summary>Starts a recipe at a station: inputs and water used up, tools (and the water to boil) left with the job.</summary>
+    private int StartJob(Actor actor, ContentId recipeId, string station, int? itemId)
+    {
+        if (!Session.Content.TryGet(recipeId, out RecipeDefinition? recipe) || recipe is null)
+            return Refuse(actor, "there's no such recipe");
+        if (JobRefusal(actor, recipe, station, itemId) is { } why)
+            return Refuse(actor, why);
+
+        var job = new StationJob(station, recipe, actor.Id, CurrentTick, ProcessTicks(actor, recipe));
+        foreach (ItemQuantity input in recipe.Inputs)
+            for (int k = 0; k < input.Quantity; k++)
+                actor.Inventory.Use(input.Item);
+        foreach (ItemQuantity tool in recipe.Tools)
+            job.Tools.AddRange(TakeCarried(actor, tool.Item, tool.Quantity));
+        if (recipe.Handler == BoilHandler)
+        {
+            Item water = WaterToBoil(actor, itemId)!;
+            actor.Inventory.Remove(water);
+            job.Boiling = water;
+        }
+        if (recipe.SafeWaterMl > 0)
+            job.WaterMl = DrawSafeWater(actor, recipe.SafeWaterMl);
+        _jobs[station] = job;
+        actor.LastMovedTick = CurrentTick;
+        Session.CommitOnce(job.Id + "/started", () => Emit(new JobStartedPayload(actor, job)));
+        return Math.Max(1, StationRules.StartTicks * NeedEffectsOf(actor).HandsPercent / 100);
+    }
+
+    /// <summary>Takes so many of a kind out of what an actor carries, as items of their own (a stack is split).</summary>
+    private List<Item> TakeCarried(Actor actor, ContentId kind, int count)
+    {
+        var taken = new List<Item>();
+        int left = count;
+        foreach (Item item in actor.Inventory.All.Where(i => i.Kind == kind && (!i.Def.Stacks || i.Amount > 0)).ToList())
+        {
+            if (left <= 0)
+                break;
+            if (item.Def.Stacks && item.Amount > left)
+            {
+                item.Amount -= left;
+                taken.Add(CreateItem(kind, left));
+                left = 0;
+                continue;
+            }
+            actor.Inventory.Remove(item);
+            taken.Add(item);
+            left -= item.Def.Stacks ? item.Amount : 1;
+        }
+        return taken;
+    }
+
+    /// <summary>Draws safe water from an actor's bottles and canteens, first carried first; returns how much.</summary>
+    private static int DrawSafeWater(Actor actor, int ml)
+    {
+        int left = ml;
+        foreach (Item item in actor.Inventory.All.Where(SafeWater).ToList())
+        {
+            int take = Math.Min(left, item.Amount);
+            item.Amount -= take;
+            left -= take;
+            if (left == 0)
+                break;
+        }
+        return ml - left;
+    }
+
+    /// <summary>Pours water back into an actor's bottles and canteens of safe water, where it fits; the rest is spilt.</summary>
+    private static void PourBackWater(Actor actor, int ml)
+    {
+        int left = ml;
+        foreach (Item item in actor.Inventory.All.Where(i => i.Def.Has(ItemHandlers.Refill) && !i.Unsafe && i.Amount < i.Def.MaxAmount).ToList())
+        {
+            int put = Math.Min(left, item.Def.MaxAmount - item.Amount);
+            item.Amount += put;
+            left -= put;
+            if (left == 0)
+                break;
+        }
+    }
+
+    /// <summary>Gives an actor items, laying at their feet what they've no room for; true if any went on the ground.</summary>
+    private bool HandOver(Actor actor, IEnumerable<Item> items)
+    {
+        bool dropped = false;
+        foreach (Item item in items)
+        {
+            if (!GiveItem(actor, item))
+            {
+                PlaceItem(item, actor.Position, actor.OnDeck);
+                dropped = true;
+            }
+        }
+        return dropped;
+    }
+
+    /// <summary>Takes a finished job's output and tools (and the boiled water) from a station within reach.</summary>
+    private int CollectJob(Actor actor, string station)
+    {
+        if (!HasHands(actor))
+            return Refuse(actor, "it can't do that");
+        if (StationWithinReach(actor, station) is null)
+            return Refuse(actor, "you can't reach that from here");
+        if (JobAt(station) is not { } job)
+            return Refuse(actor, "there's nothing waiting there");
+        if (!job.Done)
+            return Refuse(actor, $"{job.Recipe.Name} isn't done yet");
+
+        _jobs.Remove(station);
+        var made = job.Recipe.Outputs.Concat(job.Recipe.Byproducts).Select(l => new GatheredYield(l.Item, l.Quantity)).ToList();
+        var back = new List<Item>(job.Made);
+        if (job.Boiling is { } water)
+            back.Add(water);
+        back.AddRange(job.Tools);
+        bool dropped = HandOver(actor, back);
+        actor.LastMovedTick = CurrentTick;
+        Emit(new JobCollectedPayload(actor, job, made, dropped));
+        return Math.Max(1, StationRules.CollectTicks * NeedEffectsOf(actor).HandsPercent / 100);
+    }
+
+    /// <summary>Stops a job before it's done: its inputs come back as new items, with its tools, water and container.</summary>
+    private int CancelJob(Actor actor, string station)
+    {
+        if (!HasHands(actor))
+            return Refuse(actor, "it can't do that");
+        if (StationWithinReach(actor, station) is null)
+            return Refuse(actor, "you can't reach that from here");
+        if (JobAt(station) is not { } job)
+            return Refuse(actor, "there's nothing being worked there");
+        if (job.Done)
+            return Refuse(actor, "it's done: take it instead");
+
+        _jobs.Remove(station);
+        var back = new List<Item>();
+        foreach (ItemQuantity input in job.Recipe.Inputs)
+            back.AddRange(MakeYield(new GatheredYield(input.Item, input.Quantity)));
+        if (job.Boiling is { } water)
+            back.Add(water); // still untreated
+        back.AddRange(job.Tools);
+        bool dropped = HandOver(actor, back);
+        if (job.WaterMl > 0)
+            PourBackWater(actor, job.WaterMl);
+        actor.LastMovedTick = CurrentTick;
+        Session.CommitOnce(job.Id + "/cancelled", () => Emit(new JobCancelledPayload(actor, job, dropped)));
+        return Math.Max(1, StationRules.CancelTicks * NeedEffectsOf(actor).HandsPercent / 100);
+    }
+
+    /// <summary>A fire step's heat for the pit jobs: each whose pit is burning works on by the step.</summary>
+    private void HeatJobs()
+    {
+        if (_jobs.Count == 0)
+            return;
+        foreach (StationJob job in _jobs.Values)
+        {
+            if (!job.Done && job.NeedsHeat && PitBurning(job.Station))
+                job.DoneTicks += FireRules.StepTicks;
+        }
+    }
+
+    /// <summary>Bench jobs work on to now; any job with its work done finishes.</summary>
+    private void AdvanceJobs()
+    {
+        if (_jobs.Count == 0)
+            return;
+        foreach (StationJob job in _jobs.Values)
+        {
+            if (job.Done)
+                continue;
+            if (!job.NeedsHeat && CurrentTick > job.LastTick)
+                job.DoneTicks += CurrentTick - job.LastTick;
+            job.LastTick = CurrentTick;
+            if (job.DoneTicks >= job.NeedTicks)
+                CompleteJob(job);
+        }
+    }
+
+    /// <summary>A job's work is done: the water boils clean, or its outputs and byproducts are made, to wait at the station.</summary>
+    private void CompleteJob(StationJob job)
+    {
+        job.Done = true;
+        job.DoneTicks = job.NeedTicks;
+        if (job.Boiling is { } water)
+            water.Unsafe = false;
+        foreach (ItemQuantity line in job.Recipe.Outputs.Concat(job.Recipe.Byproducts))
+            job.Made.AddRange(MakeYield(new GatheredYield(line.Item, line.Quantity)));
+        Session.CommitOnce(job.Id + "/completed", () => Emit(new JobCompletedPayload(job)));
+    }
+
+    // ---------- saving ----------
+
+    private JsonArray SaveJobs() =>
+        new(_jobs.Values.Select(j =>
+        {
+            var o = new JsonObject
+            {
+                ["station"] = j.Station,
+                ["recipe"] = j.Recipe.Id.Value,
+                ["worker"] = j.WorkerId,
+                ["start"] = j.StartTick,
+                ["need"] = j.NeedTicks,
+                ["done"] = j.DoneTicks,
+                ["last"] = j.LastTick,
+                ["finished"] = j.Done,
+                ["water"] = j.WaterMl,
+                ["tools"] = new JsonArray(j.Tools.Select(i => (JsonNode?)WriteItem(i)).ToArray()),
+                ["made"] = new JsonArray(j.Made.Select(i => (JsonNode?)WriteItem(i)).ToArray()),
+            };
+            if (j.Boiling is { } water)
+                o["boiling"] = WriteItem(water);
+            return (JsonNode?)o;
+        }).ToArray());
+
+    /// <summary>Puts back the jobs at stations, after the pits (a save from before jobs existed has none).</summary>
+    private void LoadJobs(JsonArray? jobs, HashSet<int> seen, int made)
+    {
+        _jobs.Clear();
+        if (jobs is null)
+            return;
+        foreach (JsonNode? node in jobs)
+        {
+            JsonObject o = Obj(node, "a job");
+            string station = Val<string>(o, "station");
+            string recipeText = Val<string>(o, "recipe");
+            if (!ContentId.TryParse(recipeText, out ContentId recipeId)
+                || !Session.Content.TryGet(recipeId, out RecipeDefinition? recipe) || recipe is null || !StationRecipes.Contains(recipe))
+                throw Bad($"the job at {station} works {recipeText}, which isn't a station recipe here");
+            if (station.StartsWith("pit:", StringComparison.Ordinal))
+            {
+                if (!TryPitOf(station, out _) || recipe.Station != StationRules.Cook)
+                    throw Bad($"the job at {station} has no fire pit to be worked at");
+            }
+            else if (station.StartsWith("room:", StringComparison.Ordinal))
+            {
+                if (_rooms is null || !int.TryParse(station.AsSpan(5), out int room) || room < 0 || room >= _rooms.Count
+                    || StationRules.BenchIn(_rooms.Rooms[room]) != recipe.Station)
+                    throw Bad($"the job at {station} has no bench to be worked at");
+            }
+            else
+                throw Bad($"a job is at '{station}', which isn't a station");
+            var job = new StationJob(station, recipe, Val<int>(o, "worker"), Val<long>(o, "start"), Val<long>(o, "need"))
+            {
+                DoneTicks = Val<long>(o, "done"),
+                LastTick = Val<long>(o, "last"),
+                Done = Val<bool>(o, "finished"),
+                WaterMl = Val<int>(o, "water"),
+            };
+            if (job.DoneTicks < 0 || job.DoneTicks > job.NeedTicks || job.WaterMl < 0)
+                throw Bad($"the job at {station} is {job.DoneTicks} of {job.NeedTicks} ticks done with {job.WaterMl} ml of water");
+            foreach (JsonNode? item in Arr(o, "tools"))
+                job.Tools.Add(ReadItem(item, Catalog, seen, made));
+            foreach (JsonNode? item in Arr(o, "made"))
+                job.Made.Add(ReadItem(item, Catalog, seen, made));
+            if (o["boiling"] is { } boiling)
+                job.Boiling = ReadItem(boiling, Catalog, seen, made);
+            if (!_jobs.TryAdd(station, job))
+                throw Bad($"two jobs at {station}");
+        }
+    }
+
+    /// <summary>The jobs, for the state hash: nothing is added while there are none, so runs without jobs keep their hashes.</summary>
+    private void AddJobsTo(StateHasher hasher)
+    {
+        if (_jobs.Count == 0)
+            return;
+        hasher.Add(_jobs.Count);
+        foreach (StationJob job in _jobs.Values)
+        {
+            hasher.Add(job.Station).Add(job.Recipe.Id.Value).Add(job.WorkerId).Add(job.StartTick).Add(job.NeedTicks)
+                .Add(job.DoneTicks).Add(job.LastTick).Add(job.Done ? 1 : 0).Add(job.WaterMl).Add(job.Tools.Count).Add(job.Made.Count);
+            foreach (Item item in job.Tools)
+                AddItem(hasher, item);
+            foreach (Item item in job.Made)
+                AddItem(hasher, item);
+            if (job.Boiling is { } water)
+                AddItem(hasher, water);
+        }
+    }
+}

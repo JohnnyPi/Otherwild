@@ -1,0 +1,14 @@
+# The catalog's ITM-TOL-011 (P5b-2): a folding entrenching tool. It clears sparse jungle for a fire pit (as a
+# machete does) and digs a pit in half the time.
+schema: otherwild.content/v1
+kind: item
+id: ITM-TOL-011
+name: "field shovel"
+plural: "field shovels"
+glyph: ")"
+description: "A folding steel shovel: clears roots and undergrowth, digs a fire pit in half the time."
+categories: [tool]
+size: hand
+mass_g: 1100
+volume_ml: 1500   # a first guess
+stacking: unique

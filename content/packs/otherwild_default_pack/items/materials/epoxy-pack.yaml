@@ -1,0 +1,14 @@
+# The catalog's ITM-MAT-007 (P5b-2): a two-part glue that conductive tape is made with (RCP-114).
+schema: otherwild.content/v1
+kind: item
+id: ITM-MAT-007
+name: "epoxy patch pack"
+plural: "epoxy patch packs"
+description: "Two tubes of resin and hardener in a foil pouch: mix, spread, and it sets hard."
+categories: [part]
+size: pocket
+mass_g: 60
+volume_ml: 80   # a first guess; the catalog has no volume
+stack_limit: 15
+stacking: stack
+tags: [salvage, crafting]

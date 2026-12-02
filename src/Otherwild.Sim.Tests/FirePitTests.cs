@@ -241,8 +241,8 @@ public class FirePitTests
     {
         IslandWorld world = TestIslands.World("Default");
         var features = FeatureIndex.Build(world);
-        // by the camp's driftwood: the nearest ground that takes a pit and isn't under the tide now (the spot itself
-        // is at the waterline, and can be awash)
+        // by the camp's driftwood: the nearest ground that takes a pit and isn't under the tide now (the spot was once
+        // at the waterline and could be awash; since P5b-2 it's above high water where its beach allows, A26)
         SourceInstance planned = SourcePlan.Build(world, TestContent.Registry).All.First(s => s.Kind.Id.Local == "SRC-006");
         var drive = new PlayerController();
         Simulation first = IslandExpedition.Start(TestContent.NewSession(), world, TestIslands.Chunker("Default"),

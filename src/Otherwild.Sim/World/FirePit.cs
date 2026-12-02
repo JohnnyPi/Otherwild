@@ -59,9 +59,24 @@ public static class PitRules
     /// <summary>How hot a pit fire burns at most: a cooking fire, not a blaze.</summary>
     public const int MaxIntensity = 60;
 
-    /// <summary>The ground a pit can be dug in: earth, sand, burnt ground, and soft growth you clear first.</summary>
+    /// <summary>The ground a pit can be dug in with bare hands: earth, sand, burnt ground, and soft growth you clear first.</summary>
     public static bool Diggable(CoverType cover) => cover is CoverType.Grass or CoverType.TallGrass or CoverType.Scrub
         or CoverType.Ferns or CoverType.Sand or CoverType.Mud or CoverType.Ash;
+
+    /// <summary>Ground a pit can be dug in once it's cleared with a machete or a shovel (P5b-2): sparse jungle. Dense jungle never.</summary>
+    public static bool ClearableWithTool(CoverType cover) => cover == CoverType.SparseJungle;
+
+    /// <summary>The Field Shovel (the catalog's ITM-TOL-011): it clears sparse jungle, and digs a pit in half the time.</summary>
+    public static readonly ContentId Shovel = new("otherwild:ITM-TOL-011");
+
+    /// <summary>What clears sparse jungle for a pit: a machete or a shovel.</summary>
+    public static readonly IReadOnlyList<ContentId> ClearingTools = [OtherwildItems.Machete, Shovel];
+
+    /// <summary>How long digging takes with a shovel, as a percentage of digging by hand.</summary>
+    public const int ShovelPercent = 50;
+
+    /// <summary>Clearing the undergrowth first, on top of the digging: half a minute of action time.</summary>
+    public const int ClearTicks = 3000;
 
     /// <summary>
     /// What a piece of each fuel gives, in fire steps (2 s each), and whether it's tinder. A driftwood log burns 10

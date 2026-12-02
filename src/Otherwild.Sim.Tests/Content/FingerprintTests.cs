@@ -99,6 +99,7 @@ public class FingerprintTests
             Changed("items/vine-fiber.yaml", "name: Item ITM-CRF-004", "name: Vine Fiber"),
             Changed("recipes/twist-vine-cordage.yaml", "quantity: 3", "quantity: 4"),
             Changed("recipes/twist-vine-cordage.yaml", "duration_action_seconds: 140", "duration_action_seconds: 141"),
+            Changed("recipes/twist-vine-cordage.yaml", "duration_action_seconds: 140", "duration_action_seconds: 140\nsafe_water_ml: 250"),
             Fingerprint(TestPacks.DefaultPack(TestPacks.Slice()).Add("otherwild/stations/other.yaml",
                 TestPacks.Hand.Replace("STN-HAND", "STN-COOK"))),
         };

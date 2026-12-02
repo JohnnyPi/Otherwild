@@ -742,3 +742,77 @@ public sealed record RecipeMadePayload(Actor Actor, RecipeDefinition Recipe, IRe
 
     protected override void AddSubjects(List<string> subjects) { subjects.Add(Recipe.Id.Value); }
 }
+
+/// <summary>
+/// <c>job.started</c> (<see cref="Simulation.JobStarted"/>; P5b): Someone started a recipe at a station: its inputs used
+/// up, its tools left with it. Subjects: the job's ID and the recipe's content ID.
+/// </summary>
+public sealed record JobStartedPayload(Actor Actor, StationJob Job) : SimEventPayload
+{
+    public const string TypeName = "job.started";
+
+    public override string Type => TypeName;
+
+    public override Actor? Who => Actor;
+
+    protected override void AddSubjects(List<string> subjects)
+    {
+        subjects.Add(Job.Id);
+        subjects.Add(Job.Recipe.Id.Value);
+    }
+}
+
+/// <summary>
+/// <c>job.completed</c> (<see cref="Simulation.JobCompleted"/>; P5b): A job at a station finished; what it made waits there.
+/// Subjects: the job's ID and the recipe's content ID.
+/// </summary>
+public sealed record JobCompletedPayload(StationJob Job) : SimEventPayload
+{
+    public const string TypeName = "job.completed";
+
+    public override string Type => TypeName;
+
+    protected override void AddSubjects(List<string> subjects)
+    {
+        subjects.Add(Job.Id);
+        subjects.Add(Job.Recipe.Id.Value);
+    }
+}
+
+/// <summary>
+/// <c>job.collected</c> (<see cref="Simulation.JobCollected"/>; P5b): Someone took a finished job's output and tools from its
+/// station, and whether some went on the ground. Subjects: the job's ID and the recipe's content ID.
+/// </summary>
+public sealed record JobCollectedPayload(Actor Actor, StationJob Job, IReadOnlyList<GatheredYield> Made, bool Dropped) : SimEventPayload
+{
+    public const string TypeName = "job.collected";
+
+    public override string Type => TypeName;
+
+    public override Actor? Who => Actor;
+
+    protected override void AddSubjects(List<string> subjects)
+    {
+        subjects.Add(Job.Id);
+        subjects.Add(Job.Recipe.Id.Value);
+    }
+}
+
+/// <summary>
+/// <c>job.cancelled</c> (<see cref="Simulation.JobCancelled"/>; P5b): Someone stopped a job before it was done and took its
+/// inputs, tools and water back, and whether some went on the ground. Subjects: the job's ID and the recipe's content ID.
+/// </summary>
+public sealed record JobCancelledPayload(Actor Actor, StationJob Job, bool Dropped) : SimEventPayload
+{
+    public const string TypeName = "job.cancelled";
+
+    public override string Type => TypeName;
+
+    public override Actor? Who => Actor;
+
+    protected override void AddSubjects(List<string> subjects)
+    {
+        subjects.Add(Job.Id);
+        subjects.Add(Job.Recipe.Id.Value);
+    }
+}

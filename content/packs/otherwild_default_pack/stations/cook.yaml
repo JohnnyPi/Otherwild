@@ -1,0 +1,7 @@
+# P5b-2: cooking and boiling, over the fire in a fire pit you've dug. The job waits at the pit and works only while
+# the fire burns.
+schema: otherwild.content/v1
+kind: station
+id: STN-COOK
+name: Cooking Fire
+description: A pot over the fire in a fire pit.

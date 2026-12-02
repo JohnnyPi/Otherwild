@@ -57,7 +57,7 @@ public partial class Main
             // only where a pit could go: the menu isn't the place to explain why not on a wall
             if (_sim.DigRefusal(_playerActor, tile) is null)
                 choices.Add(new MenuChoice(reach == 0 ? "Dig a fire pit here" : "Dig a fire pit there", () => Submit(new DigPitAction(way)),
-                    $"about {Duration(PitRules.DigTicks)}: a fire in it can't spread"));
+                    $"about {Duration(_sim.DigTicks(_playerActor, tile))}: a fire in it can't spread"));
             return;
         }
         bool burning = _sim.FireAt(tile) is not null;

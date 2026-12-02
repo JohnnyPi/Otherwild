@@ -1,0 +1,6 @@
+# P5b-2: taking parts out of old electronics, at the coastal service yard's workshop floor.
+schema: otherwild.content/v1
+kind: station
+id: STN-SALVAGE
+name: Salvage Bench
+description: The workbenches on the coastal service yard's workshop floor.

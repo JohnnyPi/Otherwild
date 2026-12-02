@@ -130,3 +130,16 @@ public sealed record FeedPitAction(int ItemId, Direction? Direction = null) : Ac
 
 /// <summary>Works a hand recipe from the content packs: inputs used up, tools kept, outputs made (P5b).</summary>
 public sealed record ProcessAction(ContentId Recipe) : ActorAction;
+
+/// <summary>
+/// Starts a recipe at a station within reach (P5b): a fire pit (cooking, boiling) or the bench of the room you're in.
+/// <paramref name="Station"/> is the station's key (<c>Simulation.StationsWithinReach</c>); <paramref name="ItemId"/> picks
+/// the carried water to boil, or null for the first untreated water you carry.
+/// </summary>
+public sealed record StartJobAction(ContentId Recipe, string Station, int? ItemId = null) : ActorAction;
+
+/// <summary>Takes a finished job's output and tools from a station within reach (P5b).</summary>
+public sealed record CollectJobAction(string Station) : ActorAction;
+
+/// <summary>Stops the job at a station within reach before it's done, taking back its inputs, tools and water (P5b).</summary>
+public sealed record CancelJobAction(string Station) : ActorAction;

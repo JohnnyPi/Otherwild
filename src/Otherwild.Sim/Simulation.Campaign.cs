@@ -91,6 +91,7 @@ public sealed partial class Simulation
             ExpireLights();
             SyncItemLights();
             AdvanceSources(); // the palms fruit and the storms wash driftwood up while nobody is about
+            AdvanceJobs(); // bench jobs finish; a pot over a pit waits, its fire burnt out
             _weatherTick = to;
             _sparkTick = to;
             _fireTick = to;

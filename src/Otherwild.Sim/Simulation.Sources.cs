@@ -287,9 +287,18 @@ public sealed partial class Simulation
     /// <summary>
     /// The tile of a chunk nearest a source's anchor whose generated ground suits it (ties to the first in reading order),
     /// in island metres; null if none does. Reads the generator's ground, not the map as play has changed it, so it is
-    /// the same however and whenever the chunk is loaded.
+    /// the same however and whenever the chunk is loaded. A beach source (driftwood) takes the nearest beach tile the
+    /// tide never covers, if the chunk has one, so it isn't awash at high water (A26; the water layer is the
+    /// generator's too); otherwise the nearest beach tile.
     /// </summary>
     private static (long X, long Y)? FindSpot(IslandWindow window, TilePos corner, SourceInstance source)
+    {
+        if (source.Terrain == SourceTerrain.Beach && NearestSpot(window, corner, source, aboveTide: true) is { } dry)
+            return dry;
+        return NearestSpot(window, corner, source, aboveTide: false);
+    }
+
+    private static (long X, long Y)? NearestSpot(IslandWindow window, TilePos corner, SourceInstance source, bool aboveTide)
     {
         const int chunk = IslandChunker.ChunkSize;
         (long X, long Y)? best = null;
@@ -300,6 +309,8 @@ public sealed partial class Simulation
             {
                 var tile = new TilePos(corner.X + x, corner.Y + y);
                 if (!Suits(window, corner, tile, source.Terrain))
+                    continue;
+                if (aboveTide && window.Map.Water[tile].Kind == WaterKind.Sea)
                     continue;
                 long ix = window.OriginX + tile.X, iy = window.OriginY + tile.Y;
                 double d = (ix + 0.5 - source.AnchorX) * (ix + 0.5 - source.AnchorX) + (iy + 0.5 - source.AnchorY) * (iy + 0.5 - source.AnchorY);
