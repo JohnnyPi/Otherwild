@@ -2,6 +2,7 @@ using Otherwild.Sim;
 using Otherwild.Sim.Ai;
 using Otherwild.Sim.Core;
 using Otherwild.Sim.Demo;
+using Otherwild.Sim.DemoMode;
 using Otherwild.Sim.Scenarios;
 using Otherwild.Sim.Testing;
 using Otherwild.Sim.World;
@@ -12,6 +13,14 @@ using Gen = Otherwild.Sim.World.Generation;
 //    or: Otherwild.Runner batch [runs per option] [minutes] [weather] [options] [map file]
 //    or: Otherwild.Runner island validate [first seed] [count] [scale]
 //    or: Otherwild.Runner content validate [--path <packs folder or pack folder>] [--runtime]
+//    or: Otherwild.Runner demo [--island <seed>] [--runs N] [--personality <name>|mixed] [--character <file.yaml> | --random]
+//                              [--difficulty normal] [--days 7] [--all-seeing] [--jobs N] [--out <folder>] [--start camp|yard|x,y]
+//                              [--bot survivor|wait] [--keep-saves] [--all-events] [--scale 100]
+//    or: Otherwild.Runner demo compare <batch folder or runs.csv A> <B>
+// Demo mode (D0, D1) lets a bot play the island headless, each run in a session of its own, and writes
+// reports/demo-<time>/ under the repo: report.md and runs.csv for the batch, and per run summary.json, events.jsonl
+// (the committed events; the survivor's every turn only with --all-events), decisions.jsonl (each choice the bot made
+// and why) and vitals.csv (each game hour), plus save.ows with --keep-saves. Compare writes reports/compare-<time>.md.
 // Island mode generates islands from count seeds starting at first seed (defaults 1, 200, 100% scale),
 // measures each one, walks the routes between its key sites, runs the seed checks (IslandChecks), and
 // writes reports/island-<time>/report.md and seeds.csv under the repo.
@@ -46,6 +55,11 @@ if (args.Length > 0 && args[0] == "batch")
 if (args.Length > 0 && args[0] == "island")
 {
     RunIsland(args.Skip(1).ToArray());
+    return;
+}
+if (args.Length > 0 && args[0] == "demo")
+{
+    Environment.ExitCode = RunDemo(args.Skip(1).ToArray(), content);
     return;
 }
 
@@ -284,6 +298,231 @@ static void RunIsland(string[] args)
     Console.WriteLine($"Done in {clock.Elapsed.TotalSeconds:0}s.");
     Console.WriteLine($"Report: {reportPath}");
     Console.WriteLine($"Seeds:  {csvPath}");
+}
+
+static int RunDemo(string[] args, OwContent.ContentRegistry content)
+{
+    var invariant = System.Globalization.CultureInfo.InvariantCulture;
+    string root = Path.GetDirectoryName(FindUp("Otherwild.sln") ?? Path.Combine(Directory.GetCurrentDirectory(), "x")) ?? ".";
+    if (args.Length > 0 && args[0] == "compare")
+    {
+        if (args.Length != 3)
+        {
+            Console.Error.WriteLine("Usage: Otherwild.Runner demo compare <batch folder or runs.csv A> <B>");
+            return 2;
+        }
+        string? a = RunsCsv(args[1]), b = RunsCsv(args[2]);
+        if (a is null || b is null)
+        {
+            Console.Error.WriteLine($"No runs.csv at {(a is null ? args[1] : args[2])}.");
+            return 2;
+        }
+        string text = DemoReport.Compare(File.ReadAllText(a), File.ReadAllText(b), args[1], args[2]);
+        Directory.CreateDirectory(Path.Combine(root, "reports"));
+        string comparePath = Path.Combine(root, "reports", $"compare-{DateTime.Now:yyyyMMdd-HHmmss}.md");
+        File.WriteAllText(comparePath, text);
+        Console.Write(text);
+        Console.WriteLine();
+        Console.WriteLine($"Compare: {comparePath}");
+        return 0;
+    }
+
+    var settings = new DemoSettings();
+    int jobs = Math.Max(1, Environment.ProcessorCount - 1);
+    string? outFolder = null;
+    string? characterFile = null;
+    bool personalityGiven = false;
+    for (int i = 0; i < args.Length; i++)
+    {
+        string option = args[i];
+        string Next()
+        {
+            if (i + 1 >= args.Length)
+                throw new ArgumentException($"{option} needs a value.");
+            return args[++i];
+        }
+        switch (option)
+        {
+            case "--island":
+                settings = settings with { IslandSeed = uint.Parse(Next(), invariant) };
+                break;
+            case "--scale":
+                settings = settings with { Scale = double.Parse(Next(), System.Globalization.NumberStyles.Float, invariant) };
+                break;
+            case "--runs":
+                settings = settings with { Runs = Math.Max(1, int.Parse(Next(), invariant)) };
+                break;
+            case "--personality":
+            {
+                personalityGiven = true;
+                string name = Next();
+                if (name == "mixed")
+                    settings = settings with { Chosen = null };
+                else
+                    settings = settings with
+                    {
+                        Chosen = Personalities.Parse(name) ?? throw new ArgumentException(
+                            $"Unknown personality '{name}'; use {string.Join(", ", Personalities.All.Select(p => p.Key()))} or mixed."),
+                    };
+                break;
+            }
+            case "--character":
+                characterFile = Next();
+                break;
+            case "--random":
+                settings = settings with { RandomCharacter = true };
+                break;
+            case "--difficulty":
+            {
+                string name = Next();
+                settings = settings with
+                {
+                    Difficulty = Enum.TryParse(name, ignoreCase: true, out Otherwild.Sim.Campaigns.CampaignDifficulty d) && Enum.IsDefined(d)
+                        ? d
+                        : throw new ArgumentException($"Unknown difficulty '{name}'; use unlimited, easy, normal, hard or hardcore."),
+                };
+                break;
+            }
+            case "--days":
+                settings = settings with { Days = Math.Max(1, int.Parse(Next(), invariant)) };
+                break;
+            case "--all-seeing":
+                settings = settings with { AllSeeing = true };
+                break;
+            case "--jobs":
+                jobs = Math.Max(1, int.Parse(Next(), invariant));
+                break;
+            case "--out":
+                outFolder = Next();
+                break;
+            case "--start":
+                settings = settings with { Start = Next() };
+                break;
+            case "--bot":
+            {
+                string name = Next();
+                settings = settings with
+                {
+                    Bot = name switch
+                    {
+                        "survivor" => DemoBot.Survivor,
+                        "wait" => DemoBot.Wait,
+                        _ => throw new ArgumentException($"Unknown bot '{name}'; use survivor or wait."),
+                    },
+                };
+                break;
+            }
+            case "--keep-saves":
+                settings = settings with { KeepSaves = true };
+                break;
+            case "--all-events":
+                settings = settings with { AllEvents = true };
+                break;
+            default:
+                Console.Error.WriteLine($"Unknown option {option}. See the usage at the top of Program.cs, or the step instructions.");
+                return 2;
+        }
+    }
+    if (!personalityGiven && settings.Runs > 1)
+        settings = settings with { Chosen = null }; // a batch takes each personality in turn unless one is named
+    if (characterFile is not null && settings.RandomCharacter)
+    {
+        Console.Error.WriteLine("Give --character or --random, not both.");
+        return 2;
+    }
+    if (characterFile is not null)
+    {
+        try
+        {
+            settings = settings with
+            {
+                Character = CharacterSpec.Parse(File.ReadAllText(characterFile), Otherwild.Sim.Actors.ItemCatalog.For(content)),
+            };
+        }
+        catch (Exception e) when (e is FormatException or IOException)
+        {
+            Console.Error.WriteLine($"{characterFile}: {e.Message}");
+            return 2;
+        }
+    }
+
+    Console.WriteLine($"Demo: {settings.Runs} run(s) of up to {settings.Days} game day(s) on island seed {settings.IslandSeed} "
+        + $"({settings.Scale.ToString("0.#", invariant)}%), bot {settings.Bot.ToString().ToLowerInvariant()}, personality {settings.PersonalityText}, "
+        + $"character {settings.CharacterText}, {settings.Difficulty.ToString().ToLowerInvariant()}{(settings.AllSeeing ? ", ALL-SEEING" : "")}, "
+        + $"{Math.Min(jobs, settings.Runs)} at a time");
+    var clock = System.Diagnostics.Stopwatch.StartNew();
+    var world = Gen.IslandWorld.Generate(new Gen.IslandParams { Seed = settings.IslandSeed, Scale = settings.Scale });
+    Console.WriteLine($"  island generated in {clock.Elapsed.TotalSeconds:0.0}s");
+    if (!world.Works.Sites.Any(s => s.Kind == "yard"))
+        Console.WriteLine("  note: this island has no coastal service yard, so there's no radio to repair and no debug extraction");
+
+    string folder = outFolder ?? Path.Combine(root, "reports", $"demo-{DateTime.Now:yyyyMMdd-HHmmss}");
+    Directory.CreateDirectory(folder);
+    DateTime started = DateTime.Now;
+    var results = new DemoRunResult?[settings.Runs];
+    var problems = new System.Collections.Concurrent.ConcurrentBag<string>();
+    int done = 0;
+    var gate = new object();
+    var utf8 = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+    Parallel.For(1, settings.Runs + 1, new ParallelOptions { MaxDegreeOfParallelism = jobs }, run =>
+    {
+        string runFolder = Path.Combine(folder, DemoReport.RunFolder(run));
+        Directory.CreateDirectory(runFolder);
+        StreamWriter Open(string name) => new(Path.Combine(runFolder, name), append: false, utf8) { NewLine = "\n" };
+        try
+        {
+            DemoRunResult result;
+            using (StreamWriter events = Open("events.jsonl"))
+            using (StreamWriter decisions = Open("decisions.jsonl"))
+            using (StreamWriter vitals = Open("vitals.csv"))
+                result = DemoRun.Play(content, world, settings, run, new DemoRunOutput(events, decisions, vitals));
+            File.WriteAllText(Path.Combine(runFolder, "summary.json"), result.ToJson() + "\n");
+            if (result.Save is { } bytes)
+                File.WriteAllBytes(Path.Combine(runFolder, "save.ows"), bytes);
+            if (result.SaveProblem is { } why)
+                problems.Add($"run {run}: the end state couldn't be saved ({why})");
+            results[run - 1] = result with { Save = null };
+            int now = Interlocked.Increment(ref done);
+            lock (gate)
+            {
+                Console.WriteLine($"  run {run,3}: {result.Personality}, {result.OutcomeText} ({result.CauseOrRoute}) after "
+                    + $"{result.HoursSurvived.ToString("0.#", invariant)} game hours, {result.WallSeconds.ToString("0.0", invariant)}s "
+                    + $"[{now}/{settings.Runs}]");
+            }
+        }
+        catch (Exception e)
+        {
+            File.WriteAllText(Path.Combine(runFolder, "error.txt"), e.ToString() + "\n");
+            problems.Add($"run {run} failed: {e.GetType().Name}: {e.Message}");
+            lock (gate)
+                Console.WriteLine($"  run {run,3}: FAILED: {e.GetType().Name}: {e.Message}");
+        }
+    });
+    clock.Stop();
+
+    var finished = results.Where(r => r is not null).Select(r => r!).ToList();
+    var info = new DemoBatchInfo(settings, "Crosswake Island", started, clock.Elapsed.TotalSeconds, problems.OrderBy(p => p, StringComparer.Ordinal).ToList());
+    string reportPath = Path.Combine(folder, "report.md");
+    string csvPath = Path.Combine(folder, "runs.csv");
+    File.WriteAllText(reportPath, DemoReport.Markdown(finished, info));
+    File.WriteAllText(csvPath, DemoReport.Csv(finished));
+
+    Console.WriteLine();
+    Console.Write(DemoReport.ConsoleSummary(finished));
+    Console.WriteLine();
+    Console.WriteLine($"Done in {clock.Elapsed.TotalSeconds:0}s.");
+    Console.WriteLine($"Report: {reportPath}");
+    Console.WriteLine($"Runs:   {csvPath}");
+    return problems.IsEmpty ? 0 : 1;
+}
+
+// A batch folder's runs.csv, or the file itself; null if there's none.
+static string? RunsCsv(string path)
+{
+    if (File.Exists(path))
+        return path;
+    string inside = Path.Combine(path, "runs.csv");
+    return File.Exists(inside) ? inside : null;
 }
 
 static int RunContent(string[] args)

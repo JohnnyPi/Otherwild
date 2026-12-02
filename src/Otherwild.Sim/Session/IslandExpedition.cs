@@ -19,10 +19,11 @@ public static class IslandExpedition
 
     /// <summary>
     /// Starts an expedition: the window centred on the landing, the morning's hour, the run laid over the island, and
-    /// the survivor at the nearest standable tile with the testbed kit and their own island map.
+    /// the survivor at the nearest standable tile with their skills and kit (the testbed survivor's unless another
+    /// loadout is given: a demo character's, say) and their own island map.
     /// </summary>
     public static Simulation Start(WorldSession session, IslandWorld world, IslandChunker chunker, IslandStart start,
-        IActorController player, FeatureIndex? features = null)
+        IActorController player, FeatureIndex? features = null, Loadout? loadout = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(start);
@@ -31,7 +32,7 @@ public static class IslandExpedition
         sim.SetTimeOfDay(start.StartHour);
         LayOver(sim, world, window, start.RunSeed, ItemPlan.Build(world, start.RunSeed, sim.Catalog));
         TilePos landing = window.NearestStandable(window.ToLocal(start.X, start.Y));
-        Actor survivor = sim.AddActor(SurvivorName, SurvivorGlyph, landing, Species.Human, player, loadout: Loadout.TestbedSurvivor);
+        Actor survivor = sim.AddActor(SurvivorName, SurvivorGlyph, landing, Species.Human, player, loadout: loadout ?? Loadout.TestbedSurvivor);
         // the survivor's own island map, filled in as they explore
         sim.UseMapKnowledge(survivor, world, features);
         return sim;

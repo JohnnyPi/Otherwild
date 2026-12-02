@@ -1,0 +1,27 @@
+# A demo character (D1): pass it with
+#   dotnet run --project src/Otherwild.Runner -- demo --character tools/demo/example-character.yaml
+# Every key is optional. Attributes are 1 to 5 (3 if left out) and have no effect until character creation (P8).
+# Skills are 0 to 3: climbing, rappelling, driving, electronics, first_aid, tracking, stealth, throwing.
+# Traits are recorded with the run; they have no effect until P8.
+# A kit line is an item ID (the otherwild: namespace may be left out) and an optional count; without a kit, the
+# default kit is used (the testbed survivor's, plus a water bottle, a canteen, two energy bars and a lighter).
+name: Ana Reyes
+attributes:
+  endurance: 4
+  perception: 4
+  nerve: 2
+skills:
+  first_aid: 2
+  electronics: 1
+  tracking: 1
+traits: [light-sleeper]
+kit:
+  - daypack
+  - first-aid-kit
+  - flashlight
+  - water-bottle x2
+  - canteen
+  - energy-bar x3
+  - water-tablets
+  - lighter
+  - machete
