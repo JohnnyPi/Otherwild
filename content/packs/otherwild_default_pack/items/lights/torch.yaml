@@ -5,7 +5,7 @@ id: torch
 name: "torch"
 plural: "torches"
 glyph: "!"
-description: "A rag bound to a stick. Light it with a lighter or a match: it burns half an hour."
+description: "A rag bound to a stick. Light it with a lighter, a match or at a fire: it burns half an hour."
 categories: [light, usable]
 size: hand
 mass_g: 800

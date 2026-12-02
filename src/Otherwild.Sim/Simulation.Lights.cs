@@ -82,7 +82,10 @@ public partial class Simulation
         return stack;
     }
 
-    /// <summary>Lights a carried torch with a lighter, a match or another burning torch.</summary>
+    /// <summary>
+    /// Lights a carried torch with a lighter, a match or another burning torch, or by holding it to a fire on your
+    /// tile or beside you (a fire pit's or any other: fire is fire).
+    /// </summary>
     private int LightTorch(Actor actor, Item torch)
     {
         if (torch.Lit)
@@ -92,9 +95,10 @@ public partial class Simulation
         var inventory = actor.Inventory;
         var flame = inventory.All.FirstOrDefault(i => i.Def.Has(ItemHandlers.Flame) && i.Amount > 0);
         bool fromTorch = inventory.All.Any(i => i.Def.Has(ItemHandlers.Torch) && i.Lit);
-        if (flame is null && !fromTorch)
+        bool fromFire = FireWithinReach(actor);
+        if (flame is null && !fromTorch && !fromFire)
             return Refuse(actor, "you have nothing to light it with");
-        if (!fromTorch)
+        if (!fromTorch && !fromFire)
             flame!.Amount--;
         LightUp(torch, TorchTicks);
         TrackLight(torch);

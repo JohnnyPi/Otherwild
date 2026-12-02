@@ -115,6 +115,7 @@ public sealed partial class Simulation
             ["water"] = SaveWater(),
             ["rooms"] = SortedPairs(_roomOf),
             ["sources"] = SaveSources(),
+            ["pits"] = SavePits(),
         };
     }
 
@@ -468,6 +469,8 @@ public sealed partial class Simulation
         }
         // what's been taken from the island's sources; a save from before they existed has taken nothing
         LoadSources(o["sources"] is { } sources ? Obj(sources, "the sources") : null);
+        // the fire pits dug (a save from before pits existed has none)
+        LoadPits(o["pits"] is JsonArray pits ? pits : null);
         _lightGrid = null;
     }
 

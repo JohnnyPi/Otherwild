@@ -166,6 +166,9 @@ public sealed partial class Simulation
         if (_fires.ContainsKey(p))
             return 0;
         CoverType cover = Cover[p];
+        // a fire pit burns the wood laid in it, never the ground (and nothing at all under water)
+        if (PitAt(p) is { } pit)
+            return !FireRules.CanBurn(cover) ? 0 : FuelAt(p) ? Math.Max(FireRules.FuelBurnable, PitBurnable(pit, p)) : PitBurnable(pit, p);
         if (!FireRules.CanBurn(cover))
             return 0;
         int burnable = cover == CoverType.Vehicle && (VehicleAt(p) is not { } v || _burntVehicles.Contains(v.Id))
@@ -215,6 +218,14 @@ public sealed partial class Simulation
         CoverType cover = Cover[p];
         Material m = FireRules.Of(cover);
         bool fuelled = FuelAt(p);
+        if (PitAt(p) is { } pit)
+        {
+            _fires[p] = KindlePit(pit, p, fuelled);
+            _fuel.Remove(p);
+            if (cause is not null)
+                Emit(new FireStartedPayload(p, cause));
+            return;
+        }
         // a vehicle's tank goes with it: over the parts not burning yet (what's alight already has it)
         if (cover == CoverType.Vehicle && VehicleAt(p) is { } vehicle)
         {
@@ -492,6 +503,10 @@ public sealed partial class Simulation
                 continue;
             }
 
+            // a pit holds its fire: no heat to the ground around it
+            if (PitAt(p) is not null)
+                continue;
+
             // heat for the neighbours: half its intensity, more downwind (2⅓ times at 10 m/s, none straight upwind) and uphill
             foreach (Direction d in Directions.All)
             {
@@ -537,6 +552,13 @@ public sealed partial class Simulation
         TilePos p = fire.Position;
         _fires.Remove(p);
         _fuel.Remove(p); // any fuel that got onto it while it burned has burnt with it
+        if (PitAt(p) is { } pit)
+        {
+            // the ground in a pit doesn't burn; a fire put out leaves the wood it hadn't burnt, wet and without tinder
+            pit.Fuel = Math.Min(PitRules.MaxFuel, fire.FuelSteps);
+            pit.Tinder = false;
+            return;
+        }
         if (fire.StepsBurnt < 2)
             return; // put out before it took hold
         CoverType cover = Cover[p];

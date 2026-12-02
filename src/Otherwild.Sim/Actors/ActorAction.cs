@@ -121,3 +121,12 @@ public sealed record FillAction(int ItemId, Direction? Direction = null) : Actor
 /// its tool if it names one, and takes one of its batches.
 /// </summary>
 public sealed record GatherAction(int SourceIndex) : ActorAction;
+
+/// <summary>Digs a fire pit on your own tile (null) or the one beside you in a direction (P5b).</summary>
+public sealed record DigPitAction(Direction? Direction = null) : ActorAction;
+
+/// <summary>Lays one piece of a carried fuel (driftwood, a branch, tinder…) in the fire pit on your tile or beside you (P5b).</summary>
+public sealed record FeedPitAction(int ItemId, Direction? Direction = null) : ActorAction;
+
+/// <summary>Works a hand recipe from the content packs: inputs used up, tools kept, outputs made (P5b).</summary>
+public sealed record ProcessAction(ContentId Recipe) : ActorAction;

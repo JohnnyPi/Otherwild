@@ -1,0 +1,22 @@
+# The fixture's RCP-007 (P5b): a hand recipe. The fillets cook at a fire pit (P5b-2).
+schema: otherwild.content/v1
+kind: recipe
+id: RCP-007
+name: Fillet Reef Fish
+handler: process.transform
+station: STN-HAND
+duration_action_seconds: 90   # 15 game minutes
+inputs:
+  - item: ITM-FOD-006
+    quantity: 1
+    mode: consume
+tools:
+  - item: knife   # the catalog's ITM-MEL-002
+    quantity: 1
+    mode: retain
+outputs:
+  - item: ITM-CRF-019
+    quantity: 2
+requirements:
+  heat: none
+  power: none

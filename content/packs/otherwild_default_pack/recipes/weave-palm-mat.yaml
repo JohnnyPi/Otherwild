@@ -1,0 +1,21 @@
+# The fixture's RCP-029 (P5b): a hand recipe with no tool.
+schema: otherwild.content/v1
+kind: recipe
+id: RCP-029
+name: Weave Palm Mat
+handler: process.transform
+station: STN-HAND
+duration_action_seconds: 200   # about 33 game minutes
+inputs:
+  - item: ITM-CRF-003
+    quantity: 5
+    mode: consume
+  - item: ITM-CRF-004
+    quantity: 2
+    mode: consume
+outputs:
+  - item: ITM-CRF-025
+    quantity: 1
+requirements:
+  heat: none
+  power: none

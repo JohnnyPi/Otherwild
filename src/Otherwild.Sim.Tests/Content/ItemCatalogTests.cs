@@ -124,8 +124,9 @@ public class ItemCatalogTests
         Assert.Equal("otherwild:epi-pen", OtherwildItems.EpiPen.Value);
         // the 91 kinds the code had, the four catalog items the slice adds (P1b), and the ten the resource sources
         // bring (P5a: palm frond, driftwood, tinder, copper wire, plastic sheeting, wild greens, reef fish, hatchet,
-        // speargun, screwdriver set)
-        Assert.Equal(105, registry.All<ItemDefinition>().Count());
+        // speargun, screwdriver set), and the five the hand recipes make (P5b: coconut water, coconut flesh, coconut
+        // husk, raw fish fillet, woven palm mat)
+        Assert.Equal(110, registry.All<ItemDefinition>().Count());
         Assert.All(registry.All<ItemDefinition>(), d => Assert.True(registry.IsRuntimeReady(d.Id), $"{d.Id} isn't runtime-ready."));
     }
 
@@ -171,9 +172,10 @@ public class ItemCatalogTests
     public void SimContent_KnowsBothTheP5ContractsAndTheItemHandlers()
     {
         Assert.Equal(HandlerRegistry.Default.Contracts.Count + ItemHandlers.Contracts.Count, SimContent.Handlers.Contracts.Count);
-        Assert.False(SimContent.Handlers.TryGet("process.transform", out HandlerContract? transform) && transform.Implemented);
+        Assert.False(SimContent.Handlers.TryGet("process.repair", out HandlerContract? repair) && repair.Implemented); // P5c
         Assert.True(SimContent.Handlers.TryGet(ItemHandlers.Eat, out HandlerContract? eat) && eat.Implemented);
         Assert.True(SimContent.Handlers.TryGet("resource.harvest", out HandlerContract? harvest) && harvest.Implemented); // P5a
+        Assert.True(SimContent.Handlers.TryGet("process.transform", out HandlerContract? transform) && transform.Implemented); // P5b
         Assert.Equal(SimInfo.Version, SimContent.GameVersion?.ToString());
     }
 }

@@ -1,0 +1,22 @@
+# The fixture's RCP-023 (P5b): the same cordage as RCP-022, from coconut husk instead of vine.
+schema: otherwild.content/v1
+kind: recipe
+id: RCP-023
+name: Twist Coconut Cordage
+handler: process.transform
+station: STN-HAND
+duration_action_seconds: 220   # about 37 game minutes
+inputs:
+  - item: ITM-CRF-010
+    quantity: 3
+    mode: consume
+tools:
+  - item: multitool   # the catalog's ITM-TOL-001
+    quantity: 1
+    mode: retain
+outputs:
+  - item: ITM-MAT-006
+    quantity: 1
+requirements:
+  heat: none
+  power: none

@@ -1,0 +1,19 @@
+# The catalog's ITM-CRF-018 (P5b): what splitting a coconut gives besides its flesh and husk. Clean to drink as it
+# comes: it's sealed in the shell until you open it.
+schema: otherwild.content/v1
+kind: item
+id: ITM-CRF-018
+name: "drink of coconut water"
+plural: "drinks of coconut water"
+glyph: "♨"
+description: "Sweet, faintly nutty water from inside the shell."
+categories: [edible, potable]
+size: pocket
+mass_g: 300
+volume_ml: 320   # a first guess; the catalog has no volume
+stack_limit: 5
+stacking: stack
+use_ticks: 300
+food: {kcal: 20, water_ml: 300, alert_minutes: 0}
+handlers: [use.eat]
+tags: [natural, food, drink]

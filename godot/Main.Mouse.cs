@@ -403,6 +403,7 @@ public partial class Main
         AddFireChoices(choices, tile, reach);
         AddWaterChoices(choices, tile, reach);
         AddSourceChoices(choices, tile, reach);
+        AddPitChoices(choices, tile, reach);
         choices.Add(new MenuChoice("Look", () => Say(LookText(tile))));
         _tooltip.Visible = false;
         _menu.Open(at, GetViewportRect().Size, $"{TileTitle(tile)}  ({tile.X}, {tile.Y})", choices);
@@ -455,6 +456,7 @@ public partial class Main
 
         AddRoomFacts(facts, tile);
         AddSourceFacts(facts, tile);
+        AddPitFacts(facts, tile);
 
         int ground = _sim.Terrain[tile];
         int relative = ground - _sim.StandHeight(me);

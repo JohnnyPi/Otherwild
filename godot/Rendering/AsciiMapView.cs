@@ -180,6 +180,13 @@ public partial class AsciiMapView : Node2D
     /// <summary>The resource sources on the map this redraw, by row (P5a).</summary>
     private readonly Dictionary<int, List<(SourceInstance Source, TilePos At)>> _sourceRows = new();
 
+    /// <summary>The fire pits on the map this redraw, by row (P5b).</summary>
+    private readonly Dictionary<int, List<TilePos>> _pitRows = new();
+
+    /// <summary>A fire pit's stone ring: soot-dark when cold, warm while its fire burns.</summary>
+    private static readonly Color PitInk = new(0.72f, 0.66f, 0.58f);
+    private static readonly Color PitBurningInk = new(1.0f, 0.62f, 0.25f);
+
     /// <summary>A source that grows back (palms, driftwood, vines, greens, fish), and salvage (dead electronics, old cargo).</summary>
     private static readonly Color SourceInk = new(0.55f, 0.9f, 0.6f);
     private static readonly Color SalvageInk = new(0.75f, 0.78f, 0.85f);
@@ -591,6 +598,16 @@ public partial class AsciiMapView : Node2D
             _itemTiles.Add(at.Y * width + at.X);
         }
 
+        _pitRows.Clear();
+        foreach (FirePit pit in sim.Pits)
+        {
+            if (sim.TileOf(pit) is not { } on)
+                continue;
+            if (!_pitRows.TryGetValue(on.Y, out var pits))
+                _pitRows[on.Y] = pits = new List<TilePos>();
+            pits.Add(on);
+        }
+
         _sourceRows.Clear();
         foreach (var (source, at) in sim.SourcesOnMap())
         {
@@ -846,6 +863,24 @@ public partial class AsciiMapView : Node2D
             float top = p.Y * CellSize - Lift(p);
             DrawRect(new Rect2(p.X * CellSize + 1, top + 1, CellSize - 2, CellSize - 2), ExitBacking);
             DrawGlyphAt('>', p.X * CellSize, top, ExitInk);
+        }
+
+        // Fire pits (P5b): a ring of stones, warm while it burns (the fire itself is drawn as any fire is).
+        if (_pitRows.TryGetValue(y, out var pitsHere))
+        {
+            foreach (TilePos at in pitsHere)
+            {
+                if (at.X < _x0 || at.X > _x1)
+                    continue;
+                var seen = FogAt(at);
+                if (seen is not (FogState.Visible or FogState.Remembered))
+                    continue;
+                Color ink = seen == FogState.Visible && sim.FireAt(at) is not null ? PitBurningInk : PitInk;
+                if (seen == FogState.Remembered)
+                    ink = new Color(ink.R, ink.G, ink.B, ink.A * 0.45f);
+                float top = at.Y * CellSize - Lift(at);
+                DrawGlyphAt('○', at.X * CellSize, top, ink);
+            }
         }
 
         // Resource sources (P5a): a ring on a token, green for what grows back, steel for salvage; dim when spent or

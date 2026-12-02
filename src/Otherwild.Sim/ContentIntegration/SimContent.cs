@@ -9,8 +9,8 @@ namespace Otherwild.Sim.ContentIntegration;
 /// </summary>
 public static class SimContent
 {
-    /// <summary>The content library's P5 handlers this build carries out: gathering from sources (P5a). Before <see cref="Handlers"/>, which reads it.</summary>
-    private static readonly string[] P5Implemented = ["resource.harvest"];
+    /// <summary>The content library's P5 handlers this build carries out: gathering from sources (P5a) and recipes that make things (P5b). Before <see cref="Handlers"/>, which reads it.</summary>
+    private static readonly string[] P5Implemented = ["resource.harvest", "process.transform"];
 
     /// <summary>The content library's P5 handlers this build carries out.</summary>
     public static IReadOnlyList<string> Implemented => P5Implemented;

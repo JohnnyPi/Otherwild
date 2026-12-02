@@ -1,0 +1,18 @@
+# The catalog's ITM-CRF-069 (P5b): the white meat of a split coconut.
+schema: otherwild.content/v1
+kind: item
+id: ITM-CRF-069
+name: "piece of coconut flesh"
+plural: "pieces of coconut flesh"
+glyph: "♨"
+description: "Rich white coconut meat, scraped from the shell."
+categories: [edible]
+size: pocket
+mass_g: 300
+volume_ml: 350   # a first guess; the catalog has no volume
+stack_limit: 5
+stacking: stack
+use_ticks: 1200
+food: {kcal: 330, water_ml: 0, alert_minutes: 0}
+handlers: [use.eat]
+tags: [natural, food, crafting]

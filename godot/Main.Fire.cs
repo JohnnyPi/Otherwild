@@ -45,6 +45,13 @@ public partial class Main
         if (actor != _playerActor || caught)
             return;
         bool flare = _sim.GroundFlares.Contains(tile);
+        if (_sim.PitAt(tile) is { } pit)
+        {
+            Say(pit.Fuel <= 0 ? "There's nothing in the pit to burn: lay some wood in it first."
+                : pit.Tinder ? "It smokes and won't take: the wood's too damp."
+                : "The flame licks at the wood and dies: it needs tinder under it, or something hotter.");
+            return;
+        }
         Say(flare
             ? _sim.BurnableAt(tile) > 0
                 ? "You hold the flare to it. It smoulders and won't catch; maybe the flare will do it yet."

@@ -128,6 +128,9 @@ public partial class Main
             choices.Add(new MenuChoice(CombineLabel(c), () => Submit(new CombineAction(a.Id, b.Id)), why, why is null));
         }
 
+        // hand recipes it goes into (P5b)
+        AddRecipeChoices(choices, item);
+
         // out of what it's in, or unloaded
         if (def.Fills is not null && item.Amount > 0)
             choices.Add(new MenuChoice($"Unload the {def.Name}", () => Submit(new UnloadAction(item.Id)), $"{item.Amount} {def.Unit}"));

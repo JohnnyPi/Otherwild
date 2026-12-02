@@ -1242,6 +1242,7 @@ public sealed partial class Simulation
         AddNeedsTo(hasher);
         AddKnowledgeTo(hasher);
         AddSourcesTo(hasher);
+        AddPitsTo(hasher);
         hasher.Add(_scent.Count).Add(_vibrations.Count);
         if (_scent.Count > 0)
             hasher.Add(_scent[^1].Tick).Add(_scent[^1].Position.X).Add(_scent[^1].Position.Y);
@@ -1330,6 +1331,9 @@ public sealed partial class Simulation
         UseItemAction useItem => UseItem(actor, useItem.ItemId),
         PryAction pry => Pry(actor, pry.ItemId),
         GatherAction gather => Gather(actor, gather.SourceIndex),
+        DigPitAction dig => DigPit(actor, dig.Direction),
+        FeedPitAction feed => FeedPit(actor, feed.ItemId, feed.Direction),
+        ProcessAction process => Process(actor, process.Recipe),
         _ => throw new ArgumentOutOfRangeException(nameof(action), $"Unknown action {action}."),
     };
 

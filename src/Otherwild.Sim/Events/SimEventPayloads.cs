@@ -704,3 +704,41 @@ public sealed record SourceRenewedPayload(SourceInstance Source) : SimEventPaylo
 
     protected override void AddSubjects(List<string> subjects) { subjects.Add(Source.Id); }
 }
+
+/// <summary><c>firepit.dug</c> (<see cref="Simulation.FirePitDug"/>; P5b): Someone dug a fire pit.</summary>
+public sealed record FirePitDugPayload(Actor Actor, FirePit Pit) : SimEventPayload
+{
+    public const string TypeName = "firepit.dug";
+
+    public override string Type => TypeName;
+
+    public override Actor? Who => Actor;
+}
+
+/// <summary>
+/// <c>firepit.fed</c> (<see cref="Simulation.FirePitFed"/>; P5b): Someone laid a piece of fuel in a fire pit, on its
+/// fire if <see cref="Burning"/>.
+/// </summary>
+public sealed record FirePitFedPayload(Actor Actor, FirePit Pit, ContentId Fuel, bool Burning) : SimEventPayload
+{
+    public const string TypeName = "firepit.fed";
+
+    public override string Type => TypeName;
+
+    public override Actor? Who => Actor;
+}
+
+/// <summary>
+/// <c>recipe.made</c> (<see cref="Simulation.RecipeMade"/>; P5b): Someone worked a recipe: what it made, and whether
+/// some of it went on the ground. Subjects: the recipe's content ID.
+/// </summary>
+public sealed record RecipeMadePayload(Actor Actor, RecipeDefinition Recipe, IReadOnlyList<GatheredYield> Made, bool Dropped) : SimEventPayload
+{
+    public const string TypeName = "recipe.made";
+
+    public override string Type => TypeName;
+
+    public override Actor? Who => Actor;
+
+    protected override void AddSubjects(List<string> subjects) { subjects.Add(Recipe.Id.Value); }
+}
