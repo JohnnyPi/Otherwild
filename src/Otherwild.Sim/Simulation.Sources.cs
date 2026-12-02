@@ -7,6 +7,8 @@ using Otherwild.Sim.Perception;
 using Otherwild.Sim.World;
 using Otherwild.Sim.World.Generation;
 using static Otherwild.Sim.Snapshots.SnapshotJson;
+// the generator's ground; Simulation has its own member called Cover (the map's cover layer), which would hide it
+using GroundCover = Otherwild.Sim.World.Generation.Cover;
 
 namespace Otherwild.Sim;
 
@@ -314,19 +316,19 @@ public sealed partial class Simulation
     /// <summary>Whether a tile's generated ground suits a terrain: reef shallows must be next to dry ground in the same chunk.</summary>
     private static bool Suits(IslandWindow window, TilePos corner, TilePos tile, SourceTerrain terrain)
     {
-        Cover ground = window.GroundAt(tile);
+        GroundCover ground = window.GroundAt(tile);
         switch (terrain)
         {
             case SourceTerrain.ShorelineGrove:
-                return ground is Cover.Beach or Cover.Grass or Cover.Scrub or Cover.TallGrass or Cover.Sparse;
+                return ground is GroundCover.Beach or GroundCover.Grass or GroundCover.Scrub or GroundCover.TallGrass or GroundCover.Sparse;
             case SourceTerrain.Beach:
-                return ground == Cover.Beach;
+                return ground == GroundCover.Beach;
             case SourceTerrain.ForestEdge:
-                return ground is Cover.Dense or Cover.Sparse or Cover.Fern or Cover.Cloud;
+                return ground is GroundCover.Dense or GroundCover.Sparse or GroundCover.Fern or GroundCover.Cloud;
             case SourceTerrain.ForestMargin:
-                return ground is Cover.Grass or Cover.TallGrass or Cover.Fern or Cover.Sparse or Cover.Scrub;
+                return ground is GroundCover.Grass or GroundCover.TallGrass or GroundCover.Fern or GroundCover.Sparse or GroundCover.Scrub;
             case SourceTerrain.ReefShallows:
-                if (ground is not (Cover.Shallow or Cover.Reef))
+                if (ground is not (GroundCover.Shallow or GroundCover.Reef))
                     return false;
                 const int chunk = IslandChunker.ChunkSize;
                 foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
@@ -334,7 +336,7 @@ public sealed partial class Simulation
                     int x = tile.X + dx, y = tile.Y + dy;
                     if (x < corner.X || y < corner.Y || x >= corner.X + chunk || y >= corner.Y + chunk)
                         continue;
-                    if (window.GroundAt(new TilePos(x, y)) is not (Cover.Deep or Cover.Shallow or Cover.River or Cover.Lake or Cover.Reef))
+                    if (window.GroundAt(new TilePos(x, y)) is not (GroundCover.Deep or GroundCover.Shallow or GroundCover.River or GroundCover.Lake or GroundCover.Reef))
                         return true;
                 }
                 return false;

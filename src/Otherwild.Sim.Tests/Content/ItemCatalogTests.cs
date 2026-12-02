@@ -122,8 +122,10 @@ public class ItemCatalogTests
             Assert.True(registry.TryGet(id, out ItemDefinition? _), $"OtherwildItems names {id}, which content/packs doesn't have.");
         Assert.Contains(OtherwildItems.EpiPen, named);
         Assert.Equal("otherwild:epi-pen", OtherwildItems.EpiPen.Value);
-        // the 91 kinds the code had, and the four catalog items the slice adds (P1b)
-        Assert.Equal(95, registry.All<ItemDefinition>().Count());
+        // the 91 kinds the code had, the four catalog items the slice adds (P1b), and the ten the resource sources
+        // bring (P5a: palm frond, driftwood, tinder, copper wire, plastic sheeting, wild greens, reef fish, hatchet,
+        // speargun, screwdriver set)
+        Assert.Equal(105, registry.All<ItemDefinition>().Count());
         Assert.All(registry.All<ItemDefinition>(), d => Assert.True(registry.IsRuntimeReady(d.Id), $"{d.Id} isn't runtime-ready."));
     }
 
