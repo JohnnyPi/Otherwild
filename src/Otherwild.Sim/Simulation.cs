@@ -1098,6 +1098,7 @@ public sealed partial class Simulation
         AdvanceFire();
         AdvanceSources();
         AdvanceJobs();
+        AdvanceDevices();
         var actor = _actors[id];
         UpdateHealth(actor);
         UpdateNeeds(actor);
@@ -1176,6 +1177,7 @@ public sealed partial class Simulation
             AdvanceFire();
             AdvanceSources();
             AdvanceJobs();
+            AdvanceDevices();
         }
         finally
         {
@@ -1246,6 +1248,7 @@ public sealed partial class Simulation
         AddSourcesTo(hasher);
         AddPitsTo(hasher);
         AddJobsTo(hasher);
+        AddDevicesTo(hasher);
         hasher.Add(_scent.Count).Add(_vibrations.Count);
         if (_scent.Count > 0)
             hasher.Add(_scent[^1].Tick).Add(_scent[^1].Position.X).Add(_scent[^1].Position.Y);
@@ -1340,6 +1343,8 @@ public sealed partial class Simulation
         StartJobAction start => StartJob(actor, start.Recipe, start.Station, start.ItemId),
         CollectJobAction collect => CollectJob(actor, collect.Station),
         CancelJobAction cancel => CancelJob(actor, cancel.Station),
+        InstallPartAction install => InstallPart(actor, install.Device, install.ItemId),
+        SwitchDeviceAction toggle => SwitchDevice(actor, toggle.Device, toggle.On),
         _ => throw new ArgumentOutOfRangeException(nameof(action), $"Unknown action {action}."),
     };
 
@@ -1498,8 +1503,14 @@ public sealed partial class Simulation
             return Bump(actor, "no flashlight");
         bool lit = actor.CarriedLight is { } current && _lights[current].On;
         if (!lit && WorkingFlashlight(actor) is null)
+        {
+            if (actor.Inventory.All.Any(i => i.Def.Has(ItemHandlers.Flashlight) && i.Charged))
+                return Refuse(actor, "the flashlight is broken"); // charged, but every one broken (P5c)
             return Refuse(actor, actor.Inventory.All.Any(i => i.Def.Has(ItemHandlers.Flashlight) && i.Contents.Count > 0)
                 ? "the flashlight's batteries are flat" : "the flashlight has no batteries");
+        }
+        if (!lit && GearRefusal(actor, WorkingFlashlight(actor)!) is { } failed) // a worn flashlight may not come on (P5c)
+            return Refuse(actor, failed);
         actor.LightDrainTick = CurrentTick;
         if (actor.CarriedLight is { } index)
         {

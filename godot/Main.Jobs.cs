@@ -24,6 +24,34 @@ public partial class Main
         _sim.JobCompleted += OnJobCompleted;
         _sim.JobCollected += OnJobCollected;
         _sim.JobCancelled += OnJobCancelled;
+        _sim.GearFailed += OnGearFailed;
+        _sim.GearBroke += OnGearBroke;
+        _sim.GearWorn += OnGearWorn;
+        _sim.ItemRepaired += OnItemRepaired;
+    }
+
+    private void OnGearFailed(Actor actor, Item item)
+    {
+        if (actor == _playerActor)
+            Say($"Your {item.Def.Name} fails. It may work if you try again.");
+    }
+
+    private void OnGearBroke(Actor? actor, Item item)
+    {
+        if (actor == _playerActor || actor is null && _playerActor.Inventory.Find(item.Id) is not null)
+            Say($"Your {item.Def.Name} breaks. It won't work until it's repaired.");
+    }
+
+    private void OnGearWorn(Actor? actor, Item item, ConditionBand band)
+    {
+        if (actor == _playerActor || actor is null && _playerActor.Inventory.Find(item.Id) is not null)
+            Say($"Your {item.Def.Name} is {ConditionRules.Word(band)} now.");
+    }
+
+    private void OnItemRepaired(StationJob job, Item item, ConditionBand from)
+    {
+        if (job.WorkerId == _playerActor.Id)
+            Say($"The {item.Def.Name} is repaired, {ConditionRules.Word(from)} to {ConditionRules.Word(item.Band)}: it's waiting for you to take it.");
     }
 
     private void OnJobStarted(Actor actor, StationJob job)
@@ -36,7 +64,7 @@ public partial class Main
 
     private void OnJobCompleted(StationJob job)
     {
-        if (job.WorkerId != _playerActor.Id)
+        if (job.WorkerId != _playerActor.Id || job.Repairing is not null) // a repair says so itself
             return;
         Say(job.Boiling is { } water
             ? $"The water in the {water.Def.Name} has boiled: it's safe to drink, waiting by the fire."
@@ -47,7 +75,9 @@ public partial class Main
     {
         if (actor != _playerActor)
             return;
-        string got = job.Boiling is { } water ? $"the {water.Def.Name} of boiled water" : string.Join(", ", made.Select(YieldText));
+        string got = job.Boiling is { } water ? $"the {water.Def.Name} of boiled water"
+            : job.Repairing is { } gear ? $"the {gear.Describe()}"
+            : string.Join(", ", made.Select(YieldText));
         Say($"You take {got}." + (dropped ? " Your hands are full: some of it is at your feet." : ""));
     }
 
@@ -74,7 +104,9 @@ public partial class Main
             {
                 if (job.Done)
                     choices.Add(new MenuChoice($"Take what's ready ({job.Recipe.Name})", () => Submit(new CollectJobAction(station)),
-                        job.Boiling is { } water ? $"the {water.Def.Name}, boiled" : string.Join(", ", job.Output.Select(i => i.Describe()))));
+                        job.Boiling is { } water ? $"the {water.Def.Name}, boiled"
+                        : job.Repairing is { } gear ? gear.Describe()
+                        : string.Join(", ", job.Output.Select(i => i.Describe()))));
                 else
                     choices.Add(new MenuChoice($"Stop: {job.Recipe.Name}", () => Submit(new CancelJobAction(station)),
                         $"{job.Percent}% done; everything comes back"));
@@ -86,6 +118,11 @@ public partial class Main
                 if (recipe.Handler == Simulation.BoilHandler)
                 {
                     AddBoilChoices(choices, recipe, station);
+                    continue;
+                }
+                if (recipe.Handler == Simulation.RepairHandler)
+                {
+                    AddRepairChoices(choices, recipe, station);
                     continue;
                 }
                 string? why = _sim.JobRefusal(_playerActor, recipe, station);
@@ -109,6 +146,25 @@ public partial class Main
                 why ?? $"about {Duration(_sim.ProcessTicks(_playerActor, recipe))} over the fire: then it's safe to drink", why is null));
         }
         if (waters.Count == 0)
+            choices.Add(new MenuChoice(recipe.Name, () => { }, _sim.JobRefusal(_playerActor, recipe, station), false));
+    }
+
+    /// <summary>A repair entry for each carried item the recipe repairs that needs it, or one saying why not.</summary>
+    private void AddRepairChoices(List<MenuChoice> choices, RecipeDefinition recipe, string station)
+    {
+        ContentId id = recipe.Id;
+        var gear = _playerActor.Inventory.All.Where(i => Simulation.GearToRepair(_playerActor, recipe, i.Id) == i).ToList();
+        foreach (Item item in gear)
+        {
+            int itemId = item.Id;
+            string? why = _sim.JobRefusal(_playerActor, recipe, station, itemId);
+            int percent = ConditionRules.RepairTimePercent(item.Condition, item.Broken);
+            long ticks = _sim.ProcessTicks(_playerActor, recipe) * percent / 100;
+            string to = ConditionRules.Word(ConditionRules.BandOf(ConditionRules.RepairTo(item.Condition, item.Broken) ?? 100, false));
+            choices.Add(new MenuChoice($"{recipe.Name}: the {item.Describe()}", () => Submit(new StartJobAction(id, station, itemId)),
+                why ?? $"about {Duration(ticks)}: up to {to}", why is null));
+        }
+        if (gear.Count == 0)
             choices.Add(new MenuChoice(recipe.Name, () => { }, _sim.JobRefusal(_playerActor, recipe, station), false));
     }
 

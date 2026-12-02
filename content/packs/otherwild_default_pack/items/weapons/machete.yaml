@@ -10,3 +10,6 @@ size: hand
 mass_g: 700
 volume_ml: 900
 stacking: unique
+condition:
+  material: steel
+  ageing_per_year: 1

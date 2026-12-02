@@ -25,6 +25,12 @@ public static class ItemPlan
     {
         public bool Inside { get; } = Spec.StartsWith('>');
 
+        /// <summary>A fixed condition (0–100) for what this row places, instead of what its age would give (P5c).</summary>
+        public int? Condition { get; init; }
+
+        /// <summary>A fixed age in years for what this row places (P5c).</summary>
+        public int? Age { get; init; }
+
 
         public bool Matches(string room, string siteKind) =>
             (Sites is null || Sites.Contains(siteKind))
@@ -310,6 +316,17 @@ public static class ItemPlan
         new(Workshops, 15, ">ITM-MAT-007"),
         new(Workshops, 12, ">ITM-TOL-011"),
         new(["Store"], 60, "ITM-TOL-011", ["yard"]),
+
+        // condition and repair (P5c): the multimeter the radio's service needs, and the fixture's radio-01, a two-way
+        // radio on the yard's electrical bench, ten years old and damaged (25)
+        new(["Electrical bench"], 85, "ITM-TOL-009", ["yard"]),
+        new(Workshops, 10, ">ITM-TOL-009"),
+        new(["Electrical bench"], 100, "radio", ["yard"]) { Condition = 25, Age = 10 },
+
+        // install and activate (P5d): the main pump's regulator, the one on the island and never made, locked away in a
+        // cabinet in the yard's parts store (a yard keycard opens it, or a crowbar forces it). Last again.
+        new(["Parts store"], 100, "cabinet locked level=1", ["yard"]),
+        new(["Parts store"], 100, ">ITM-ADM-001", ["yard"]),
     ];
 
     /// <summary>Every room name the table names (a name ending '*' is a prefix), in first-use order, for the table's tests.</summary>
@@ -359,6 +376,8 @@ public static class ItemPlan
             list.Add(p);
         }
         Objective? key = works.Objectives.FirstOrDefault(o => o.Key == "monorail-key");
+        // the state each sector's sites are in: how long their gear has lain (P5c); ADM's own sites have none
+        var stateOf = works.Program.States.ToDictionary(st => st.Sector, st => st.State, StringComparer.Ordinal);
 
         foreach (Prim building in works.Prims.InOrder())
         {
@@ -372,6 +391,8 @@ public static class ItemPlan
                 string[] parts = label.Split(" · ");
                 string site = parts[0], name = parts[^1];
                 string kind = siteKinds.TryGetValue(site, out string? k) ? k : "transit";
+                string? state = siteIndex.TryGetValue(site, out int at) && works.Sites[at].Sector is { } sector
+                    && stateOf.TryGetValue(sector, out string? seeded) ? seeded : null;
                 var floor = new Floor(FreeTiles(room, furniture.TryGetValue(room.Label, out var stuff) ? stuff : null, doors), seed, label);
                 if (floor.IsEmpty)
                     continue;
@@ -388,6 +409,7 @@ public static class ItemPlan
                     {
                         foreach (Item item in Make(ledger, spec, site, seed, label, row))
                         {
+                            Age(item, seed, state, loot.Condition, loot.Age);
                             if (item.Def.Has(ItemHandlers.ParkMap) && area >= 0 && areas.SheetOrder(area) is { Count: > 0 } order)
                             {
                                 int nth = mapsIn.GetValueOrDefault(area);
@@ -410,7 +432,9 @@ public static class ItemPlan
                 if (index == 0 && rooms.Count >= ExtinguisherRooms && Roll(seed, label, -1) < ExtinguisherPercent)
                 {
                     var (x, y) = floor.Take(againstWall: true);
-                    ledger.Lay(ledger.Create(OtherwildItems.FireExtinguisher), x, y, onDeck: false);
+                    Item extinguisher = ledger.Create(OtherwildItems.FireExtinguisher);
+                    Age(extinguisher, seed, state, null, null);
+                    ledger.Lay(extinguisher, x, y, onDeck: false);
                 }
 
                 if (key is not null && key.Site == site && label == $"{key.Site} · {key.Room}")
@@ -422,6 +446,29 @@ public static class ItemPlan
             }
         }
         return ledger;
+    }
+
+    /// <summary>
+    /// Ages found gear (P5c): each piece with a condition gets years by its facility's state
+    /// (<see cref="ConditionRules.AgeRange"/>), loses its kind's ageing for each, give or take five points, and from 25
+    /// down may be broken already. Rolled on its own hash of the item's ID, so the rows' rolls are untouched. A row may
+    /// fix the condition and age instead.
+    /// </summary>
+    private static void Age(Item item, ulong seed, string? state, int? condition, int? age)
+    {
+        foreach (Item part in item.SelfAndNested())
+        {
+            if (part.Def.Condition is not { } spec)
+                continue;
+            ulong h = new StateHasher().Add(seed).Add("condition").Add(part.Id).Value;
+            var (min, max) = ConditionRules.AgeRange(state);
+            int years = age ?? min + (int)(h % (ulong)(max - min + 1));
+            int jitter = (int)((h >> 16) % 101) - 50;
+            part.AgeYears = years;
+            part.ConditionTenths = condition is int fixedAt ? fixedAt * 10 : ConditionRules.AgedTenths(spec.AgeingPerYear, years, jitter);
+            if (condition is null)
+                part.Broken = (int)((h >> 32) % 100) < ConditionRules.FoundBrokenPercent(part.Condition);
+        }
     }
 
     /// <summary>A roll of 0–99 for one row of one room.</summary>

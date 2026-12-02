@@ -184,6 +184,17 @@ internal static class DefinitionReader
         if (warmth > 0 && !Has("wearable"))
             ctx.Error(DiagnosticCodes.BadValue, f.At("warmth"), $"{ctx.Who} gives warmth when worn, so its categories need wearable.");
 
+        ItemCondition? condition = null;
+        if (f.Map("condition", false) is { } co)
+        {
+            string material = co.Token("material", true, ItemWords.Materials.ToArray()) ?? "steel";
+            int ageing = co.Int("ageing_per_year", true, 0, 100) ?? 0;
+            co.Finish();
+            condition = new ItemCondition(material, ageing);
+            if (stacking == "stack")
+                ctx.Error(DiagnosticCodes.BadValue, f.At("condition"), $"{ctx.Who} stacks, so it can't have a condition: each piece would need its own.");
+        }
+
         IReadOnlyList<string> handlers = f.Strings("handlers", false, IdRules.IsHandler, "a handler key such as light.flashlight");
         return new ItemDefinition
         {
@@ -191,7 +202,7 @@ internal static class DefinitionReader
             PackId = ctx.Namespace, SourcePath = ctx.File, SourceLine = c.Line, Handlers = handlers,
             Categories = categories, Plural = plural, Glyph = glyph, Size = size, MassG = mass, VolumeMl = volume,
             StackLimit = stackLimit, Stacking = stacking, Fill = fill, Dose = dose, UseTicks = useTicks, Wear = wear,
-            Holds = holds, ComesWith = comes, Food = food, Drink = drink, Warmth = warmth,
+            Holds = holds, ComesWith = comes, Food = food, Drink = drink, Warmth = warmth, Condition = condition,
         };
     }
 

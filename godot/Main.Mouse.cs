@@ -405,6 +405,7 @@ public partial class Main
         AddSourceChoices(choices, tile, reach);
         AddPitChoices(choices, tile, reach);
         AddJobChoices(choices, tile);
+        AddDeviceChoices(choices, tile);
         choices.Add(new MenuChoice("Look", () => Say(LookText(tile))));
         _tooltip.Visible = false;
         _menu.Open(at, GetViewportRect().Size, $"{TileTitle(tile)}  ({tile.X}, {tile.Y})", choices);
@@ -459,6 +460,7 @@ public partial class Main
         AddSourceFacts(facts, tile);
         AddPitFacts(facts, tile);
         AddJobFacts(facts, tile);
+        AddDeviceFacts(facts, tile);
 
         int ground = _sim.Terrain[tile];
         int relative = ground - _sim.StandHeight(me);

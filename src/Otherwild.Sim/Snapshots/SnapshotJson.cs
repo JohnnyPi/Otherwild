@@ -204,6 +204,13 @@ internal static class SnapshotJson
             o["litUntil"] = item.LitUntilTick;
         if (item.DrainedTick != 0)
             o["drained"] = item.DrainedTick;
+        // condition (P5c): only what differs from new, so saves of untouched gear stay as they were
+        if (item.ConditionTenths != ConditionRules.FullTenths)
+            o["condition"] = item.ConditionTenths;
+        if (item.Broken)
+            o["broken"] = true;
+        if (item.AgeYears != 0)
+            o["age"] = item.AgeYears;
         if (item.Contents.Count > 0)
             o["contents"] = new JsonArray(item.Contents.Select(i => (JsonNode?)WriteItem(i)).ToArray());
         return o;
@@ -231,7 +238,12 @@ internal static class SnapshotJson
             Lit = Opt(o, "lit", false),
             LitUntilTick = Opt(o, "litUntil", 0L),
             DrainedTick = Opt(o, "drained", 0L),
+            ConditionTenths = Opt(o, "condition", ConditionRules.FullTenths),
+            Broken = Opt(o, "broken", false),
+            AgeYears = Opt(o, "age", 0),
         };
+        if (item.ConditionTenths is < 0 or > ConditionRules.FullTenths || item.AgeYears < 0)
+            throw Bad($"item inst:{id} has condition {item.ConditionTenths} tenths and is {item.AgeYears} years old");
         if (o["contents"] is { } contents)
         {
             foreach (JsonNode? inner in Arr(contents, $"what inst:{id} holds"))

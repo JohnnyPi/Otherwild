@@ -1,0 +1,39 @@
+# P5c (not in the fixture): a worn blade, bar or shovel sharpened, cleaned, oiled and tightened on the coastal service
+# yard's workshop floor. One band up a job, as any repair; any one of the targets below.
+schema: otherwild.content/v1
+kind: recipe
+id: service-hand-tool
+name: Service a Hand Tool
+handler: process.repair
+station: STN-SALVAGE
+duration_action_seconds: 150   # 25 game minutes from worn
+inputs:
+  - item: rag
+    quantity: 1
+    mode: consume
+tools:
+  - item: tool-kit
+    quantity: 1
+    mode: retain
+targets:
+  - item: ITM-TOL-012
+    quantity: 1
+  - item: knife
+    quantity: 1
+  - item: machete
+    quantity: 1
+  - item: crowbar
+    quantity: 1
+  - item: ITM-TOL-011
+    quantity: 1
+  - item: bolt-cutters
+    quantity: 1
+  - item: wire-cutters
+    quantity: 1
+  - item: multitool
+    quantity: 1
+  - item: ITM-TOL-003
+    quantity: 1
+requirements:
+  heat: none
+  power: none

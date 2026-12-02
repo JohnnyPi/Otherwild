@@ -126,7 +126,7 @@ public class ItemCatalogTests
         // bring (P5a: palm frond, driftwood, tinder, copper wire, plastic sheeting, wild greens, reef fish, hatchet,
         // speargun, screwdriver set), and the five the hand recipes make (P5b: coconut water, coconut flesh, coconut
         // husk, raw fish fillet, woven palm mat)
-        Assert.Equal(119, registry.All<ItemDefinition>().Count());
+        Assert.Equal(120, registry.All<ItemDefinition>().Count());
         Assert.All(registry.All<ItemDefinition>(), d => Assert.True(registry.IsRuntimeReady(d.Id), $"{d.Id} isn't runtime-ready."));
     }
 
@@ -172,7 +172,8 @@ public class ItemCatalogTests
     public void SimContent_KnowsBothTheP5ContractsAndTheItemHandlers()
     {
         Assert.Equal(HandlerRegistry.Default.Contracts.Count + ItemHandlers.Contracts.Count, SimContent.Handlers.Contracts.Count);
-        Assert.False(SimContent.Handlers.TryGet("process.repair", out HandlerContract? repair) && repair.Implemented); // P5c
+        Assert.True(SimContent.Handlers.TryGet("process.repair", out HandlerContract? repair) && repair.Implemented); // P5c
+        Assert.True(SimContent.Handlers.TryGet("device.install_and_activate", out HandlerContract? device) && device.Implemented); // P5d
         Assert.True(SimContent.Handlers.TryGet(ItemHandlers.Eat, out HandlerContract? eat) && eat.Implemented);
         Assert.True(SimContent.Handlers.TryGet("resource.harvest", out HandlerContract? harvest) && harvest.Implemented); // P5a
         Assert.True(SimContent.Handlers.TryGet("process.transform", out HandlerContract? transform) && transform.Implemented); // P5b

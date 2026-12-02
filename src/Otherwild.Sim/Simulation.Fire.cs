@@ -316,9 +316,13 @@ public sealed partial class Simulation
     /// </summary>
     private int Extinguish(Actor actor, Direction direction)
     {
-        var extinguisher = actor.Inventory.All.FirstOrDefault(i => i.Def.Has(ItemHandlers.Extinguish) && i.Amount > 0);
+        var extinguisher = actor.Inventory.All.FirstOrDefault(i => i.Def.Has(ItemHandlers.Extinguish) && i.Amount > 0 && !i.Broken);
         if (extinguisher is null)
-            return Refuse(actor, actor.Inventory.HasWith(ItemHandlers.Extinguish) ? "the extinguisher is empty" : "you have no fire extinguisher");
+            return Refuse(actor, actor.Inventory.All.Any(i => i.Def.Has(ItemHandlers.Extinguish) && i.Amount > 0) ? "the extinguisher is broken"
+                : actor.Inventory.HasWith(ItemHandlers.Extinguish) ? "the extinguisher is empty" : "you have no fire extinguisher");
+        if (GearRefusal(actor, extinguisher) is { } failed) // a worn one may not fire (P5c)
+            return Refuse(actor, failed);
+        WearGear(actor, extinguisher, WearAction.Spray);
         extinguisher.Amount--;
         actor.Facing = direction;
         actor.LastMovedTick = CurrentTick;

@@ -41,9 +41,8 @@ public sealed partial class Simulation
             return $"you don't know how to {recipe.Name.ToLowerInvariant()} yet";
         if (recipe.Station != HandStation || recipe.Heat != "none" || recipe.Power != "none")
             return "that's worked at a station, not in your hands";
-        foreach (ItemQuantity tool in recipe.Tools)
-            if (actor.Inventory.Count(tool.Item) < tool.Quantity)
-                return $"you need {Quantity(tool.Item, tool.Quantity)}";
+        if (ToolsRefusal(actor, recipe.Tools) is { } tools)
+            return tools;
         foreach (ItemQuantity input in recipe.Inputs)
             if (actor.Inventory.Count(input.Item) < input.Quantity)
                 return $"you need {Quantity(input.Item, input.Quantity)}";
@@ -70,6 +69,16 @@ public sealed partial class Simulation
             return Refuse(actor, "there's no such recipe");
         if (ProcessRefusal(actor, recipe) is { } why)
             return Refuse(actor, why);
+        // the tools are tried first: worn ones may fail or break (P5c), and then nothing is used up
+        var tools = new List<Item>();
+        foreach (ItemQuantity tool in recipe.Tools)
+        {
+            if (UsableTool(actor, tool.Item) is not { } gear)
+                continue;
+            if (GearRefusal(actor, gear) is { } failed)
+                return Refuse(actor, failed);
+            tools.Add(gear);
+        }
 
         foreach (ItemQuantity input in recipe.Inputs)
             for (int k = 0; k < input.Quantity; k++)
@@ -90,6 +99,8 @@ public sealed partial class Simulation
                 }
             }
         }
+        foreach (Item gear in tools)
+            WearGear(actor, gear, ConditionRules.ActionOf(gear.Kind));
         actor.LastMovedTick = CurrentTick;
         Emit(new RecipeMadePayload(actor, recipe, made, dropped));
         return (int)Math.Min(int.MaxValue, ProcessTicks(actor, recipe));

@@ -1,0 +1,16 @@
+# The catalog's ITM-TOL-009 (P5c): the tool the radio's service needs (RCP-061). It waits at the bench with the job.
+schema: otherwild.content/v1
+kind: item
+id: ITM-TOL-009
+name: "multimeter"
+plural: "multimeters"
+glyph: "("
+description: "A yellow meter with probes on leads: finds the broken contact."
+categories: [tool]
+size: pocket
+mass_g: 300
+volume_ml: 400   # a first guess; the catalog has no volume
+stacking: unique
+condition:
+  material: plastic
+  ageing_per_year: 4

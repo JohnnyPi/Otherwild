@@ -12,3 +12,6 @@ volume_ml: 60
 stacking: unique
 use_ticks: 100
 handlers: [use.bearing]
+condition:
+  material: plastic
+  ageing_per_year: 1

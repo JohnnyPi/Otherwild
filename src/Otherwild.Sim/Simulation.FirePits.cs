@@ -60,7 +60,13 @@ public sealed partial class Simulation
         if (Map.IsIndoor(tile))
             return "not indoors";
         if (PitRules.ClearableWithTool(Cover[tile]))
-            return PitRules.ClearingTools.Any(actor.Inventory.Has) ? null : $"you need a machete or a shovel to clear the {Covers.Get(Cover[tile]).Name}";
+        {
+            if (PitRules.ClearingTools.Any(t => UsableTool(actor, t) is not null))
+                return null;
+            return PitRules.ClearingTools.Any(actor.Inventory.Has)
+                ? $"your {(actor.Inventory.Has(PitRules.Shovel) ? "shovel" : "machete")} is broken"
+                : $"you need a machete or a shovel to clear the {Covers.Get(Cover[tile]).Name}";
+        }
         if (!PitRules.Diggable(Cover[tile]))
             return $"you can't dig a pit in {Covers.Get(Cover[tile]).Name}";
         return null;
@@ -73,7 +79,7 @@ public sealed partial class Simulation
     public long DigTicks(Actor actor, TilePos tile)
     {
         ArgumentNullException.ThrowIfNull(actor);
-        long ticks = actor.Inventory.Has(PitRules.Shovel) ? PitRules.DigTicks * PitRules.ShovelPercent / 100 : PitRules.DigTicks;
+        long ticks = UsableTool(actor, PitRules.Shovel) is not null ? PitRules.DigTicks * PitRules.ShovelPercent / 100 : PitRules.DigTicks;
         if (Map.InBounds(tile) && PitRules.ClearableWithTool(Cover[tile]))
             ticks += PitRules.ClearTicks;
         return Math.Max(1, ticks * NeedEffectsOf(actor).HandsPercent / 100);
@@ -103,7 +109,17 @@ public sealed partial class Simulation
         TilePos tile = direction is { } d ? actor.Position.Offset(d) : actor.Position;
         if (DigRefusal(actor, tile) is { } why)
             return Refuse(actor, why);
+        // the tool that does the work (a shovel; or a machete clearing jungle) may fail or break first (P5c)
+        CoverType ground = Cover[tile];
+        Item? tool = UsableTool(actor, PitRules.Shovel);
+        bool clearing = PitRules.ClearableWithTool(ground);
+        if (tool is null && clearing)
+            tool = PitRules.ClearingTools.Select(t => UsableTool(actor, t)).FirstOrDefault(t => t is not null);
+        if (tool is not null && GearRefusal(actor, tool) is { } failed)
+            return Refuse(actor, failed);
         int ticks = (int)DigTicks(actor, tile); // before the pit is there: the ground it's dug in
+        if (tool is not null)
+            WearGear(actor, tool, tool.Kind == PitRules.Shovel ? WearAction.Dig : WearAction.Cut, ConditionRules.DigAgainstPercent(ground));
         var (x, y) = ToIsland(tile);
         var pit = new FirePit(x, y);
         _pits[(x, y)] = pit;

@@ -24,6 +24,9 @@ public sealed partial class Simulation
     /// <summary>The handler of a recipe that boils the water in a container the worker chooses.</summary>
     public const string BoilHandler = "process.boil";
 
+    /// <summary>The handler of a recipe that repairs a piece of gear the worker chooses, one band up (P5c).</summary>
+    public const string RepairHandler = "process.repair";
+
     /// <summary>Every job at a station, by the station's key.</summary>
     private readonly SortedDictionary<string, StationJob> _jobs = new(StringComparer.Ordinal);
 
@@ -64,9 +67,10 @@ public sealed partial class Simulation
         return $"room:{room.Id}";
     }
 
-    /// <summary>The recipes worked at stations, in ID order: the runtime-ready transforms and boils at any station but your hands.</summary>
+    /// <summary>The recipes worked at stations, in ID order: the runtime-ready transforms, boils and repairs at any station but your hands.</summary>
     public IReadOnlyList<RecipeDefinition> StationRecipes => _stationRecipes ??= Session.Content.All<RecipeDefinition>()
-        .Where(r => r.Station != HandStation && (r.Handler == TransformHandler || r.Handler == BoilHandler) && Session.Content.IsRuntimeReady(r.Id))
+        .Where(r => r.Station != HandStation && (r.Handler == TransformHandler || r.Handler == BoilHandler || r.Handler == RepairHandler)
+            && Session.Content.IsRuntimeReady(r.Id))
         .OrderBy(r => r.Id.Value, StringComparer.Ordinal)
         .ToList();
 
@@ -134,7 +138,21 @@ public sealed partial class Simulation
         return actor.Inventory.All.FirstOrDefault(Boilable);
     }
 
-    /// <summary>Why an actor couldn't start a recipe at a station now, or null if they could. <paramref name="itemId"/>: the water to boil.</summary>
+    /// <summary>
+    /// The carried gear a repair would take: this one if given, or the first that one of the recipe's targets names, has
+    /// a condition and needs it (not good already).
+    /// </summary>
+    public static Item? GearToRepair(Actor actor, RecipeDefinition recipe, int? itemId = null)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentNullException.ThrowIfNull(recipe);
+        bool Repairable(Item i) => recipe.Targets.Any(t => t.Item == i.Kind) && i.HasCondition && ConditionRules.RepairTo(i.Condition, i.Broken) is not null;
+        if (itemId is int id)
+            return actor.Inventory.Find(id) is { } chosen && Repairable(chosen) ? chosen : null;
+        return actor.Inventory.All.FirstOrDefault(Repairable);
+    }
+
+    /// <summary>Why an actor couldn't start a recipe at a station now, or null if they could. <paramref name="itemId"/>: the water to boil, or the gear to repair.</summary>
     public string? JobRefusal(Actor actor, RecipeDefinition recipe, string station, int? itemId = null)
     {
         ArgumentNullException.ThrowIfNull(actor);
@@ -156,9 +174,8 @@ public sealed partial class Simulation
             return $"{place.Name} has only just been used";
         if (recipe.Heat != "none" && !PitBurning(station))
             return "the fire isn't lit";
-        foreach (ItemQuantity tool in recipe.Tools)
-            if (actor.Inventory.Count(tool.Item) < tool.Quantity)
-                return $"you need {Quantity(tool.Item, tool.Quantity)}";
+        if (ToolsRefusal(actor, recipe.Tools) is { } tools)
+            return tools;
         foreach (ItemQuantity input in recipe.Inputs)
             if (actor.Inventory.Count(input.Item) < input.Quantity)
                 return $"you need {Quantity(input.Item, input.Quantity)}";
@@ -166,6 +183,12 @@ public sealed partial class Simulation
             return $"you need {recipe.SafeWaterMl} ml of safe water: boil some, or treat it";
         if (recipe.Handler == BoilHandler && WaterToBoil(actor, itemId) is null)
             return itemId is null ? "you have no untreated water to boil" : "there's no untreated water in that";
+        if (recipe.Handler == RepairHandler && GearToRepair(actor, recipe, itemId) is null)
+        {
+            if (itemId is int id && actor.Inventory.Find(id) is { } chosen && recipe.Targets.Any(t => t.Item == chosen.Kind) && chosen.HasCondition)
+                return $"the {chosen.Def.Name} is in good condition: it doesn't need repair";
+            return itemId is null ? "you have nothing this repairs that needs it" : "that isn't something this repairs";
+        }
         return null;
     }
 
@@ -177,7 +200,16 @@ public sealed partial class Simulation
         if (JobRefusal(actor, recipe, station, itemId) is { } why)
             return Refuse(actor, why);
 
-        var job = new StationJob(station, recipe, actor.Id, CurrentTick, ProcessTicks(actor, recipe));
+        // the tools are tried first: worn ones may fail or break, and then nothing is taken
+        foreach (ItemQuantity tool in recipe.Tools)
+            if (UsableTool(actor, tool.Item) is { } gear && GearRefusal(actor, gear) is { } failed)
+                return Refuse(actor, failed);
+
+        Item? repairing = recipe.Handler == RepairHandler ? GearToRepair(actor, recipe, itemId) : null;
+        long need = ProcessTicks(actor, recipe);
+        if (repairing is not null)
+            need = Math.Max(1, need * ConditionRules.RepairTimePercent(repairing.Condition, repairing.Broken) / 100);
+        var job = new StationJob(station, recipe, actor.Id, CurrentTick, need);
         foreach (ItemQuantity input in recipe.Inputs)
             for (int k = 0; k < input.Quantity; k++)
                 actor.Inventory.Use(input.Item);
@@ -187,7 +219,13 @@ public sealed partial class Simulation
         {
             Item water = WaterToBoil(actor, itemId)!;
             actor.Inventory.Remove(water);
-            job.Boiling = water;
+            job.Target = water;
+        }
+        if (repairing is not null)
+        {
+            actor.Inventory.Remove(repairing);
+            job.Target = repairing;
+            job.RepairFrom = repairing.Band;
         }
         if (recipe.SafeWaterMl > 0)
             job.WaterMl = DrawSafeWater(actor, recipe.SafeWaterMl);
@@ -202,7 +240,8 @@ public sealed partial class Simulation
     {
         var taken = new List<Item>();
         int left = count;
-        foreach (Item item in actor.Inventory.All.Where(i => i.Kind == kind && (!i.Def.Stacks || i.Amount > 0)).ToList())
+        foreach (Item item in actor.Inventory.All.Where(i => i.Kind == kind && !i.Broken && (!i.Def.Stacks || i.Amount > 0))
+                     .OrderByDescending(i => i.ConditionTenths).ToList())
         {
             if (left <= 0)
                 break;
@@ -279,8 +318,8 @@ public sealed partial class Simulation
         _jobs.Remove(station);
         var made = job.Recipe.Outputs.Concat(job.Recipe.Byproducts).Select(l => new GatheredYield(l.Item, l.Quantity)).ToList();
         var back = new List<Item>(job.Made);
-        if (job.Boiling is { } water)
-            back.Add(water);
+        if (job.Target is { } target)
+            back.Add(target);
         back.AddRange(job.Tools);
         bool dropped = HandOver(actor, back);
         actor.LastMovedTick = CurrentTick;
@@ -304,8 +343,8 @@ public sealed partial class Simulation
         var back = new List<Item>();
         foreach (ItemQuantity input in job.Recipe.Inputs)
             back.AddRange(MakeYield(new GatheredYield(input.Item, input.Quantity)));
-        if (job.Boiling is { } water)
-            back.Add(water); // still untreated
+        if (job.Target is { } target)
+            back.Add(target); // still untreated, or unrepaired
         back.AddRange(job.Tools);
         bool dropped = HandOver(actor, back);
         if (job.WaterMl > 0)
@@ -351,9 +390,21 @@ public sealed partial class Simulation
         job.DoneTicks = job.NeedTicks;
         if (job.Boiling is { } water)
             water.Unsafe = false;
+        if (job.Repairing is { } gear && ConditionRules.RepairTo(gear.Condition, gear.Broken) is int to)
+        {
+            gear.ConditionTenths = Math.Max(gear.ConditionTenths, to * 10);
+            gear.Broken = false;
+        }
         foreach (ItemQuantity line in job.Recipe.Outputs.Concat(job.Recipe.Byproducts))
             job.Made.AddRange(MakeYield(new GatheredYield(line.Item, line.Quantity)));
-        Session.CommitOnce(job.Id + "/completed", () => Emit(new JobCompletedPayload(job)));
+        foreach (Item tool in job.Tools)
+            WearGear(null, tool, ConditionRules.ActionOf(tool.Kind));
+        Session.CommitOnce(job.Id + "/completed", () =>
+        {
+            Emit(new JobCompletedPayload(job));
+            if (job.Repairing is { } repaired)
+                Emit(new ItemRepairedPayload(job, repaired, job.RepairFrom));
+        });
     }
 
     // ---------- saving ----------
@@ -375,8 +426,10 @@ public sealed partial class Simulation
                 ["tools"] = new JsonArray(j.Tools.Select(i => (JsonNode?)WriteItem(i)).ToArray()),
                 ["made"] = new JsonArray(j.Made.Select(i => (JsonNode?)WriteItem(i)).ToArray()),
             };
-            if (j.Boiling is { } water)
-                o["boiling"] = WriteItem(water);
+            if (j.Target is { } target)
+                o["target"] = WriteItem(target);
+            if (j.RepairFrom != ConditionBand.Good)
+                o["repairFrom"] = j.RepairFrom.ToString();
             return (JsonNode?)o;
         }).ToArray());
 
@@ -420,8 +473,12 @@ public sealed partial class Simulation
                 job.Tools.Add(ReadItem(item, Catalog, seen, made));
             foreach (JsonNode? item in Arr(o, "made"))
                 job.Made.Add(ReadItem(item, Catalog, seen, made));
-            if (o["boiling"] is { } boiling)
-                job.Boiling = ReadItem(boiling, Catalog, seen, made);
+            if ((o["target"] ?? o["boiling"]) is { } target) // "boiling": a save from P5b-2
+                job.Target = ReadItem(target, Catalog, seen, made);
+            if (o["repairFrom"] is not null)
+                job.RepairFrom = EnumOf<ConditionBand>(o, "repairFrom");
+            if ((recipe.Handler == BoilHandler || recipe.Handler == RepairHandler) != (job.Target is not null))
+                throw Bad($"the job at {station} works {recipeText} {(job.Target is null ? "on nothing" : "on an item it doesn't take")}");
             if (!_jobs.TryAdd(station, job))
                 throw Bad($"two jobs at {station}");
         }
@@ -441,8 +498,9 @@ public sealed partial class Simulation
                 AddItem(hasher, item);
             foreach (Item item in job.Made)
                 AddItem(hasher, item);
-            if (job.Boiling is { } water)
-                AddItem(hasher, water);
+            if (job.Target is { } target)
+                AddItem(hasher, target);
+            hasher.Add((int)job.RepairFrom);
         }
     }
 }

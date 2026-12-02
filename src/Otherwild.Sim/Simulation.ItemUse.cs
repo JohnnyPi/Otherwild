@@ -246,6 +246,8 @@ public sealed partial class Simulation
             case ItemUse.Listen:
                 if (!item.Charged)
                     return Refuse(actor, $"the {def.Name}'s batteries are flat");
+                if (GearRefusal(actor, item) is { } failed) // a worn radio may give nothing (P5c)
+                    return Refuse(actor, failed);
                 EmitNoise(actor.Position, ItemRules.RadioLoudness, NoiseKinds.RadioStatic, actor.Id);
                 break;
             case ItemUse.TreatWater:
@@ -286,6 +288,12 @@ public sealed partial class Simulation
             return Refuse(actor, $"the {container.Def.Name} isn't locked");
         if (!actor.Inventory.HasWith(ItemHandlers.Pry))
             return Refuse(actor, "you need a crowbar to force it");
+        Item? bar = actor.Inventory.All.Where(i => i.Def.Has(ItemHandlers.Pry) && !i.Broken).MaxBy(i => i.ConditionTenths);
+        if (bar is null)
+            return Refuse(actor, "your crowbar is broken");
+        if (GearRefusal(actor, bar) is { } failed) // a worn bar may slip or snap (P5c)
+            return Refuse(actor, failed);
+        WearGear(actor, bar, WearAction.Pry);
         container.Locked = false;
         container.IsOpen = true;
         EmitNoise(reach.At, ItemRules.PryLoudness, NoiseKinds.Prying, actor.Id);
@@ -297,7 +305,7 @@ public sealed partial class Simulation
 
     /// <summary>The flashlight that would light: the first one carried with both its batteries charged.</summary>
     private static Item? WorkingFlashlight(Actor actor) =>
-        actor.Inventory.All.FirstOrDefault(i => i.Def.Has(ItemHandlers.Flashlight) && i.Charged);
+        actor.Inventory.All.FirstOrDefault(i => i.Def.Has(ItemHandlers.Flashlight) && i.Charged && !i.Broken);
 
     /// <summary>
     /// Runs a lit flashlight's batteries down for the time since last time (1% per

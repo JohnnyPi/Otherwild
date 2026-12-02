@@ -1,7 +1,8 @@
 schema: otherwild.content/v1
 kind: item
 id: ITM-ADM-001
-name: Main Pump Regulator
+name: "main pump regulator"
+plural: "main pump regulators"
 description: Allows the primary camp water pump to operate. There is one, and it can't be made.
 categories: [part]
 size: hand

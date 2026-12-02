@@ -19,3 +19,6 @@ comes_with:
   - item: battery-d
     quantity: 2
 handlers: [light.flashlight]
+condition:
+  material: aluminium
+  ageing_per_year: 4

@@ -816,3 +816,122 @@ public sealed record JobCancelledPayload(Actor Actor, StationJob Job, bool Dropp
         subjects.Add(Job.Recipe.Id.Value);
     }
 }
+
+/// <summary><c>gear.failed</c> (<see cref="Simulation.GearFailed"/>; P5c): A damaged or failing piece of gear didn't work this once.</summary>
+public sealed record GearFailedPayload(Actor Actor, Item Item) : SimEventPayload
+{
+    public const string TypeName = "gear.failed";
+
+    public override string Type => TypeName;
+
+    public override Actor? Who => Actor;
+
+    protected override void AddSubjects(List<string> subjects) { Add(subjects, Item); }
+}
+
+/// <summary>
+/// <c>gear.broke</c> (<see cref="Simulation.GearBroke"/>; P5c): A piece of gear broke, rolled on a use from 25 down or worn to
+/// nothing; it won't work until it's repaired. The actor is null when no one was using it.
+/// </summary>
+public sealed record GearBrokePayload(Actor? Actor, Item Item) : SimEventPayload
+{
+    public const string TypeName = "gear.broke";
+
+    public override string Type => TypeName;
+
+    public override Actor? Who => Actor;
+
+    protected override void AddSubjects(List<string> subjects) { Add(subjects, Item); }
+}
+
+/// <summary><c>gear.worn</c> (<see cref="Simulation.GearWorn"/>; P5c): Use wore a piece of gear into a lower band.</summary>
+public sealed record GearWornPayload(Actor? Actor, Item Item, ConditionBand Band) : SimEventPayload
+{
+    public const string TypeName = "gear.worn";
+
+    public override string Type => TypeName;
+
+    public override Actor? Who => Actor;
+
+    protected override void AddSubjects(List<string> subjects) { Add(subjects, Item); }
+}
+
+/// <summary>
+/// <c>item.repaired</c> (<see cref="Simulation.ItemRepaired"/>; P5c): A repair job lifted a piece of gear one band, the same
+/// instance. Subjects: the gear and the job's ID.
+/// </summary>
+public sealed record ItemRepairedPayload(StationJob Job, Item Item, ConditionBand From) : SimEventPayload
+{
+    public const string TypeName = "item.repaired";
+
+    public override string Type => TypeName;
+
+    protected override void AddSubjects(List<string> subjects)
+    {
+        Add(subjects, Item);
+        subjects.Add(Job.Id);
+    }
+}
+
+/// <summary>
+/// <c>device.part-installed</c> (<see cref="Simulation.PartInstalled"/>; P5d): Someone fitted a part into a device; the item
+/// they carried is in it now, for good. Settles once under the device's and the item's IDs. Subjects: the part and the
+/// device's <c>WorldInstanceId</c>.
+/// </summary>
+public sealed record PartInstalledPayload(Actor Actor, WorldDevice Device, Item Part) : SimEventPayload
+{
+    public const string TypeName = "device.part-installed";
+
+    public override string Type => TypeName;
+
+    public override Actor? Who => Actor;
+
+    protected override void AddSubjects(List<string> subjects)
+    {
+        Add(subjects, Part);
+        subjects.Add(Device.Id);
+    }
+}
+
+/// <summary><c>device.switched</c> (<see cref="Simulation.DeviceSwitched"/>; P5d): Someone switched a device on or off. Subjects: the device's <c>WorldInstanceId</c>.</summary>
+public sealed record DeviceSwitchedPayload(Actor Actor, WorldDevice Device, bool On) : SimEventPayload
+{
+    public const string TypeName = "device.switched";
+
+    public override string Type => TypeName;
+
+    public override Actor? Who => Actor;
+
+    protected override void AddSubjects(List<string> subjects) { subjects.Add(Device.Id); }
+}
+
+/// <summary>
+/// <c>device.activated</c> (<see cref="Simulation.DeviceActivated"/>; P5d): A device started running, switched on with its
+/// parts in and power, or with its power back; while it runs it projects its kind's facts. The actor is null when the
+/// power came back by itself. Subjects: the device's <c>WorldInstanceId</c>.
+/// </summary>
+public sealed record DeviceActivatedPayload(Actor? Actor, WorldDevice Device) : SimEventPayload
+{
+    public const string TypeName = "device.activated";
+
+    public override string Type => TypeName;
+
+    public override Actor? Who => Actor;
+
+    protected override void AddSubjects(List<string> subjects) { subjects.Add(Device.Id); }
+}
+
+/// <summary>
+/// <c>device.deactivated</c> (<see cref="Simulation.DeviceDeactivated"/>; P5d): A device stopped running: switched off, or
+/// its power went (<see cref="PowerLost"/>, no actor; it's still switched on). Subjects: the device's <c>WorldInstanceId</c>.
+/// </summary>
+public sealed record DeviceDeactivatedPayload(Actor? Actor, WorldDevice Device, bool PowerLost) : SimEventPayload
+{
+    public const string TypeName = "device.deactivated";
+
+    public override string Type => TypeName;
+
+    public override Actor? Who => Actor;
+
+    protected override void AddSubjects(List<string> subjects) { subjects.Add(Device.Id); }
+}

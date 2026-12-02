@@ -17,3 +17,6 @@ fill:
   unit: "dart"
   mg_per_unit: 30000
   filled_by: tranq-dart
+condition:
+  material: steel
+  ageing_per_year: 3

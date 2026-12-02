@@ -16,3 +16,6 @@ fill:
   unit: "shell"
   mg_per_unit: 60000
   filled_by: flare-shell
+condition:
+  material: plastic
+  ageing_per_year: 2

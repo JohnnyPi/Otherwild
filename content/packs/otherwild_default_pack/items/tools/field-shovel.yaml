@@ -12,3 +12,6 @@ size: hand
 mass_g: 1100
 volume_ml: 1500   # a first guess
 stacking: unique
+condition:
+  material: steel
+  ageing_per_year: 1

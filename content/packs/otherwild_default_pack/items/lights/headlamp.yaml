@@ -19,3 +19,6 @@ comes_with:
   - item: battery-aa
     quantity: 3
 handlers: [use.switch_light, light.headlamp]
+condition:
+  material: plastic
+  ageing_per_year: 5

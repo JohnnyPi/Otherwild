@@ -66,6 +66,12 @@ public sealed record ItemDefinition : ContentDefinition
     /// <summary>How much warmth it gives when worn (points, added up over what's worn).</summary>
     public int Warmth { get; init; }
 
+    /// <summary>
+    /// Its condition, from <c>condition</c> (P5c): what it's made of, which sets how fast use wears it, and how much
+    /// condition it loses a year as it ages unused. Null for what has no condition (food, ammunition, papers).
+    /// </summary>
+    public ItemCondition? Condition { get; init; }
+
     public bool Is(string category) => Categories.Contains(category);
 
     internal override void WriteFields(CanonicalWriter w)
@@ -130,6 +136,14 @@ public sealed record ItemDefinition : ContentDefinition
         else
             w.Nothing();
         w.Field("warmth", Warmth);
+        w.Text("condition");
+        if (Condition is { } condition)
+        {
+            w.Text(condition.Material);
+            w.Number(condition.AgeingPerYear);
+        }
+        else
+            w.Nothing();
     }
 }
 
@@ -154,6 +168,12 @@ public sealed record ItemContainer(
 public sealed record ItemFood(int Kcal, int WaterMl, int AlertMinutes);
 
 /// <summary>
+/// An item's condition (P5c): the <see cref="Material"/> it's made of (<see cref="ItemWords.Materials"/>), and the
+/// condition points it loses a year as it ages (<see cref="AgeingPerYear"/>: a steel hatchet 1, a digital radio 11).
+/// </summary>
+public sealed record ItemCondition(string Material, int AgeingPerYear);
+
+/// <summary>
 /// What a drink gives, by the ml: for every <see cref="PerMl"/> ml drunk, <see cref="Kcal"/>, <see cref="WaterMl"/>
 /// and <see cref="AlertMinutes"/>, each worked out as <c>value × ml / PerMl</c>, rounded down.
 /// </summary>
@@ -175,4 +195,8 @@ public static class ItemWords
     public static IReadOnlyList<string> Sizes { get; } = Array.AsReadOnly(new[] { "pocket", "hand", "two_handed", "fixed" });
 
     public static IReadOnlyList<string> WearSlots { get; } = Array.AsReadOnly(new[] { "back", "waist", "body", "head", "hands", "feet" });
+
+    /// <summary>What an item with a condition is made of: it sets how fast use wears it (P5c).</summary>
+    public static IReadOnlyList<string> Materials { get; } =
+        Array.AsReadOnly(new[] { "steel", "aluminium", "brass", "plastic", "wood", "rubber", "glass", "ceramic", "cloth" });
 }

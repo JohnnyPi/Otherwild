@@ -18,3 +18,6 @@ comes_with:
   - item: battery-d
     quantity: 4
 handlers: [use.switch_light, light.lantern]
+condition:
+  material: plastic
+  ageing_per_year: 4

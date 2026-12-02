@@ -11,3 +11,6 @@ size: pocket
 mass_g: 400
 volume_ml: 300   # a first guess; the catalog has no volume
 stacking: unique
+condition:
+  material: steel
+  ageing_per_year: 1

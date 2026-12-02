@@ -1,8 +1,8 @@
 schema: otherwild.content/v1
 kind: device
 id: DEV-ADM-001
-name: Main Pump Power Controller
-description: Takes the main pump regulator. With power, it can be switched on.
+name: "main pump power controller"
+description: "In the coastal service yard's pump house. Takes the main pump regulator; with the yard's power, it can be switched on, and the pump house tap runs (untreated)."
 handler: device.install_and_activate
 required_parts:
   - item: ITM-ADM-001

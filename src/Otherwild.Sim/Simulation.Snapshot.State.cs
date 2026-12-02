@@ -117,6 +117,7 @@ public sealed partial class Simulation
             ["sources"] = SaveSources(),
             ["pits"] = SavePits(),
             ["jobs"] = SaveJobs(),
+            ["devices"] = SaveDevices(),
         };
     }
 
@@ -474,6 +475,8 @@ public sealed partial class Simulation
         LoadPits(o["pits"] is JsonArray pits ? pits : null);
         // the jobs at stations, after the pits they're worked at (a save from before jobs existed has none)
         LoadJobs(o["jobs"] is JsonArray jobs ? jobs : null, seen, made);
+        // what's been fitted to the devices and whether they're on (a save from before devices existed has none)
+        LoadDevices(o["devices"] is JsonArray devices ? devices : null, seen, made);
         _lightGrid = null;
     }
 

@@ -10,3 +10,6 @@ size: hand
 mass_g: 700
 volume_ml: 1200
 stacking: unique
+condition:
+  material: aluminium
+  ageing_per_year: 2

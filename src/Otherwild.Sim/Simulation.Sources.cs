@@ -128,6 +128,8 @@ public sealed partial class Simulation
             return source.Finite ? $"there's nothing left worth taking from the {source.Called}" : $"the {source.Called} has been picked clean for now";
         if (source.Kind.RequiredTool is { } tool && !actor.Inventory.Has(tool))
             return $"you need {(Catalog.Find(tool)?.WithArticle ?? tool.Value)} for that";
+        if (source.Kind.RequiredTool is { } needed && UsableTool(actor, needed) is null)
+            return $"your {Catalog.Of(needed).Name} is broken";
         return null;
     }
 
@@ -148,6 +150,10 @@ public sealed partial class Simulation
             return Refuse(actor, "there's nothing to gather there");
         if (GatherRefusal(actor, source) is { } why)
             return Refuse(actor, why);
+        // a worn tool may fail or break first (P5c), and then nothing is taken
+        Item? tool = source.Kind.RequiredTool is { } toolKind ? UsableTool(actor, toolKind) : null;
+        if (tool is not null && GearRefusal(actor, tool) is { } failed)
+            return Refuse(actor, failed);
         TilePos at = SpotOf(source)!.Value;
 
         // what this harvest gives: each line rolled from the source's own stream, so a save and reload gives the same
@@ -184,6 +190,8 @@ public sealed partial class Simulation
 
         if (at != actor.Position)
             actor.Facing = Directions.FromDelta(at.X - actor.Position.X, at.Y - actor.Position.Y);
+        if (tool is not null)
+            WearGear(actor, tool, ConditionRules.ActionOf(tool.Kind));
         EmitNoise(actor.Position, GatherLoudness, NoiseKinds.Rummaging, actor.Id);
         Emit(new ResourceGatheredPayload(actor, source, harvest, dropped));
         return (int)Math.Min(int.MaxValue, GatherTicks(actor, source));

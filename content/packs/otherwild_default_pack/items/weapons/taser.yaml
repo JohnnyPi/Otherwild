@@ -17,3 +17,6 @@ holds:
 comes_with:
   - item: battery-aa
     quantity: 2
+condition:
+  material: plastic
+  ageing_per_year: 6

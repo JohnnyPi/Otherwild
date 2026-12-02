@@ -143,3 +143,13 @@ public sealed record CollectJobAction(string Station) : ActorAction;
 
 /// <summary>Stops the job at a station within reach before it's done, taking back its inputs, tools and water (P5b).</summary>
 public sealed record CancelJobAction(string Station) : ActorAction;
+
+/// <summary>
+/// Fits a carried part into a device whose room you stand in (P5d): the main pump regulator into the main pump's power
+/// controller. <paramref name="Device"/> is the device's place in <c>Simulation.WorldDevices</c>. That very item goes in,
+/// for good.
+/// </summary>
+public sealed record InstallPartAction(int Device, int ItemId) : ActorAction;
+
+/// <summary>Switches a device whose room you stand in on (it needs its parts in, and power if its kind does) or off (P5d).</summary>
+public sealed record SwitchDeviceAction(int Device, bool On) : ActorAction;

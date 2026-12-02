@@ -96,6 +96,14 @@ public sealed partial class Simulation
             case JobCompletedPayload e: JobCompleted?.Invoke(e.Job); break;
             case JobCollectedPayload e: JobCollected?.Invoke(e.Actor, e.Job, e.Made, e.Dropped); break;
             case JobCancelledPayload e: JobCancelled?.Invoke(e.Actor, e.Job, e.Dropped); break;
+            case GearFailedPayload e: GearFailed?.Invoke(e.Actor, e.Item); break;
+            case GearBrokePayload e: GearBroke?.Invoke(e.Actor, e.Item); break;
+            case GearWornPayload e: GearWorn?.Invoke(e.Actor, e.Item, e.Band); break;
+            case ItemRepairedPayload e: ItemRepaired?.Invoke(e.Job, e.Item, e.From); break;
+            case PartInstalledPayload e: PartInstalled?.Invoke(e.Actor, e.Device, e.Part); break;
+            case DeviceSwitchedPayload e: DeviceSwitched?.Invoke(e.Actor, e.Device, e.On); break;
+            case DeviceActivatedPayload e: DeviceActivated?.Invoke(e.Actor, e.Device); break;
+            case DeviceDeactivatedPayload e: DeviceDeactivated?.Invoke(e.Actor, e.Device, e.PowerLost); break;
             case ActorActedPayload:
                 break; // a turn taken: in the ledger, with no C# event of its own
             case ExpeditionEndedPayload or IntermissionBegunPayload or IntermissionEndedPayload:

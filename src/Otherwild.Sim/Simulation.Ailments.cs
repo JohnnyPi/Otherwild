@@ -186,10 +186,12 @@ public partial class Simulation
 
     /// <summary>
     /// What water there is at a tile to drink: a river is fresh, the sea's edge salt; other water is
-    /// fresh, unless it's the open sea of an island run (at sea level).
+    /// fresh, unless it's the open sea of an island run (at sea level). A running pump's tap room is fresh too (P5d).
     /// </summary>
     public WaterSource WaterSourceAt(TilePos p)
     {
+        if (TapRunsAt(p))
+            return WaterSource.Fresh; // a running pump's tap (P5d): fresh, and untreated like any other
         if (!Map.InBounds(p) || Cover[p] is not (CoverType.ShallowWater or CoverType.DeepWater))
             return WaterSource.None;
         WaterTile w = Map.Water[p];

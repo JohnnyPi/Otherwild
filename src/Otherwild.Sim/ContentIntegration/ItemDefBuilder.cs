@@ -41,6 +41,7 @@ public static class ItemDefBuilder
             Food = d.Food is { } food ? (food.Kcal, food.WaterMl, food.AlertMinutes) : (0, 0, 0),
             Drink = d.Drink,
             Warmth = d.Warmth,
+            Condition = d.Condition,
         };
     }
 

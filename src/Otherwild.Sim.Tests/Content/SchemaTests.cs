@@ -6,6 +6,30 @@ namespace Otherwild.Sim.Tests.ContentLibrary;
 public class SchemaTests
 {
     [Fact]
+    public void AnItemsCondition_NamesItsMaterialAndAgeing_AndNeverOnAStack()
+    {
+        // P5c: gear with a condition says what it's made of and how much it loses a year
+        string radio = TestPacks.Item("radio", "stacking: unique\ncondition:\n  material: plastic\n  ageing_per_year: 11\n");
+        var result = TestPacks.LoadDefaultPack(TestPacks.Slice().With(("items/radio.yaml", radio)));
+        TestPacks.AssertLoads(result);
+        Assert.Equal(new ItemCondition("plastic", 11), result.Registry!.Get<ItemDefinition>("otherwild:radio").Condition);
+        Assert.Null(result.Registry!.Get<ItemDefinition>("otherwild:ITM-CRF-004").Condition);
+
+        foreach (string bad in new[]
+                 {
+                     "stacking: unique\ncondition:\n  material: cheese\n  ageing_per_year: 1\n",
+                     "stacking: unique\ncondition:\n  material: steel\n  ageing_per_year: 101\n",
+                     "stack_limit: 5\nstacking: stack\ncondition:\n  material: steel\n  ageing_per_year: 1\n",
+                 })
+        {
+            string item = TestPacks.Item("radio", bad);
+            TestPacks.AssertError(TestPacks.LoadDefaultPack(TestPacks.Slice().With(("items/radio.yaml", item))), DiagnosticCodes.BadValue);
+        }
+        string missing = TestPacks.Item("radio", "stacking: unique\ncondition:\n  material: steel\n");
+        TestPacks.AssertError(TestPacks.LoadDefaultPack(TestPacks.Slice().With(("items/radio.yaml", missing))), DiagnosticCodes.MissingField);
+    }
+
+    [Fact]
     public void ARecipesSafeWater_IsMillilitres_AndNoneUnlessGiven()
     {
         // P5b-2: water a recipe draws from what the worker carries, as long as it isn't untreated

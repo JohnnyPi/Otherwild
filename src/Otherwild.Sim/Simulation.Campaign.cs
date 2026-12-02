@@ -92,6 +92,7 @@ public sealed partial class Simulation
             SyncItemLights();
             AdvanceSources(); // the palms fruit and the storms wash driftwood up while nobody is about
             AdvanceJobs(); // bench jobs finish; a pot over a pit waits, its fire burnt out
+            AdvanceDevices(); // a pump left on stops if its power fails, and runs again if it comes back
             _weatherTick = to;
             _sparkTick = to;
             _fireTick = to;

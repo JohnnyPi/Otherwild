@@ -11,9 +11,9 @@ public static class SimContent
 {
     /// <summary>
     /// The content library's P5 handlers this build carries out: gathering from sources (P5a), recipes that make things and
-    /// boiling water (P5b). Before <see cref="Handlers"/>, which reads it.
+    /// boiling water (P5b), repairs (P5c), and devices that take parts and are switched on (P5d). Before <see cref="Handlers"/>, which reads it.
     /// </summary>
-    private static readonly string[] P5Implemented = ["resource.harvest", "process.transform", "process.boil"];
+    private static readonly string[] P5Implemented = ["resource.harvest", "process.transform", "process.boil", "process.repair", "device.install_and_activate"];
 
     /// <summary>The content library's P5 handlers this build carries out.</summary>
     public static IReadOnlyList<string> Implemented => P5Implemented;

@@ -11,3 +11,6 @@ mass_g: 150
 volume_ml: 150
 stacking: unique
 source_ids: [ITM-MEL-002]
+condition:
+  material: steel
+  ageing_per_year: 1

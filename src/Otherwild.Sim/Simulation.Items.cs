@@ -362,6 +362,9 @@ public sealed partial class Simulation
         hasher.Add(item.Id).Add(item.Kind.Value).Add(item.Amount).Add(item.IsOpen ? 1 : 0).Add(item.Locked ? 1 : 0)
             .Add(item.Level).Add(item.Tag?.Length ?? -1).Add(item.Contents.Count).Add(item.Unsafe ? 1 : 0)
             .Add(item.Lit ? 1 : 0).Add(item.LitUntilTick);
+        // condition (P5c): only what differs from new, so untouched gear hashes as it always has
+        if (item.ConditionTenths != ConditionRules.FullTenths || item.Broken || item.AgeYears != 0)
+            hasher.Add(item.ConditionTenths).Add(item.Broken ? 1 : 0).Add(item.AgeYears);
         foreach (var inner in item.Contents)
             AddItem(hasher, inner);
     }

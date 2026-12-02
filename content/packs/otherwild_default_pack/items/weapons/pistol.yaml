@@ -14,3 +14,6 @@ holds:
   capacity_ml: 200
   max_items: 1
   only: [magazine-9mm]
+condition:
+  material: steel
+  ageing_per_year: 2

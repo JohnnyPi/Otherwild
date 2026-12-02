@@ -47,6 +47,8 @@ public partial class Simulation
         }
         if (!item.Charged)
             return Refuse(actor, item.Contents.Count == 0 ? $"the {item.Def.Name} has no batteries" : $"the {item.Def.Name}'s batteries are flat");
+        if (GearRefusal(actor, item) is { } failed) // a worn light may not come on (P5c)
+            return Refuse(actor, failed);
         item.Lit = true;
         item.DrainedTick = CurrentTick;
         TrackLight(item);

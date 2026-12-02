@@ -138,6 +138,9 @@ public sealed record ItemDef(
     /// <summary>Warmth it gives when worn (points, added up over what's worn).</summary>
     public int Warmth { get; init; }
 
+    /// <summary>What it's made of and how fast it ages (P5c), if it has a condition; null for what doesn't.</summary>
+    public ItemCondition? Condition { get; init; }
+
     public bool Is(ItemCategory category) => (Categories & category) != 0;
 
     /// <summary>Whether it has this mechanic (<see cref="ItemHandlers"/>).</summary>
@@ -187,6 +190,30 @@ public sealed class Item
 
     /// <summary>Water from a stream or pool, not yet treated with a tablet: it may make you ill.</summary>
     public bool Unsafe { get; internal set; }
+
+    /// <summary>Whether it has a condition at all (P5c): gear its kind gives one (<see cref="ItemDef.Condition"/>).</summary>
+    public bool HasCondition => Def.Condition is not null;
+
+    /// <summary>
+    /// Its condition in tenths of a point, 0–1000 (P5c): wear takes tenths, so a steel blade wears slowly. New gear is
+    /// 1000. Meaningless for what has no condition.
+    /// </summary>
+    public int ConditionTenths { get; internal set; } = ConditionRules.FullTenths;
+
+    /// <summary>Its condition, 0–100 (100 for what has none).</summary>
+    public int Condition => HasCondition ? ConditionTenths / 10 : 100;
+
+    /// <summary>
+    /// Broken (P5c): it won't work until it's repaired. Low condition rolls into it with use (from 25 down, likelier the
+    /// lower it is), and found gear may already be.
+    /// </summary>
+    public bool Broken { get; internal set; }
+
+    /// <summary>How many years old it was when found or made (P5c): what aged it. 0 for new.</summary>
+    public int AgeYears { get; internal set; }
+
+    /// <summary>Its condition band: good, worn, damaged, failing or broken (good for what has no condition).</summary>
+    public ConditionBand Band => !HasCondition ? ConditionBand.Good : ConditionRules.BandOf(Condition, Broken);
 
     /// <summary>Giving light now: a headlamp or lantern switched on, a cracked glow stick, a burning torch.</summary>
     public bool Lit { get; internal set; }
@@ -346,6 +373,8 @@ public sealed class Item
             text += " (locked)";
         if (Unsafe && Amount > 0)
             text += " (untreated)";
+        if (Band != ConditionBand.Good)
+            text += $" ({ConditionRules.Word(Band)})";
         text += LightState();
         return text;
     }

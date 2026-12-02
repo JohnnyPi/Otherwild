@@ -16,3 +16,6 @@ fill:
   unit: "charges"
   mg_per_unit: 500000
 handlers: [fire.extinguish]
+condition:
+  material: steel
+  ageing_per_year: 4

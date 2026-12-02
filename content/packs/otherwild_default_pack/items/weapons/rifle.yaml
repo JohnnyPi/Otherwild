@@ -16,3 +16,6 @@ fill:
   unit: "rounds"
   mg_per_unit: 25000
   filled_by: rounds-308
+condition:
+  material: steel
+  ageing_per_year: 2

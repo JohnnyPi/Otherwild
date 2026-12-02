@@ -11,3 +11,6 @@ size: two_handed
 mass_g: 2200
 volume_ml: 3000   # a first guess; the catalog has no volume
 stacking: unique
+condition:
+  material: rubber
+  ageing_per_year: 3

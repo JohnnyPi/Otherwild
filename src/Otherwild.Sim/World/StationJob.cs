@@ -18,8 +18,9 @@ public sealed record StationPlace(ContentId Kind, string Key, string Name, FireP
 
 /// <summary>
 /// A timed job at a station (P5b): a recipe started there, worked on the world clock, and left there when it's done
-/// until someone collects it. Its inputs were used up when it started; the tools it needs (and, for boiling, the
-/// container of water) wait with it and come back with what it made, or when it's cancelled with the inputs.
+/// until someone collects it. Its inputs were used up when it started; the tools it needs (and the item it works on in
+/// place: the container of water being boiled, the gear being repaired) wait with it and come back with what it made,
+/// or when it's cancelled with the inputs.
 /// Its ID is <c>jobs:&lt;station&gt;:&lt;start tick&gt;</c>, and its start, completion and cancelling each settle once
 /// under that ID (<see cref="WorldSession.CommitOnce"/>).
 /// </summary>
@@ -66,8 +67,20 @@ public sealed class StationJob
     /// <summary>The tools it uses, waiting with it.</summary>
     internal List<Item> Tools { get; } = new();
 
+    /// <summary>
+    /// The item the job works on in place, the same instance back when it's done: the container of water being boiled
+    /// (<c>process.boil</c>) or the gear being repaired (<c>process.repair</c>, P5c). Null for a job that makes things.
+    /// </summary>
+    public Item? Target { get; internal set; }
+
     /// <summary>The container whose water is boiling (<c>process.boil</c>), or null.</summary>
-    public Item? Boiling { get; internal set; }
+    public Item? Boiling => Recipe.Handler == Simulation.BoilHandler ? Target : null;
+
+    /// <summary>The gear being repaired (<c>process.repair</c>), or null.</summary>
+    public Item? Repairing => Recipe.Handler == Simulation.RepairHandler ? Target : null;
+
+    /// <summary>The band the gear being repaired was in when the job started (Good for any other job).</summary>
+    public ConditionBand RepairFrom { get; internal set; }
 
     /// <summary>What it made, waiting to be collected.</summary>
     internal List<Item> Made { get; } = new();

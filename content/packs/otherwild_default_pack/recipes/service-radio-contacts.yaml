@@ -1,0 +1,28 @@
+# The fixture's RCP-061 (P5c): the radio's contacts cleaned and bridged at the coastal service yard's electrical bench.
+# A repair job lifts the radio one band, the same radio (radio-01 keeps its ID): damaged (the yard's radio is at 25)
+# to worn, then worn to good. The lower it starts, the longer it takes. The fixture's Portable Radio (ITM-TOL-018) is
+# the pack's two-way radio.
+schema: otherwild.content/v1
+kind: recipe
+id: RCP-061
+name: Service Radio Contacts
+handler: process.repair
+station: STN-REPAIR
+duration_action_seconds: 240   # 40 game minutes from worn; longer from damaged, failing or broken
+inputs:
+  - item: ITM-MAT-002
+    quantity: 1
+    mode: consume
+  - item: ITM-CRF-046
+    quantity: 1
+    mode: consume
+tools:
+  - item: ITM-TOL-009
+    quantity: 1
+    mode: retain
+targets:
+  - item: radio
+    quantity: 1
+requirements:
+  heat: none
+  power: none
