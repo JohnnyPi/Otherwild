@@ -83,82 +83,6 @@ internal sealed class TendGoal : Goal
     }
 }
 
-/// <summary>Thirst: something safe to drink from the pack (untreated only when it's bad), or fresh water within reach.</summary>
-internal sealed class DrinkGoal : Goal
-{
-    public DrinkGoal() : base("drink", Drive.Survival)
-    {
-    }
-
-    public override GoalOption Consider(BotView v)
-    {
-        int stage = v.Stage(NeedKind.Thirst);
-        if (stage == 0 || v.Self.Needs is null)
-            return GoalOption.None;
-        double urgency = ByStage(stage, 0, 0.3, 0.55, 0.85, 1.0);
-        string why = $"thirst {stage}";
-        if (Drinkable(v, stage) is not null)
-        {
-            return new GoalOption(urgency, why, _ => Steps(new RepeatStep("drink from the pack",
-                view => Drinkable(view, view.Stage(NeedKind.Thirst)) is { } drink ? new UseItemAction(drink.Id) : null,
-                view => view.Stage(NeedKind.Thirst) == 0, most: 8)));
-        }
-        if (FreshWaterNear(v, out _))
-        {
-            return new GoalOption(urgency, why, _ => Steps(new RepeatStep("drink from the water here",
-                view => FreshWaterNear(view, out Direction? toward) ? new DrinkFromAction(toward) : null,
-                view => view.Stage(NeedKind.Thirst) == 0, most: 8)));
-        }
-        return new GoalOption(urgency, $"{why}, nothing to drink", null);
-    }
-
-    private static Item? Drinkable(BotView v, int stage) =>
-        v.Find(i => Recipes.UseOf(i.Def) == ItemUse.Drink && !i.Unsafe)
-        ?? (stage >= 2 ? v.Find(i => Recipes.UseOf(i.Def) == ItemUse.Drink) : null);
-
-    /// <summary>Whether there's fresh water on the survivor's tile (<paramref name="direction"/> null) or the next one.</summary>
-    internal static bool FreshWaterNear(BotView v, out Direction? direction)
-    {
-        TilePos at = v.Self.Position;
-        direction = null;
-        if (v.Sim.WaterSourceAt(at) == WaterSource.Fresh)
-            return true;
-        foreach (Direction d in Directions.All)
-        {
-            if (v.Sim.WaterSourceAt(at.Offset(d)) == WaterSource.Fresh)
-            {
-                direction = d;
-                return true;
-            }
-        }
-        return false;
-    }
-}
-
-/// <summary>Hunger: food from the pack.</summary>
-internal sealed class EatGoal : Goal
-{
-    public EatGoal() : base("eat", Drive.Survival)
-    {
-    }
-
-    public override GoalOption Consider(BotView v)
-    {
-        int stage = v.Stage(NeedKind.Hunger);
-        if (stage == 0 || v.Self.Needs is null)
-            return GoalOption.None;
-        double urgency = ByStage(stage, 0, 0.25, 0.5, 0.85);
-        string why = $"hunger {stage}";
-        if (Food(v) is null)
-            return new GoalOption(urgency, $"{why}, nothing to eat", null);
-        return new GoalOption(urgency, why, _ => Steps(new RepeatStep("eat from the pack",
-            view => Food(view) is { } food ? new UseItemAction(food.Id) : null,
-            view => view.Stage(NeedKind.Hunger) == 0, most: 4)));
-    }
-
-    private static Item? Food(BotView v) => v.Find(i => Recipes.UseOf(i.Def) == ItemUse.Eat);
-}
-
 /// <summary>Sleep: when worn out, or at night once tired enough, and only with nothing threatening in mind.</summary>
 internal sealed class SleepGoal : Goal
 {
@@ -181,28 +105,6 @@ internal sealed class SleepGoal : Goal
         if (v.Sim.SleepBlock(v.Self) is { } block)
             return new GoalOption(urgency, $"{why}, but {block}", null);
         return new GoalOption(urgency, why, _ => Steps(new SleepStep()));
-    }
-}
-
-/// <summary>A threat in mind: how worrying it is (nearness and confidence), scaled by the personality's risk aversion.</summary>
-internal sealed class FleeGoal : Goal
-{
-    /// <summary>Below this the bot keeps on with what it's doing.</summary>
-    public const double Threshold = 0.3;
-
-    public FleeGoal() : base("flee", Drive.Survival)
-    {
-    }
-
-    public override GoalOption Consider(BotView v)
-    {
-        if (v.Threat is not { } threat)
-            return GoalOption.None;
-        double urgency = Math.Clamp(threat.Worry / 100.0 * v.Bot.Profile.RiskAversion, 0, 1);
-        if (urgency < Threshold)
-            return GoalOption.None;
-        return new GoalOption(urgency, $"{threat.What} {FleeStep.Chebyshev(v.Self.Position, threat.At)} m away",
-            _ => Steps(new FleeStep()));
     }
 }
 

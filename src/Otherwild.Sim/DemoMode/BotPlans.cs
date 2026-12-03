@@ -182,18 +182,22 @@ internal sealed class WalkStep : PlanStep
     private readonly double _x, _y;
     private readonly Func<BotView, bool> _arrived;
     private readonly string _describe;
+    private readonly int _tolerance;
     private GoToController? _goTo;
     private TilePos _goal;
     private double _best = double.MaxValue;
     private int _sinceBetter;
     private int _blocked;
 
-    public WalkStep(double x, double y, string describe, Func<BotView, bool> arrived)
+    /// <param name="tolerance">How near the path-finder takes it, in tiles: 1 when beside the place will do (water, a
+    /// source, a pit), 0 when it must stand on it (a hiding place).</param>
+    public WalkStep(double x, double y, string describe, Func<BotView, bool> arrived, int tolerance = 1)
     {
         _x = x;
         _y = y;
         _describe = describe;
         _arrived = arrived;
+        _tolerance = Math.Max(0, tolerance);
     }
 
     public override string Describe => _describe;
@@ -212,7 +216,7 @@ internal sealed class WalkStep : PlanStep
         else if (++_sinceBetter > StallTurns)
             return StepOutcome.Fail("made no progress");
         _goal = view.ClampedLocal(_x, _y);
-        _goTo ??= new GoToController(() => _goal, 1);
+        _goTo ??= new GoToController(() => _goal, _tolerance);
         ActorAction action = _goTo.Decide(view.Self, view.Sim) ?? new WaitAction(view.Self.Movement.StepTicks);
         if (action is WaitAction)
         {
@@ -273,5 +277,110 @@ internal sealed class ExtractStep : PlanStep
     {
         view.Bot.RequestExtraction(_route);
         return StepOutcome.Run(new WaitAction(view.Self.Movement.StepTicks));
+    }
+}
+
+/// <summary>
+/// Gathers once from a source within reach (D2), by its handle; fails with the sim's own reason if it can't (no tool,
+/// picked clean, out of reach). When it turns out picked clean, the bot remembers that for a while.
+/// </summary>
+internal sealed class GatherStep : PlanStep
+{
+    /// <summary>A source found picked clean is left alone this long (a game day).</summary>
+    public const long EmptyForTicks = WorldClock.TicksPerGameDay;
+
+    private readonly int _index;
+    private readonly string _name;
+    private long? _issuedTick;
+
+    public GatherStep(int index, string name)
+    {
+        _index = index;
+        _name = name;
+    }
+
+    public override string Describe => $"gather from the {_name}";
+
+    public override StepOutcome Advance(BotView view)
+    {
+        if (_issuedTick is { } issued)
+            return view.Bot.RefusedSince(issued) is { } refused ? Failed(view, refused) : StepOutcome.Done;
+        if (view.Sim.Sources?.At(_index) is not { } source)
+            return StepOutcome.Fail($"the {_name} is gone");
+        if (view.Sim.GatherRefusal(view.Self, source) is { } why)
+            return Failed(view, why);
+        _issuedTick = view.Now;
+        return StepOutcome.Run(new GatherAction(_index));
+    }
+
+    private StepOutcome Failed(BotView view, string why)
+    {
+        if ((why.Contains("picked clean", StringComparison.Ordinal) || why.Contains("nothing left", StringComparison.Ordinal))
+            && view.Bot.Memory.Source(_index) is { } known)
+            known.EmptyUntil = view.Now + EmptyForTicks;
+        return StepOutcome.Fail(why);
+    }
+}
+
+/// <summary>Waits a game minute at a time until something holds, failing if it takes longer than allowed or a condition says to give up.</summary>
+internal sealed class WaitUntilStep : PlanStep
+{
+    private readonly Func<BotView, bool> _until;
+    private readonly Func<BotView, string?>? _giveUp;
+    private readonly long _mostTicks;
+    private readonly string _describe;
+    private long? _since;
+
+    public WaitUntilStep(string describe, Func<BotView, bool> until, long mostTicks, Func<BotView, string?>? giveUp = null)
+    {
+        _describe = describe;
+        _until = until;
+        _mostTicks = mostTicks;
+        _giveUp = giveUp;
+    }
+
+    public override string Describe => _describe;
+
+    public override StepOutcome Advance(BotView view)
+    {
+        _since ??= view.Now;
+        if (_until(view))
+            return StepOutcome.Done;
+        if (_giveUp?.Invoke(view) is { } why)
+            return StepOutcome.Fail(why);
+        if (view.Now - _since.Value > _mostTicks)
+            return StepOutcome.Fail("waited too long");
+        return StepOutcome.Run(new WaitAction(WorldClock.TicksPerGameMinute));
+    }
+}
+
+/// <summary>Moves off a tile onto any free one beside it (off a fire pit before lighting it, say); done at once if it needn't.</summary>
+internal sealed class StepOffStep : PlanStep
+{
+    private readonly Func<BotView, bool> _needed;
+    private readonly string _describe;
+    private bool _moved;
+
+    public StepOffStep(string describe, Func<BotView, bool> needed)
+    {
+        _describe = describe;
+        _needed = needed;
+    }
+
+    public override string Describe => _describe;
+
+    public override StepOutcome Advance(BotView view)
+    {
+        if (_moved || !_needed(view))
+            return StepOutcome.Done;
+        foreach (Direction d in Directions.All)
+        {
+            if (view.Sim.CanMove(view.Self, d))
+            {
+                _moved = true;
+                return StepOutcome.Run(new MoveAction(d));
+            }
+        }
+        return StepOutcome.Fail("nowhere to step aside to");
     }
 }

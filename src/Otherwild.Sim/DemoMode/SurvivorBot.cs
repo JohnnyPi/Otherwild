@@ -112,9 +112,11 @@ public sealed record DecisionRecord(long Tick, string Clock, string Goal, Drive 
 /// into a short plan of actions. A need in the red wins whatever the weights (<see cref="RedUrgency"/>). Every choice
 /// goes to the decision trace with the drives' scores and why the last plan ended.
 /// <para>
-/// D1 is the core: the goals it has act on what the survivor carries and what's within reach (drink, eat, tend wounds,
-/// sleep, flee, explore its map, take a known way off). Finding water and food, fires and shelter come with D2; looting,
-/// crafting and repairs with D3; leads and missions with D4. It isn't saved: a demo save hands the survivor to a player.
+/// D1 was the core (tend wounds, sleep, explore its own map, take a known way off). D2 added survival: it remembers the
+/// water, sources and fire pits it has seen (<see cref="BotMemory"/>), walks back to water to drink, fill and treat, gathers
+/// food it can harvest, fetches firewood in the evening, makes a fire at nightfall, boils and cooks at it with a pot, and
+/// hides in thick cover or runs from a threat. Looting, crafting and repairs come with D3; leads and missions with D4. It
+/// isn't saved: a demo save hands the survivor to a player.
 /// </para>
 /// </summary>
 public sealed class SurvivorBot : IActorController, IWindowShiftListener
@@ -159,12 +161,25 @@ public sealed class SurvivorBot : IActorController, IWindowShiftListener
         _trace = trace;
         _goals =
         [
-            new TendGoal(), new FleeGoal(), new DrinkGoal(), new EatGoal(), new SleepGoal(),
+            new TendGoal(), new FleeGoal(), new DrinkGoal(), new EatGoal(), new CampGoal(), new CookGoal(), new SleepGoal(),
+            new RefillGoal(), new FuelGoal(), new ForageGoal(),
             new ExploreGoal(), new MissionGoal(), new ExtractGoal(), new RestGoal(),
         ];
     }
 
     public PersonalityProfile Profile { get; }
+
+    /// <summary>The places it has seen: water, sources, fire pits (D2).</summary>
+    internal BotMemory Memory { get; } = new();
+
+    /// <summary>Spots of fresh water it remembers.</summary>
+    public int KnownWater => Memory.WaterCount;
+
+    /// <summary>Resource sources it remembers.</summary>
+    public int KnownSources => Memory.SourceCount;
+
+    /// <summary>Fire pits it remembers (its own included).</summary>
+    public int KnownPits => Memory.Pits.Count;
 
     public (double X, double Y) Home { get; }
 
@@ -233,10 +248,11 @@ public sealed class SurvivorBot : IActorController, IWindowShiftListener
             _memory.Forget(now);
             threat = RememberedThreat(self, now);
         }
+        Memory.Survey(sim, self, AllSeeing);
         var view = new BotView(this, self, sim, threat);
 
-        // a reflex, not a plan: nobody stands in a fire
-        if (sim.FleeFire(self, Simulation.FireFearHuman) is { } away)
+        // a reflex, not a plan: nobody stands in a fire, or by one that isn't in a pit (a pit fire spreads to nothing)
+        if (InDangerFromFire(self, sim) && sim.FleeFire(self, Simulation.FireFearHuman) is { } away)
             return away;
 
         var options = new (Goal Goal, GoalOption Option, double Score)[_goals.Length];
@@ -300,6 +316,22 @@ public sealed class SurvivorBot : IActorController, IWindowShiftListener
         }
         _listening?.Dispose();
         _listening = null;
+    }
+
+    /// <summary>On a burning tile, or within reach of a fire that isn't a pit's.</summary>
+    private static bool InDangerFromFire(Actor self, Simulation sim)
+    {
+        TilePos at = self.Position;
+        for (int dy = -Simulation.FireFearHuman; dy <= Simulation.FireFearHuman; dy++)
+        {
+            for (int dx = -Simulation.FireFearHuman; dx <= Simulation.FireFearHuman; dx++)
+            {
+                var t = new TilePos(at.X + dx, at.Y + dy);
+                if (sim.FireAt(t) is not null && (t == at || sim.PitAt(t) is null))
+                    return true;
+            }
+        }
+        return false;
     }
 
     private double Score(Goal goal, GoalOption option)

@@ -75,7 +75,8 @@ public sealed record CharacterSpec(string Name, AttributeScores Attributes, Skil
     /// <summary>
     /// The default kit: the testbed survivor's (a daypack with a first aid kit and a rope, three flares, a flashlight),
     /// plus a full water bottle, a full canteen, two energy bars and a lighter, so a demo survivor isn't dying of thirst
-    /// before its first plan. A placeholder until the shipwreck start's cargo (P7).
+    /// before its first plan; and (D2) a hatchet, a knife and a tube of water tablets, so it can gather coconuts and
+    /// firewood and make water safe. A placeholder until the shipwreck start's cargo (P7).
     /// </summary>
     public static IReadOnlyList<(ContentId Kind, int Count)> DefaultKit { get; } =
     [
@@ -84,6 +85,9 @@ public sealed record CharacterSpec(string Name, AttributeScores Attributes, Skil
         (OtherwildItems.Canteen, 1),
         (OtherwildItems.EnergyBar, 2),
         (OtherwildItems.Lighter, 1),
+        (BotKit.Hatchet, 1),
+        (OtherwildItems.Knife, 1),
+        (OtherwildItems.WaterTablets, 1),
     ];
 
     /// <summary>The default survivor: average attributes, the testbed survivor's skills, the default kit.</summary>

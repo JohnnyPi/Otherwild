@@ -52,6 +52,15 @@ public sealed record DemoRunResult
     public int GearBroken { get; init; }
     public int GearFailures { get; init; }
     public int PitsDug { get; init; }
+
+    /// <summary>Bottles and canteens filled from a stream or pool.</summary>
+    public int WaterFills { get; init; }
+
+    /// <summary>Spots of fresh water the bot remembered at the end (D2).</summary>
+    public int KnownWater { get; init; }
+
+    /// <summary>Resource sources the bot remembered at the end (D2).</summary>
+    public int KnownSources { get; init; }
     public int FiresLit { get; init; }
     public int JobsStarted { get; init; }
     public int JobsDone { get; init; }
@@ -135,6 +144,9 @@ public sealed record DemoRunResult
             ["gearBroken"] = GearBroken,
             ["gearFailures"] = GearFailures,
             ["pitsDug"] = PitsDug,
+            ["waterFills"] = WaterFills,
+            ["knownWater"] = KnownWater,
+            ["knownSources"] = KnownSources,
             ["firesLit"] = FiresLit,
             ["jobsStarted"] = JobsStarted,
             ["jobsDone"] = JobsDone,
@@ -375,6 +387,9 @@ public static class DemoRun
             GearBroken = tally.GearBroken,
             GearFailures = tally.GearFailures,
             PitsDug = tally.PitsDug,
+            WaterFills = tally.WaterFills,
+            KnownWater = bot?.KnownWater ?? 0,
+            KnownSources = bot?.KnownSources ?? 0,
             FiresLit = tally.FiresLit,
             JobsStarted = tally.JobsStarted,
             JobsDone = tally.JobsDone,
@@ -424,6 +439,7 @@ internal sealed class DemoTally
     public int GearBroken { get; private set; }
     public int GearFailures { get; private set; }
     public int PitsDug { get; private set; }
+    public int WaterFills { get; private set; }
     public int FiresLit { get; private set; }
     public int JobsStarted { get; private set; }
     public int JobsDone { get; private set; }
@@ -484,6 +500,9 @@ internal sealed class DemoTally
                 break;
             case FirePitDugPayload dug when Theirs(dug.Actor):
                 PitsDug++;
+                break;
+            case WaterFilledPayload filled when Theirs(filled.Actor):
+                WaterFills++;
                 break;
             case KindledPayload kindled when kindled.Caught && Theirs(kindled.Actor):
                 FiresLit++;
