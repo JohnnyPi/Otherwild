@@ -8,7 +8,7 @@ namespace Otherwild.Sim.Tests;
 
 /// <summary>
 /// P5b: hand recipes, worked at once with what you carry: inputs used up, tools kept, outputs and byproducts made,
-/// nothing changed if it's refused.
+/// nothing changed if it's refused. D2b adds three that make tinder with a knife.
 /// </summary>
 public class ProcessTests
 {
@@ -16,6 +16,9 @@ public class ProcessTests
     private static readonly ContentId FilletFish = new("otherwild:RCP-007");
     private static readonly ContentId CoconutCordage = new("otherwild:RCP-023");
     private static readonly ContentId PalmMat = new("otherwild:RCP-029");
+    private static readonly ContentId ShredHusk = new("otherwild:shred-coconut-husk");
+    private static readonly ContentId ShaveStick = new("otherwild:shave-stick-tinder");
+    private static readonly ContentId ShaveBranch = new("otherwild:shave-branch-tinder");
 
     private static readonly ContentId CoconutWater = new("otherwild:ITM-CRF-018");
     private static readonly ContentId CoconutFlesh = new("otherwild:ITM-CRF-069");
@@ -26,6 +29,8 @@ public class ProcessTests
     private static readonly ContentId Frond = new("otherwild:ITM-CRF-003");
     private static readonly ContentId VineFiber = new("otherwild:ITM-CRF-004");
     private static readonly ContentId Mat = new("otherwild:ITM-CRF-025");
+    private static readonly ContentId Branch = new("otherwild:ITM-CRF-005");
+    private static readonly ContentId DryTinder = new("otherwild:ITM-CRF-006");
 
     /// <summary>Does its actions in order, then waits.</summary>
     private sealed class Script(params ActorAction[] actions) : IActorController
@@ -54,8 +59,31 @@ public class ProcessTests
     public void TheHandRecipes_AreTheRuntimeReadyTransformsAtYourHands()
     {
         var (sim, _) = Field();
-        Assert.Equal(new[] { "otherwild:RCP-006", "otherwild:RCP-007", "otherwild:RCP-022", "otherwild:RCP-023", "otherwild:RCP-029" },
+        Assert.Equal(new[]
+            {
+                "otherwild:RCP-006", "otherwild:RCP-007", "otherwild:RCP-022", "otherwild:RCP-023", "otherwild:RCP-029",
+                "otherwild:shave-branch-tinder", "otherwild:shave-stick-tinder", "otherwild:shred-coconut-husk",
+            },
             sim.HandRecipes.Select(r => r.Id.Value));
+    }
+
+    [Fact]
+    public void AKnife_MakesTinder_FromAHuskAStickOrABranch()
+    {
+        foreach (var (recipe, input, made) in new[] { (ShredHusk, Husk, 2), (ShaveStick, OtherwildItems.Stick, 1), (ShaveBranch, Branch, 2) })
+        {
+            var (sim, you) = Field(new ProcessAction(recipe));
+            Give(sim, you, input);
+            Assert.Equal("you need a knife", sim.ProcessRefusal(you, Recipe(recipe)));
+            Give(sim, you, OtherwildItems.Knife);
+            Assert.Null(sim.ProcessRefusal(you, Recipe(recipe)));
+            sim.RunUntil(100 * 60);
+            Assert.Equal(0, you.Inventory.Count(input));
+            Assert.Equal(made, you.Inventory.Count(DryTinder));
+            Assert.Equal(1, you.Inventory.Count(OtherwildItems.Knife)); // the knife is kept
+        }
+        Assert.Equal((10, true), PitRules.FuelOf(DryTinder)!.Value);
+        Assert.True(PitRules.FuelOf(OtherwildItems.Rag)!.Value.Tinder, "a dry rag catches from a lighter too");
     }
 
     [Fact]

@@ -384,3 +384,119 @@ internal sealed class StepOffStep : PlanStep
         return StepOutcome.Fail("nowhere to step aside to");
     }
 }
+
+/// <summary>
+/// Lays a fire in the pit within reach (D2b): tinder first (carried, else made by hand from a husk, stick or branch, else
+/// gathered), then wood, until the pit holds <see cref="BotKit.CampFuelSteps"/>. With a source in reach (a staged camp),
+/// the wood comes from the source a gather at a time, and the wood it came carrying is kept back until the source is
+/// picked clean; anything a gather left at its feet (the pack was full) is picked up and laid. Done once the pit is laid,
+/// or once there's nothing more to lay and the pit has tinder and at least <see cref="BotKit.LightFuelSteps"/>; fails
+/// short of that.
+/// </summary>
+internal sealed class FuelPitStep : PlanStep
+{
+    /// <summary>Actions it takes at most before settling for what's laid.</summary>
+    public const int MostActions = 40;
+
+    private readonly string _describe;
+    private readonly int? _source;
+    private int? _keepSteps;
+    private bool _sourceDone;
+    private long? _issuedTick;
+    private bool _issuedGather;
+    private int _actions;
+
+    /// <param name="source">The handle of the source to gather wood from, or null to lay only what it carries.</param>
+    public FuelPitStep(string describe, int? source)
+    {
+        _describe = describe;
+        _source = source;
+    }
+
+    public override string Describe => _describe;
+
+    public override StepOutcome Advance(BotView view)
+    {
+        if (BotKit.PitWithinReach(view) is not { } pit || view.Sim.TileOf(pit) is not { } tile)
+            return StepOutcome.Fail("no fire pit within reach");
+        if (_issuedTick is { } issued && view.Bot.RefusedSince(issued) is { } why)
+        {
+            if (!_issuedGather)
+                return Ready(view, pit) ? StepOutcome.Done : StepOutcome.Fail(why);
+            SourceSpent(view, why);
+        }
+        _issuedTick = null;
+        _issuedGather = false;
+        view.Bot.Memory.RememberPit(pit.X, pit.Y);
+        if (pit.Tinder && view.Sim.FuelIn(pit) >= BotKit.CampFuelSteps)
+            return StepOutcome.Done;
+        if (_actions >= MostActions)
+            return Ready(view, pit) ? StepOutcome.Done : StepOutcome.Fail("couldn't lay enough to light");
+        _keepSteps ??= _source is null ? 0 : BotKit.WoodSteps(view);
+        Direction? way = tile == view.Self.Position ? null : BotKit.WayTo(view, tile);
+        if (tile != view.Self.Position && way is null)
+            return StepOutcome.Fail("the pit is out of reach");
+        if (Next(view, pit, way) is not { } action)
+            return Ready(view, pit) ? StepOutcome.Done : StepOutcome.Fail(pit.Tinder ? "too little wood to light" : "no tinder");
+        _actions++;
+        _issuedTick = view.Now;
+        _issuedGather = action is GatherAction;
+        return StepOutcome.Run(action);
+    }
+
+    /// <summary>Tinder and enough besides to be worth lighting.</summary>
+    private static bool Ready(BotView view, FirePit pit) => pit.Tinder && view.Sim.FuelIn(pit) >= BotKit.LightFuelSteps;
+
+    private ActorAction? Next(BotView v, FirePit pit, Direction? way)
+    {
+        // fuel a gather left at its feet: pick it up first
+        foreach (WorldItem lying in v.Sim.ItemsAt(v.Self.Position))
+        {
+            if (PitRules.FuelOf(lying.Item.Kind) is not null && v.Self.Inventory.PlaceFor(lying.Item).Ok)
+                return new PickUpAction(lying.Item.Id);
+        }
+        if (!pit.Tinder)
+        {
+            if (BotKit.Tinder(v) is { } tinder)
+                return new FeedPitAction(tinder.Id, way);
+            if (BotKit.TinderRecipe(v) is { } recipe)
+                return new ProcessAction(recipe.Id);
+            return Gather(v);
+        }
+        int wood = BotKit.WoodSteps(v);
+        if (wood > (_keepSteps ?? 0) || SourceLeft(v) is null)
+            return BotKit.Wood(v) is { } piece ? new FeedPitAction(Spare(v, wood) ?? piece.Id, way) : null;
+        return Gather(v);
+    }
+
+    /// <summary>A carried piece of wood no bigger than what's spare above the wood kept back, or null.</summary>
+    private int? Spare(BotView v, int wood)
+    {
+        int spare = wood - (_keepSteps ?? 0);
+        return v.Find(i => PitRules.FuelOf(i.Kind) is { Tinder: false } fuel && fuel.Steps <= spare)?.Id;
+    }
+
+    /// <summary>The source, if it can still be gathered from now.</summary>
+    private SourceInstance? SourceLeft(BotView v)
+    {
+        if (_sourceDone || _source is not { } index || v.Sim.Sources?.At(index) is not { } source)
+            return null;
+        if (v.Sim.GatherRefusal(v.Self, source) is { } why)
+        {
+            SourceSpent(v, why);
+            return null;
+        }
+        return source;
+    }
+
+    private ActorAction? Gather(BotView v) => SourceLeft(v) is { } source ? new GatherAction(source.Index) : null;
+
+    /// <summary>The source can't be gathered from any more; if it's picked clean, the bot remembers that for a while.</summary>
+    private void SourceSpent(BotView v, string why)
+    {
+        _sourceDone = true;
+        if ((why.Contains("picked clean", StringComparison.Ordinal) || why.Contains("nothing left", StringComparison.Ordinal))
+            && _source is { } index && v.Bot.Memory.Source(index) is { } known)
+            known.EmptyUntil = v.Now + GatherStep.EmptyForTicks;
+    }
+}

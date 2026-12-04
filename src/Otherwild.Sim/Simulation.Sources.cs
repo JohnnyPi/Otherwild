@@ -346,6 +346,8 @@ public sealed partial class Simulation
                 return ground is GroundCover.Dense or GroundCover.Sparse or GroundCover.Fern or GroundCover.Cloud;
             case SourceTerrain.ForestMargin:
                 return ground is GroundCover.Grass or GroundCover.TallGrass or GroundCover.Fern or GroundCover.Sparse or GroundCover.Scrub;
+            case SourceTerrain.DryWoodland:
+                return ground is GroundCover.Sparse or GroundCover.Scrub or GroundCover.Dense;
             case SourceTerrain.ReefShallows:
                 if (ground is not (GroundCover.Shallow or GroundCover.Reef))
                     return false;

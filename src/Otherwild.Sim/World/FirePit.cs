@@ -90,7 +90,7 @@ public static class PitRules
         [OtherwildItems.Stick] = (90, false),
         [new ContentId("otherwild:ITM-CRF-010")] = (45, false), // a coconut husk
         [new ContentId("otherwild:ITM-CRF-003")] = (20, false), // a palm frond
-        [OtherwildItems.Rag] = (20, false),
+        [OtherwildItems.Rag] = (20, true), // a dry rag catches from a lighter (D2b)
         [new ContentId("otherwild:ITM-CRF-006")] = (10, true), // a handful of dry tinder
     };
 

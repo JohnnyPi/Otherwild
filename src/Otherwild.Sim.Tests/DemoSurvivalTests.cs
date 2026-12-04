@@ -11,7 +11,8 @@ namespace Otherwild.Sim.Tests;
 
 /// <summary>
 /// Demo mode D2, the survival behaviours: the bot remembers water it has seen and walks back to it, fills and treats its
-/// bottles and drinks safe; lays and lights a fire at nightfall; boils untreated water at its fire with a pot; gathers
+/// bottles and drinks safe; lays and lights a fire at nightfall (making tinder with its knife if it has none, and near a
+/// wood source camping beside it and gathering as it goes, D2b); boils untreated water at its fire with a pot; gathers
 /// coconuts from a palm stand it knows when hungry; and hides in thick cover from a threat that's still well off.
 /// </summary>
 public class DemoSurvivalTests
@@ -20,6 +21,7 @@ public class DemoSurvivalTests
     private static readonly ContentId Tinder = new("otherwild:ITM-CRF-006");
     private static readonly ContentId Hatchet = new("otherwild:ITM-TOL-012");
     private static readonly ContentId Pot = new("otherwild:ITM-SUR-005");
+    private static readonly ContentId Husk = new("otherwild:ITM-CRF-010");
 
     /// <summary>A bot on a small plain map of grass, in full light (or at an hour of the night), with a kit and needs.</summary>
     private static (Simulation Sim, Actor You, SurvivorBot Bot, List<DecisionRecord> Trace) OnMap(WorldMap map, TilePos at,
@@ -85,6 +87,67 @@ public class DemoSurvivalTests
         Assert.NotNull(sim.FireAt(at));
         Assert.Equal(1, Math.Max(Math.Abs(at.X - you.Position.X), Math.Abs(at.Y - you.Position.Y))); // it stays beside it
         Assert.Equal(1, bot.KnownPits);
+    }
+
+    [Fact]
+    public void WithNoTinder_ItShredsAHuskWithItsKnife_ThenLaysAndLightsTheFire()
+    {
+        var (sim, you, _, trace) = OnMap(new WorldMap(30, 20), new TilePos(10, 10), Personality.Cautious,
+            [(OtherwildItems.Daypack, 1), (OtherwildItems.Lighter, 1), (OtherwildItems.Knife, 1), (Husk, 1), (Driftwood, 2)], hour: 21);
+
+        Play(sim, you, 180);
+
+        DecisionRecord camp = Assert.Single(trace, d => d.Goal == "make camp");
+        Assert.Equal(new[] { "dig a fire pit beside it", "lay tinder and wood", "light it", "see it catch" }, camp.Plan.ToArray());
+        FirePit pit = Assert.Single(sim.Pits);
+        Assert.NotNull(sim.FireAt(sim.TileOf(pit)!.Value));
+        Assert.Equal(0, you.Inventory.Count(Husk)); // shredded into two handfuls of tinder
+        Assert.Equal(1, you.Inventory.Count(Tinder)); // one laid, one left over
+    }
+
+    [Fact]
+    public void NearAWoodSource_ItDoesntHaulWood_AndAtNightCampsBesideIt_GatheringAsItGoes()
+    {
+        IslandWorld world = TestIslands.World("Default");
+        SourceInstance understory = SourcePlan.Build(world, TestContent.Registry).All
+            .First(s => s.Id.Contains(":source.SRC-007:", StringComparison.Ordinal));
+        var trace = new List<DecisionRecord>();
+        var bot = new SurvivorBot(Personalities.Of(Personality.Cautious), (understory.AnchorX, understory.AnchorY), allSeeing: true, trace: trace.Add);
+        // a light, the tools, one log and no tinder
+        var kit = new List<(ContentId Kind, int Count)> { (OtherwildItems.Daypack, 1), (OtherwildItems.Lighter, 1), (Hatchet, 1), (OtherwildItems.Knife, 1), (Driftwood, 1) };
+        Simulation sim = IslandExpedition.Start(TestContent.NewSession(), world, TestIslands.Chunker("Default"),
+            new IslandStart(understory.AnchorX, understory.AnchorY, RunSeed: 5, StartHour: 16), bot, FeatureIndex.Build(world),
+            new Loadout("Test survivor", Skills.None, kit));
+        sim.SetWeather(WeatherSettings.Clear);
+        Actor you = sim.Actors.Single();
+        sim.UseNeeds(you, new NeedsStart(HungerKcal: 0, ThirstMl: 0, AwakeMinutes: 0));
+        void PlayOn(int seconds)
+        {
+            long until = sim.CurrentTick + Ticks.FromSeconds(seconds);
+            while (sim.CurrentTick < until && !you.IsGone)
+            {
+                Assert.Equal(StepResult.Acted, sim.Step());
+                sim.Session.Island!.Follow(sim, you);
+            }
+        }
+
+        // the afternoon: the understory gives tinder and wood close by, so nothing to fetch for the night
+        PlayOn(60);
+        Assert.True(bot.KnownSources >= 1);
+        Assert.DoesNotContain(trace, d => d.Goal == "gather firewood");
+
+        // nightfall: it walks to the wood, digs a pit beside it, and lays the fire from it
+        sim.SetTimeOfDay(21);
+        PlayOn(600);
+
+        DecisionRecord camp = trace.First(d => d.Goal == "make camp");
+        Assert.Contains("wood to gather at the", camp.Why, StringComparison.Ordinal);
+        Assert.StartsWith("walk to the", camp.Plan[0]);
+        Assert.Equal(new[] { "step off the pit", "dig a fire pit beside it" }, camp.Plan.Skip(1).Take(2).ToArray());
+        Assert.StartsWith("lay a fire from the", camp.Plan[3]);
+        Assert.Equal(new[] { "light it", "see it catch" }, camp.Plan.Skip(4).ToArray());
+        Assert.Contains(sim.Pits, p => sim.TileOf(p) is { } t && sim.FireAt(t) is not null);
+        Assert.True(sim.Sources!.All.Sum(s => s.Harvests) >= 1, "it gathered at the fire");
     }
 
     [Fact]

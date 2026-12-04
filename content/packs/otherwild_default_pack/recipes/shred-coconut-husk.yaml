@@ -1,0 +1,22 @@
+# D2b (not in the catalog): a husk's dry fibre teased out with a knife makes good tinder.
+schema: otherwild.content/v1
+kind: recipe
+id: shred-coconut-husk
+name: Shred Coconut Husk
+handler: process.transform
+station: STN-HAND
+duration_action_seconds: 25   # a first guess
+inputs:
+  - item: ITM-CRF-010   # coconut husk
+    quantity: 1
+    mode: consume
+tools:
+  - item: knife
+    quantity: 1
+    mode: retain
+outputs:
+  - item: ITM-CRF-006   # dry tinder
+    quantity: 2
+requirements:
+  heat: none
+  power: none

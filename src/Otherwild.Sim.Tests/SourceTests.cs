@@ -43,7 +43,7 @@ public class SourceTests
     {
         IslandWorld world = TestIslands.World(Island);
         string prefix = $"wi:{world.Params.Seed:x8}:g2:source.";
-        foreach (string local in new[] { "SRC-004", "SRC-005", "SRC-006", "SRC-009", "SRC-011", "SRC-023", "SRC-036" })
+        foreach (string local in new[] { "SRC-004", "SRC-005", "SRC-006", "SRC-007", "SRC-009", "SRC-011", "SRC-023", "SRC-036" })
         {
             var placed = OfKind(Plan.Value, local).ToList();
             Assert.True(placed.Count > 0, $"No {local} on {Island}.");
@@ -60,7 +60,7 @@ public class SourceTests
     {
         IslandWorld world = TestIslands.World(Island);
         Site yard = world.Works.Sites.Single(s => s.Kind == "yard");
-        foreach (var (local, within) in new[] { ("SRC-004", 3000.0), ("SRC-006", 3000.0), ("SRC-005", 4000.0), ("SRC-009", 4000.0), ("SRC-011", 5000.0) })
+        foreach (var (local, within) in new[] { ("SRC-004", 3000.0), ("SRC-006", 3000.0), ("SRC-005", 4000.0), ("SRC-009", 4000.0), ("SRC-011", 5000.0), ("SRC-007", 3000.0) })
         {
             SourceInstance first = OfKind(Plan.Value, local).First();
             double d = Math.Sqrt((first.AnchorX - yard.X) * (first.AnchorX - yard.X) + (first.AnchorY - yard.Y) * (first.AnchorY - yard.Y));

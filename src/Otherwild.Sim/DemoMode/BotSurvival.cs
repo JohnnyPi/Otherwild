@@ -21,6 +21,17 @@ internal static class BotKit
     public static readonly ContentId CookGreens = new("otherwild:RCP-011");
     public static readonly ContentId FilletFish = new("otherwild:RCP-007");
 
+    /// <summary>
+    /// The hand recipes that make tinder with a knife (D2b), in the order it tries them: a coconut husk (poor fuel) first,
+    /// then a stick, then a straight branch (the best wood of the three).
+    /// </summary>
+    public static readonly ContentId[] TinderRecipes =
+    [
+        new("otherwild:shred-coconut-husk"),
+        new("otherwild:shave-stick-tinder"),
+        new("otherwild:shave-branch-tinder"),
+    ];
+
     /// <summary>How far it will walk for remembered water when thirsty, metres.</summary>
     public const double WaterRangeM = 2000;
 
@@ -39,8 +50,18 @@ internal static class BotKit
     /// <summary>A known cold pit this close is used rather than digging a new one.</summary>
     public const double PitRangeM = 25;
 
+    /// <summary>
+    /// A wood source it knows this close is where it makes camp (D2b): it walks there at nightfall, digs a pit beside it
+    /// and gathers the wood as the fire needs it, so it needn't carry wood all day. Within this, it doesn't haul wood in
+    /// the afternoon either.
+    /// </summary>
+    public const double CampSourceRangeM = 400;
+
     /// <summary>Fuel laid before lighting: two hours of fire and more (a log is 300 steps).</summary>
     public const int CampFuelSteps = 600;
+
+    /// <summary>Less than this in the pit (tinder and wood together) and it doesn't bother lighting it.</summary>
+    public const int LightFuelSteps = 150;
 
     public static IEnumerable<Item> Containers(BotView v) => v.Self.Inventory.All.Where(i => i.Def.Has(ItemHandlers.Refill));
 
@@ -80,6 +101,35 @@ internal static class BotKit
     public static bool GivesFuel(KnownSource s) => s.Yields.Any(y => PitRules.FuelOf(y) is not null);
 
     public static bool GivesTinder(KnownSource s) => s.Yields.Any(y => PitRules.FuelOf(y) is { Tinder: true });
+
+    /// <summary>Whether a source gives wood (fuel that isn't tinder): driftwood, branches.</summary>
+    public static bool GivesWood(KnownSource s) => s.Yields.Any(y => PitRules.FuelOf(y) is { Tinder: false });
+
+    /// <summary>The first tinder recipe it can make now with what it carries, or null.</summary>
+    public static RecipeDefinition? TinderRecipe(BotView v)
+    {
+        foreach (ContentId id in TinderRecipes)
+        {
+            if (HandRecipe(v, id) is { } recipe && v.Sim.ProcessRefusal(v.Self, recipe) is null)
+                return recipe;
+        }
+        return null;
+    }
+
+    /// <summary>Whether it carries tinder or can make some now.</summary>
+    public static bool HasTinderMeans(BotView v) => Tinder(v) is not null || TinderRecipe(v) is not null;
+
+    /// <summary>Whether gathering from a source could give it tinder: tinder itself, or something it has the tools to make tinder from.</summary>
+    public static bool TinderFrom(BotView v, KnownSource s) =>
+        GivesTinder(s) || s.Yields.Any(kind => TinderRecipes.Any(id => HandRecipe(v, id) is { } recipe
+            && recipe.Inputs.Count > 0 && recipe.Inputs[0].Item == kind && recipe.Tools.All(t => v.Self.Inventory.Has(t.Item))));
+
+    /// <summary>The nearest wood source it knows and can gather from, close enough to make camp at, or null.</summary>
+    public static KnownSource? CampSource(BotView v)
+    {
+        var (x, y) = v.Island;
+        return v.Bot.Memory.NearestSource(x, y, v.Now, s => CanGather(v, s) && GivesWood(s), CampSourceRangeM);
+    }
 
     public static double Distance(BotView v, double x, double y)
     {
@@ -367,8 +417,10 @@ internal sealed class ForageGoal : Goal
 }
 
 /// <summary>
-/// From mid-afternoon, with a light to make fire but no tinder or not enough wood: gather from a fuel source it remembers
-/// (a line of driftwood, with a hatchet), ready for the night's fire.
+/// From mid-afternoon, with a light to make fire, ready for the night's fire. No tinder and no way to make it (a knife
+/// and a husk, stick or branch): gather from a source it remembers that gives tinder. Too little wood: gather from a
+/// wood source it remembers (a line of driftwood, with a hatchet), but only when no wood source is close enough to make
+/// camp at (D2b), since it would rather gather that wood at the fire than carry it about.
 /// </summary>
 internal sealed class FuelGoal : Goal
 {
@@ -384,12 +436,14 @@ internal sealed class FuelGoal : Goal
         int hour = v.Sim.Clock is { } clock ? clock.Hour(v.Now) : 12;
         if (v.Daylight && hour < FromHour || BotKit.Flame(v) is null || BotKit.FireAtHand(v))
             return GoalOption.None;
-        bool noTinder = BotKit.Tinder(v) is null;
-        if (!noTinder && BotKit.WoodSteps(v) >= BotKit.CampFuelSteps)
+        KnownSource? camp = BotKit.CampSource(v);
+        bool noTinder = !BotKit.HasTinderMeans(v) && (camp is null || !BotKit.TinderFrom(v, camp));
+        bool fewWood = camp is null && BotKit.WoodSteps(v) < BotKit.CampFuelSteps;
+        if (!noTinder && !fewWood)
             return GoalOption.None;
         var (x, y) = v.Island;
         if (v.Bot.Memory.NearestSource(x, y, v.Now,
-            s => BotKit.CanGather(v, s) && (noTinder ? BotKit.GivesTinder(s) : BotKit.GivesFuel(s)), BotKit.FuelRangeM) is not { } source)
+            s => BotKit.CanGather(v, s) && (noTinder ? BotKit.TinderFrom(v, s) : BotKit.GivesWood(s)), BotKit.FuelRangeM) is not { } source)
             return GoalOption.None;
         return new GoalOption(0.35, $"{(noTinder ? "no tinder" : "too little wood")} for the night, the {source.Name} {BotKit.Bearing(v, source.X, source.Y)}",
             view => new Plan(this, [BotKit.WalkToSource(view, source), new GatherStep(source.Index, source.Name)], BotKit.GiveUpOn(view, source)));
@@ -397,8 +451,11 @@ internal sealed class FuelGoal : Goal
 }
 
 /// <summary>
-/// After dark with no fire at hand, and the makings (a light, tinder and wood): use a cold pit it knows close by, or dig
-/// one beside it, lay the tinder and wood, and light it. A pit fire spreads to nothing, so it can sleep beside it.
+/// After dark with no fire at hand and a light to make one. With a wood source it knows close by (D2b): walk there, dig a
+/// pit beside it (or use one already there), and lay the fire in stages, gathering wood as it's needed and keeping back
+/// what it carried until the source is picked clean. Otherwise, with tinder (or the means to make it) and wood carried:
+/// use a cold pit it knows close by, or dig one beside it, and lay what it carries. Then light it. A pit fire spreads to
+/// nothing, so it can sleep beside it.
 /// </summary>
 internal sealed class CampGoal : Goal
 {
@@ -410,8 +467,15 @@ internal sealed class CampGoal : Goal
     {
         if (v.Self.Needs is null || v.Daylight && !v.Sim.SleepingHours(v.Self) || v.Threat is not null || BotKit.FireAtHand(v))
             return GoalOption.None;
-        if (BotKit.Flame(v) is null || BotKit.Tinder(v) is null || BotKit.Wood(v) is null)
-            return new GoalOption(0.5, "night, without the makings of a fire (a light, tinder and wood)", null);
+        if (BotKit.Flame(v) is null)
+            return new GoalOption(0.5, "night, without a light to make a fire", null);
+        if (BotKit.CampSource(v) is { } source && (BotKit.HasTinderMeans(v) || BotKit.TinderFrom(v, source)))
+        {
+            return new GoalOption(0.55, $"night, wood to gather at the {source.Name} {BotKit.Bearing(v, source.X, source.Y)}",
+                view => new Plan(this, StagedSteps(view, source), NoCampAt(view, source)));
+        }
+        if (!BotKit.HasTinderMeans(v) || BotKit.Wood(v) is null)
+            return new GoalOption(0.5, "night, without the makings of a fire (tinder and wood, or wood to gather close by)", null);
         var (x, y) = v.Island;
         (long X, long Y)? cold = null;
         double best = BotKit.PitRangeM * BotKit.PitRangeM;
@@ -428,6 +492,33 @@ internal sealed class CampGoal : Goal
             view => new Plan(this, CampSteps(view, cold)));
     }
 
+    /// <summary>
+    /// When a staged camp fails short of lighting (no way there, nowhere to dig, too little to lay), the source is left
+    /// alone for a day so the next try falls back on what it carries. A fire that didn't catch is just tried again.
+    /// </summary>
+    private static Action<string> NoCampAt(BotView v, KnownSource source)
+    {
+        long now = v.Now;
+        return failed =>
+        {
+            if (!failed.Contains("didn't catch", StringComparison.Ordinal))
+                source.EmptyUntil = Math.Max(source.EmptyUntil, now + GatherStep.EmptyForTicks);
+        };
+    }
+
+    private static IEnumerable<PlanStep> StagedSteps(BotView v, KnownSource source)
+    {
+        int index = source.Index;
+        yield return BotKit.WalkToSource(v, source);
+        yield return new StepOffStep("step off the pit", view => view.Sim.PitAt(view.Self.Position) is not null);
+        yield return new RepeatStep("dig a fire pit beside it",
+            view => DigWay(view, view.Sim.Sources?.At(index) is { } s ? view.Sim.SpotOf(s) : null) is { } way ? new DigPitAction(way) : null,
+            view => BotKit.PitWithinReach(view) is not null, most: 1);
+        yield return new FuelPitStep($"lay a fire from the {source.Name}", index);
+        foreach (PlanStep step in LightIt())
+            yield return step;
+    }
+
     private static IEnumerable<PlanStep> CampSteps(BotView v, (long X, long Y)? cold)
     {
         if (cold is { } pit)
@@ -438,9 +529,15 @@ internal sealed class CampGoal : Goal
         }
         else
         {
-            yield return new ActStep("dig a fire pit beside it", view => DigWay(view) is { } way ? new DigPitAction(way) : null);
+            yield return new ActStep("dig a fire pit beside it", view => DigWay(view, null) is { } way ? new DigPitAction(way) : null);
         }
-        yield return new RepeatStep("lay tinder and wood", Feed, Laid, most: 8);
+        yield return new FuelPitStep("lay tinder and wood", null);
+        foreach (PlanStep step in LightIt())
+            yield return step;
+    }
+
+    private static IEnumerable<PlanStep> LightIt()
+    {
         yield return new ActStep("light it", view =>
             BotKit.PitWithinReach(view) is { } p && view.Sim.TileOf(p) is { } t && BotKit.WayTo(view, t) is { } way
             && BotKit.Flame(view) is { } flame
@@ -450,34 +547,18 @@ internal sealed class CampGoal : Goal
             view => BotKit.FireAtHand(view) ? null : "it didn't catch");
     }
 
-    /// <summary>A tile beside the survivor a pit can be dug in, away from water and anyone standing there.</summary>
-    private static Direction? DigWay(BotView v)
+    /// <summary>A tile beside the survivor a pit can be dug in, away from water, anyone standing there and a source's spot.</summary>
+    private static Direction? DigWay(BotView v, TilePos? keepClear)
     {
         foreach (Direction d in Directions.All)
         {
             TilePos t = v.Self.Position.Offset(d);
-            if (v.Sim.Map.InBounds(t) && v.Sim.WaterSourceAt(t) == WaterSource.None && v.Sim.ActorAt(t) is null
+            if (v.Sim.Map.InBounds(t) && t != keepClear && v.Sim.WaterSourceAt(t) == WaterSource.None && v.Sim.ActorAt(t) is null
                 && v.Sim.DigRefusal(v.Self, t) is null)
                 return d;
         }
         return null;
     }
-
-    /// <summary>The next piece for the pit: tinder first if none is laid, then wood.</summary>
-    private static ActorAction? Feed(BotView v)
-    {
-        if (BotKit.PitWithinReach(v) is not { } pit || v.Sim.TileOf(pit) is not { } t)
-            return null;
-        v.Bot.Memory.RememberPit(pit.X, pit.Y);
-        Direction? way = t == v.Self.Position ? null : BotKit.WayTo(v, t);
-        if (t != v.Self.Position && way is null)
-            return null;
-        Item? piece = !pit.Tinder && BotKit.Tinder(v) is { } tinder ? tinder : BotKit.Wood(v);
-        return piece is null ? null : new FeedPitAction(piece.Id, way);
-    }
-
-    private static bool Laid(BotView v) =>
-        BotKit.PitWithinReach(v) is { } pit && pit.Tinder && v.Sim.FuelIn(pit) >= BotKit.CampFuelSteps;
 }
 
 /// <summary>

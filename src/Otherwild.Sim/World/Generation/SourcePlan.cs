@@ -7,8 +7,9 @@ namespace Otherwild.Sim.World.Generation;
 /// Where the island's resource sources are (P5a): placed by the island alone, so the same seed always gives the same
 /// sources with the same <c>WorldInstanceId</c>s, whatever the run. The natural ones go by terrain on the 128 m grid:
 /// palms on beaches, driftwood on the sand, vines where jungle meets open ground, greens at woodland margins, fish in
-/// the reef shallows by the shore. The salvage goes in rooms: dead electronics in the Vitality Institute's lab and
-/// observation room, old cargo in the docks' cargo halls, and one of each at the coastal service yard. The first of
+/// the reef shallows by the shore, and deadfall with dry tinder through open woodland and dry scrub (D2b). The salvage
+/// goes in rooms: dead electronics in the Vitality Institute's lab and observation room, old cargo in the docks' cargo
+/// halls, and one of each at the coastal service yard. The first of
 /// each natural kind is the one nearest the coastal service yard, so the P5 slice's beach camp always has its set.
 /// Counts scale with land. Nothing goes inside a compound, a paddock or a ruin.
 /// <para>
@@ -29,6 +30,7 @@ public static class SourcePlan
         new("SRC-005", SourceTerrain.ForestEdge, 2.5, 700, 4000),
         new("SRC-009", SourceTerrain.ForestMargin, 2.0, 700, 4000),
         new("SRC-011", SourceTerrain.ReefShallows, 1.0, 1000, 5000),
+        new("SRC-007", SourceTerrain.DryWoodland, 3.5, 600, 3000), // D2b: the commonest, so a camp usually has deadfall near
     ];
 
     /// <summary>One salvage kind: the rooms it's in, at which kinds of facility, and the room at the yard that gets one too.</summary>
@@ -153,6 +155,8 @@ public static class SourcePlan
                     && AnyNeighbour(s, i, j => s.Land[j] != 0 && (Biome)biome[j] is Biome.Grassland or Biome.DryScrub);
             case SourceTerrain.ReefShallows:
                 return s.Coast[i] != CoastClass.None && s.Coast[i] != CoastClass.Cliff && ReefNear(s, i);
+            case SourceTerrain.DryWoodland:
+                return (Biome)biome[i] is Biome.Mesic or Biome.DryScrub;
             default:
                 return false;
         }

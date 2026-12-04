@@ -17,6 +17,8 @@ public enum SourceTerrain : byte
     ForestMargin,
     /// <summary>Reef shallows you can wade from the shore: fish.</summary>
     ReefShallows,
+    /// <summary>Open woodland and dry scrub anywhere inland: deadfall and dry tinder (D2b).</summary>
+    DryWoodland,
 }
 
 /// <summary>
