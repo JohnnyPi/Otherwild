@@ -1,0 +1,15 @@
+# An example mod (M0): it adds an item and a recipe, and overrides one of the default pack's items.
+# A mod's own IDs are written bare (braided-rope is example-cordage:braided-rope). To use or override the default
+# pack's content, write the ID in full (otherwild:ITM-CRF-004) and list otherwild under dependencies.
+schema: otherwild.pack/v1
+id: example-cordage
+name: "Example: braided rope"
+description: Adds braided rope, twisted from cordage by hand, and makes vine fiber lighter and stack higher.
+version: 0.1.0
+requires_game: ">=0.1.0"
+dependencies:
+  - id: otherwild
+    version: ">=0.1.0"
+content_roots:
+  - items
+  - recipes

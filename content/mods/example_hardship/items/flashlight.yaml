@@ -1,0 +1,25 @@
+# An override of otherwild:flashlight. References inside it name the default pack's items in full
+# (otherwild:battery-d): a bare battery-d here would mean example-hardship:battery-d, which doesn't exist.
+schema: otherwild.content/v1
+kind: item
+id: otherwild:flashlight
+name: "flashlight"
+plural: "flashlights"
+glyph: "!"
+description: "Takes two D batteries. The island seems to drink them."
+categories: [light, usable, container]
+size: pocket
+mass_g: 400
+volume_ml: 400
+stacking: unique
+holds:
+  capacity_ml: 120
+  max_items: 2
+  only: [otherwild:battery-d]
+comes_with:
+  - item: otherwild:battery-d
+    quantity: 2
+handlers: [light.flashlight]
+condition:
+  material: aluminium
+  ageing_per_year: 4

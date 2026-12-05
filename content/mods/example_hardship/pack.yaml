@@ -1,0 +1,11 @@
+# An example mod (M0) that overrides the same item as example_cordage. When both are enabled, whichever is later in
+# the load order wins, and the load report shows the whole chain: otherwild → example-cordage → example-hardship.
+schema: otherwild.pack/v1
+id: example-hardship
+name: "Example: hardship"
+description: Makes vine fiber heavy and bulky, and gives the flashlight a gloomier description.
+version: 0.1.0
+requires_game: ">=0.1.0"
+dependencies: [otherwild]
+content_roots:
+  - items

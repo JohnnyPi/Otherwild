@@ -1,0 +1,17 @@
+schema: otherwild.content/v1
+kind: recipe
+id: melt-coin
+name: Melt Coin
+handler: process.transform
+station: otherwild:STN-HAND
+duration_action_seconds: 60
+inputs:
+  - item: odd-coin
+    quantity: 1
+    mode: consume
+outputs:
+  - item: otherwild:ITM-NOPE-999   # no pack defines this: an unresolved reference, so the whole pack is rejected
+    quantity: 1
+requirements:
+  heat: none
+  power: none

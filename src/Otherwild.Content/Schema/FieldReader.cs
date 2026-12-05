@@ -20,7 +20,7 @@ internal sealed class FieldReader
         ["duration_seconds"] = "durations name their unit: duration_action_seconds or duration_game_minutes (contracts §5)",
         ["duration"] = "durations name their unit: duration_action_seconds or duration_game_minutes (contracts §5)",
         ["extensions"] = "extensions aren't supported yet",
-        ["replaces"] = "a replacement is listed in the pack manifest's replaces, not in the definition",
+        ["replaces"] = "to override another pack's definition, give this one its full ID (otherwild:knife); a replaces list, if any, goes in pack.yaml",
         ["<<"] = "YAML merge keys aren't supported",
     };
 

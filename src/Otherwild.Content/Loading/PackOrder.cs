@@ -2,15 +2,21 @@
 namespace Otherwild.Content;
 
 /// <summary>
-/// Orders packs so every pack comes after its dependencies. Among packs that are free to go next, the lower
-/// <see cref="PackManifest.Priority"/> goes first, then the lower pack ID (ordinal), so the order never depends on
-/// how the source lists its files. A pack is left out, with an error, when it needs another game version, when a
+/// Orders packs so every pack comes after its dependencies. Among packs that are free to go next, the one earlier in
+/// the preferred order goes first (M0: the player's load order; packs not in it come after those that are), then the
+/// lower <see cref="PackManifest.Priority"/>, then the lower pack ID (ordinal), so the order never depends on how the
+/// source lists its files. A pack is left out, with an error, when it needs another game version, when a
 /// dependency is missing or the wrong version, when one of its dependencies is left out, or when it's in a cycle.
 /// </summary>
 internal static class PackOrder
 {
-    public static List<PackManifest> Sort(IReadOnlyList<PackManifest> manifests, SemVersion? gameVersion, DiagnosticBag diagnostics)
+    public static List<PackManifest> Sort(IReadOnlyList<PackManifest> manifests, SemVersion? gameVersion, DiagnosticBag diagnostics,
+        IReadOnlyList<string>? preferred = null)
     {
+        var rank = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (preferred is not null)
+            for (int i = 0; i < preferred.Count; i++)
+                rank.TryAdd(preferred[i], i);
         var byId = manifests.ToDictionary(m => m.Id, StringComparer.Ordinal);
         var failed = new HashSet<string>(StringComparer.Ordinal);
 
@@ -56,7 +62,8 @@ internal static class PackOrder
         {
             PackManifest? next = remaining
                 .Where(m => m.Dependencies.All(d => placed.Contains(d.Id)))
-                .OrderBy(m => m.Priority)
+                .OrderBy(m => rank.TryGetValue(m.Id, out int r) ? r : int.MaxValue)
+                .ThenBy(m => m.Priority)
                 .ThenBy(m => m.Id, StringComparer.Ordinal)
                 .FirstOrDefault();
             if (next is null)

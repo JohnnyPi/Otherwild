@@ -1,0 +1,12 @@
+schema: otherwild.content/v1
+kind: item
+id: otherwild:ITM-CRF-004
+name: Vine Fiber
+description: Wet, stringy and heavy; it never seems to dry out on this island.
+categories: [part]
+size: pocket
+mass_g: 250
+volume_ml: 400
+stack_limit: 10
+stacking: stack
+tags: [natural, fiber, crafting]

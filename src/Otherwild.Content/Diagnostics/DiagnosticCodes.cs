@@ -48,7 +48,7 @@ public static class DiagnosticCodes
     public const string WrongKind = "OW-CONTENT-017";
     /// <summary>A reference into a pack that isn't one of the referring pack's dependencies.</summary>
     public const string UndeclaredDependency = "OW-CONTENT-018";
-    /// <summary>A definition in another pack's namespace that the manifest doesn't list in <c>replaces</c>.</summary>
+    /// <summary>A definition in another pack's namespace when the pack doesn't depend on that pack (since M0; before, one not listed in <c>replaces</c>).</summary>
     public const string ForeignNamespace = "OW-CONTENT-019";
     /// <summary>A known handler used on the wrong kind of definition, or with data its contract rejects.</summary>
     public const string HandlerMismatch = "OW-CONTENT-020";
@@ -78,6 +78,10 @@ public static class DiagnosticCodes
     public const string ContentPath = "OW-CONTENT-035";
     /// <summary>The pack's <c>requires_game</c> doesn't include this game version.</summary>
     public const string GameVersion = "OW-CONTENT-036";
-    /// <summary>A <c>replaces</c> entry that doesn't work: no target, not a dependency's, wrong kind, replaced twice, unused.</summary>
+    /// <summary>An override that doesn't work: no earlier definition, the wrong kind, or a <c>replaces</c> entry that isn't a dependency's or isn't used.</summary>
     public const string Replace = "OW-CONTENT-037";
+    /// <summary>A load order file (<c>load_order.yaml</c>) that can't be read (M0).</summary>
+    public const string LoadOrder = "OW-CONTENT-038";
+    /// <summary>A pack in a mod set that isn't loaded (M0): rejected for its own errors, a dependency that isn't loaded, or a pack ID already used.</summary>
+    public const string PackRejected = "OW-CONTENT-039";
 }

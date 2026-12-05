@@ -3,8 +3,10 @@ namespace Otherwild.Content;
 
 /// <summary>
 /// A pack's <c>pack.yaml</c> (<c>schema: otherwild.pack/v1</c>). The pack ID is the namespace of every ID the
-/// pack defines. <see cref="Priority"/> orders packs that don't depend on each other; it never lets one pack
-/// silently override another: that takes an explicit <see cref="Replaces"/> entry.
+/// pack defines. <see cref="Priority"/> orders packs that don't depend on each other when no load order is given.
+/// A pack overrides another's definition only by writing the ID with that pack's namespace (<c>otherwild:flashlight</c>),
+/// and only when it depends on that pack; several packs may override the same ID, and the last in load order wins
+/// (M0). Every override is recorded in <see cref="ContentRegistry.Overrides"/>.
 /// </summary>
 public sealed record PackManifest
 {
@@ -22,7 +24,10 @@ public sealed record PackManifest
     /// <summary>Folders inside the pack that hold its definitions, relative to the pack folder.</summary>
     public IReadOnlyList<string> ContentRoots { get; init; } = [];
 
-    /// <summary>Definitions in a dependency's namespace that this pack replaces, qualified.</summary>
+    /// <summary>
+    /// Definitions in a dependency's namespace that this pack overrides, qualified. Optional since M0 (writing the
+    /// qualified ID is enough); an entry here that none of the pack's files defines is still an error.
+    /// </summary>
     public IReadOnlyList<ContentId> Replaces { get; init; } = [];
 
     /// <summary>The manifest's path inside the content source.</summary>

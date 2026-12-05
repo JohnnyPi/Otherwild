@@ -9,36 +9,63 @@ using Godot;
 namespace Otherwild.Game.ContentIntegration;
 
 /// <summary>
-/// The game's content: the packs in <c>res://Content/packs</c>, loaded once per run, the first time anything asks.
-/// Every diagnostic goes to Godot's Output panel (errors and warnings to the debugger too).
+/// The game's content: the packs the player's load order names (M0), loaded once per run, the first time anything asks,
+/// and again when the Mods screen applies a new order (<see cref="Reload"/>). The game's own packs are in
+/// <c>res://Content/packs</c>; mods are in <c>user://mods</c> (and, run from the editor, the repo's content/mods): see
+/// <see cref="GameMods"/>. With no load order saved, only the default pack loads, exactly as before mods existed.
 /// <para>
-/// Run from the editor, it also loads the repo's <c>content/packs</c> from disk and checks that the fingerprint is
-/// the same: the P1b gate. A difference means the copy is stale; building the project recopies it.
+/// The full load report (what loaded in which order, every override, every rejected mod and why) goes to Godot's Output
+/// panel and to <c>user://mods/load_report.txt</c>; the Mods screen shows it too. A rejected mod never stops the game; the
+/// default pack failing does.
 /// </para>
 /// <para>
-/// The load is in authoring mode for now: recipes, sources and devices name handlers that arrive in P5, so a
-/// runtime load would refuse them. The sim's items come from it (P2b): a successful load builds the item catalog,
-/// and every game is a <see cref="WorldSession"/> made from the registry (<see cref="NewSession"/>, P3a). Nothing can
-/// be played without the items (<see cref="RequireItems"/>).
+/// Run from the editor, it also checks that the built-in copy has the same fingerprint as the repo's content/packs (the
+/// P1b gate): a difference means the copy is stale, and building the project recopies it.
+/// </para>
+/// <para>
+/// The load is in authoring mode, with every item required to be runtime-ready (<see cref="SimContent.ModOptions"/>): the
+/// sim's items come from it (P2b), and every game is a <see cref="WorldSession"/> made from the registry
+/// (<see cref="NewSession"/>, P3a). Nothing can be played without the items (<see cref="RequireItems"/>).
 /// </para>
 /// </summary>
 public static class GameContent
 {
+    private static ModLoadReport? _report;
     private static ContentLoadResult? _result;
     private static ItemCatalog? _catalog;
 
-    /// <summary>The load's result, loading on first use.</summary>
-    public static ContentLoadResult Result => _result ??= Load();
+    /// <summary>The mod set load's report, loading on first use.</summary>
+    public static ModLoadReport Report
+    {
+        get
+        {
+            EnsureLoaded();
+            return _report!;
+        }
+    }
+
+    /// <summary>The load's result (the registry and the loaded packs' diagnostics), loading on first use.</summary>
+    public static ContentLoadResult Result
+    {
+        get
+        {
+            EnsureLoaded();
+            return _result!;
+        }
+    }
 
     public static ContentRegistry? Registry => Result.Registry;
 
     /// <summary>
-    /// True when the repo's content/packs has the same fingerprint, false when it differs, null when it couldn't
-    /// be checked (an exported game, or no content/packs next to the project).
+    /// True when the built-in packs have the same fingerprint as the repo's content/packs, false when they differ, null
+    /// when it couldn't be checked (an exported game, or no content/packs next to the project).
     /// </summary>
     public static bool? MatchesSource { get; private set; }
 
-    /// <summary>The sim's handlers and the game version (<see cref="SimContent"/>), in authoring mode until P5.</summary>
+    /// <summary>Why the saved load order couldn't be used (only the default pack loaded), or null.</summary>
+    public static string? LoadOrderProblem { get; private set; }
+
+    /// <summary>The sim's handlers and the game version (<see cref="SimContent"/>), in authoring mode.</summary>
     public static ContentLoadOptions Options => SimContent.Options(ContentMode.Authoring);
 
     /// <summary>One line for the front menu.</summary>
@@ -46,11 +73,9 @@ public static class GameContent
     {
         get
         {
-            ContentLoadResult result = Result;
-            int errors = result.Diagnostics.Count(d => d.Severity == ContentSeverity.Error);
-            if (result.Registry is not { } registry)
-                return $"Content didn't load: {errors} error(s); see the Output panel.";
-            int packs = registry.Packs.Count;
+            ModLoadReport report = Report;
+            if (Result.Registry is not { } registry)
+                return $"Content didn't load: {report.Failure ?? "see the Output panel"}";
             string check = MatchesSource switch
             {
                 true => " · same as content/packs",
@@ -58,13 +83,35 @@ public static class GameContent
                 null => "",
             };
             string items = Catalog is { } catalog ? $" · {catalog.All.Count} items" : " · items NOT ready: see the Output panel";
-            return $"Content: {packs} pack{(packs == 1 ? "" : "s")} · {registry.Count} definitions{items} · " +
-                $"{registry.Fingerprint[..19]}…{check}";
+            return $"Content: {ModsLine} · {registry.Count} definitions{items} · {registry.Fingerprint[..19]}…{check}";
+        }
+    }
+
+    /// <summary>The mods part of the summary: <c>default pack only</c>, or <c>2 mods · 1 rejected</c>.</summary>
+    public static string ModsLine
+    {
+        get
+        {
+            ModLoadReport report = Report;
+            int mods = report.ModsLoaded;
+            string line = mods == 0 ? "default pack only" : $"{mods} mod{(mods == 1 ? "" : "s")}";
+            int rejected = report.With(PackStatus.Rejected).Count();
+            if (rejected > 0)
+                line += $" · {rejected} rejected";
+            int missing = report.With(PackStatus.Missing).Count();
+            if (missing > 0)
+                line += $" · {missing} missing";
+            if (LoadOrderProblem is not null)
+                line += " · load order unreadable";
+            return line;
         }
     }
 
     /// <summary>Whether the menu should show the summary as a problem.</summary>
     public static bool Healthy => ItemsReady && MatchesSource != false;
+
+    /// <summary>Whether every mod asked for loaded (no rejected or missing packs, and the load order could be read).</summary>
+    public static bool ModsHealthy => Report.Problems == 0 && LoadOrderProblem is null;
 
     /// <summary>The items, from the loaded content (loading it first if it hasn't been), or null if they didn't come with it.</summary>
     public static ItemCatalog? Catalog => Result.Succeeded ? _catalog : null;
@@ -83,9 +130,32 @@ public static class GameContent
         return new WorldSession(Result.Registry!);
     }
 
-    private static ContentLoadResult Load()
+    /// <summary>
+    /// Loads again from the saved load order, after the Mods screen has written it. Sessions already made keep the content
+    /// they were made with; new ones get the new content.
+    /// </summary>
+    public static void Reload()
     {
-        ContentLoadResult result = SimContent.LoadForPlay(new GodotContentSource());
+        _report = null;
+        _result = null;
+        _catalog = null;
+        EnsureLoaded();
+    }
+
+    private static void EnsureLoaded()
+    {
+        if (_result is null || _report is null)
+            Load();
+    }
+
+    private static void Load()
+    {
+        LoadOrder order = GameMods.ReadOrder(out string? problem);
+        LoadOrderProblem = problem;
+        if (problem is not null)
+            GD.PushWarning($"Mods: {problem}");
+        ModLoadReport report = SimContent.LoadModSet(GameMods.Folders(), order);
+        var result = new ContentLoadResult(report.Registry, report.Diagnostics);
         _catalog = null;
         if (result.Registry is { } loaded)
         {
@@ -105,24 +175,35 @@ public static class GameContent
                 GD.PushError(d.ToString());
             else if (d.Severity == ContentSeverity.Warning)
                 GD.PushWarning(d.ToString());
-            else
-                GD.Print(d.ToString());
         }
-        MatchesSource = CompareWithSource(result);
+        foreach (PackReport pack in report.Packs.Where(p => p.Status is PackStatus.Rejected or PackStatus.Missing or PackStatus.Blocked))
+            GD.PushWarning($"Mods: {pack.Id} isn't loaded ({pack.Status}): {string.Join(" ", pack.Reasons)}");
+        if (report.Failure is { } failure)
+            GD.PushError($"Content: nothing loaded: {failure}");
+        GD.Print("Content load report:\n" + ModReportText.Write(report));
+        GameMods.WriteReport(report);
+        _report = report;
         _result = result;
-        GD.Print(result.Registry is { } registry
-            ? $"Content: {registry.Packs.Count} pack(s), {registry.Count} definitions, {registry.NotRuntimeReady.Count} not runtime-ready, {registry.Fingerprint}"
-            : $"Content: FAILED to load from {GodotContentSource.DefaultRoot}.");
-        return result;
+        MatchesSource = CompareWithSource();
+        GD.Print(report.Registry is { } registry
+            ? $"Content: {report.Summary}; {registry.Count} definitions, {registry.NotRuntimeReady.Count} not runtime-ready, {registry.Fingerprint}"
+            : $"Content: FAILED to load ({report.Failure}).");
     }
 
-    private static bool? CompareWithSource(ContentLoadResult fromGodot)
+    /// <summary>The built-in packs on their own, against the repo's content/packs: the same fingerprint, or a stale copy.</summary>
+    private static bool? CompareWithSource()
     {
-        if (!OS.HasFeature("editor") || fromGodot.Registry is not { } godotRegistry)
+        if (!OS.HasFeature("editor"))
             return null;
         string folder = System.IO.Path.GetFullPath(System.IO.Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "content", "packs"));
         if (!System.IO.Directory.Exists(folder))
             return null;
+        ContentLoadResult fromGodot = ContentLoader.LoadFrom(new GodotContentSource(), Options);
+        if (fromGodot.Registry is not { } godotRegistry)
+        {
+            GD.PushError($"Content: {GodotContentSource.DefaultRoot} doesn't load on its own; build the project to recopy it.");
+            return false;
+        }
         ContentLoadResult fromDisk = ContentLoader.LoadFrom(new FileSystemContentSource(folder), Options);
         if (fromDisk.Registry is not { } diskRegistry)
         {
@@ -131,10 +212,10 @@ public static class GameContent
         }
         if (diskRegistry.Fingerprint == godotRegistry.Fingerprint)
         {
-            GD.Print($"Content: the same fingerprint as {folder}.");
+            GD.Print($"Content: the built-in packs have the same fingerprint as {folder}.");
             return true;
         }
-        GD.PushError($"Content: res://Content/packs has {godotRegistry.Fingerprint}, but {folder} has {diskRegistry.Fingerprint}. " +
+        GD.PushError($"Content: {GodotContentSource.DefaultRoot} has {godotRegistry.Fingerprint}, but {folder} has {diskRegistry.Fingerprint}. " +
             "The copy is stale: build the project to recopy it.");
         return false;
     }

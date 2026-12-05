@@ -9,8 +9,8 @@ using Godot;
 namespace Otherwild.Game.Island;
 
 /// <summary>
-/// The first screen: continue the latest campaign, pick a campaign slot, play the testbed, or open the island generator
-/// for an unsaved walk. Esc quits (or closes the slot picker).
+/// The first screen: continue the latest campaign, pick a campaign slot, play the testbed, open the island generator
+/// for an unsaved walk, or choose which mods load (M0). Esc quits (or closes the slot picker or the Mods screen).
 /// </summary>
 public partial class FrontMenu : Control
 {
@@ -20,6 +20,8 @@ public partial class FrontMenu : Control
 
     private Control _menu = null!;
     private CampaignSlotsPanel _slots = null!;
+    private ModsPanel? _mods;
+    private CenterContainer _center = null!;
 
     public override void _Ready()
     {
@@ -30,6 +32,7 @@ public partial class FrontMenu : Control
 
         var center = new CenterContainer { AnchorRight = 1f, AnchorBottom = 1f };
         AddChild(center);
+        _center = center;
         var panel = new PanelContainer { CustomMinimumSize = new Vector2(420, 0) };
         panel.AddThemeStyleboxOverride("panel", HudTheme.Box(HudTheme.Panel, HudTheme.Line, 4, 24));
         center.AddChild(panel);
@@ -50,8 +53,10 @@ public partial class FrontMenu : Control
         var sub = HudTheme.Text("Otherwild build", HudTheme.SmallSize, HudTheme.Muted);
         sub.HorizontalAlignment = HorizontalAlignment.Center;
         column.AddChild(sub);
-        // The content packs load here, once per run (nothing reads them yet); the line says whether they did.
-        var content = HudTheme.Text(GameContent.Summary, HudTheme.SmallSize, GameContent.Healthy ? HudTheme.Muted : HudTheme.Danger);
+        // The content packs load here, once per run (and again when the Mods screen applies an order); the line says
+        // whether they did, and which mods are in.
+        Color contentColor = !GameContent.Healthy ? HudTheme.Danger : !GameContent.ModsHealthy ? HudTheme.Caution : HudTheme.Muted;
+        var content = HudTheme.Text(GameContent.Summary, HudTheme.SmallSize, contentColor);
         content.HorizontalAlignment = HorizontalAlignment.Center;
         content.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         content.TooltipText = GameContent.Registry?.Fingerprint ?? "See the Output panel for the content diagnostics.";
@@ -87,6 +92,13 @@ public partial class FrontMenu : Control
         });
         AddButton(column, "Island generator", "Generate an island and look around it; a walk from here isn't saved",
             () => GetTree().ChangeSceneToFile(IslandScene));
+        AddButton(column, $"Mods: {GameContent.ModsLine}", "Choose which mods load, and in what order, and see what each one changes", () =>
+        {
+            _menu.Visible = false;
+            _mods = new ModsPanel();
+            _mods.Closed += () => GetTree().ReloadCurrentScene(); // back to the menu, with the content line read afresh
+            _center.AddChild(_mods);
+        });
         AddButton(column, "Quit", "", () => GetTree().Quit());
         first.GrabFocus();
     }
@@ -104,7 +116,7 @@ public partial class FrontMenu : Control
     {
         if (@event is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
             return;
-        if (_slots.Visible)
+        if (_slots.Visible || _mods is not null)
             GetTree().ReloadCurrentScene();
         else
             GetTree().Quit();

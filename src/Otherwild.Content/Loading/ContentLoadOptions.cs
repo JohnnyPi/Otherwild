@@ -22,4 +22,10 @@ public sealed record ContentLoadOptions
     public HandlerRegistry Handlers { get; init; } = HandlerRegistry.Default;
 
     public YamlLimits Limits { get; init; } = YamlLimits.Default;
+
+    /// <summary>
+    /// The load order asked for (M0), as pack IDs: among packs whose dependencies have loaded, the earliest in this list
+    /// goes next, so a pack is never placed before its dependencies. Null (the default) orders by priority, then ID.
+    /// </summary>
+    public IReadOnlyList<string>? PreferredOrder { get; init; }
 }

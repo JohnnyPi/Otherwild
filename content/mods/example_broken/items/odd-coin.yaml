@@ -1,0 +1,11 @@
+schema: otherwild.content/v1
+kind: item
+id: odd-coin
+name: Odd Coin
+description: Fine on its own; the pack is rejected for its recipe.
+categories: [part]
+size: pocket
+mass_g: 10
+volume_ml: 5
+stack_limit: 50
+stacking: stack

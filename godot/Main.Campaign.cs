@@ -82,7 +82,10 @@ public partial class Main
             _resumed = false;
             _player = new PlayerController();
             Island.IslandLaunch.Clear();
-            Say($"Could not continue slot {slot} ({e.Message}); loading the testbed.");
+            string hint = e.Message.Contains("other content packs", StringComparison.Ordinal)
+                ? " Mods on the menu can load the packs it was made with, in the same order."
+                : "";
+            Say($"Could not continue slot {slot} ({e.Message}); loading the testbed.{hint}");
             return false;
         }
     }

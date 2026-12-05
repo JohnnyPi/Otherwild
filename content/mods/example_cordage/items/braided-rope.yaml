@@ -1,0 +1,13 @@
+# A new item: its ID is example-cordage:braided-rope.
+schema: otherwild.content/v1
+kind: item
+id: braided-rope
+name: Braided Rope
+description: Three spools of cordage braided into a rope that holds a person's weight.
+categories: [part]
+size: hand
+mass_g: 1100
+volume_ml: 1100
+stack_limit: 5
+stacking: stack
+tags: [rope, crafting]

@@ -1,0 +1,14 @@
+# An override: the whole definition of otherwild:ITM-CRF-004 is replaced by this one, so every field is written out,
+# not just the ones that change (mass_g and stack_limit). The default pack's file has the original.
+schema: otherwild.content/v1
+kind: item
+id: otherwild:ITM-CRF-004
+name: Vine Fiber
+description: Cordage stock harvested without clear-cutting root systems. Dried, it weighs next to nothing.
+categories: [part]
+size: pocket
+mass_g: 100
+volume_ml: 300
+stack_limit: 30
+stacking: stack
+tags: [natural, fiber, crafting]

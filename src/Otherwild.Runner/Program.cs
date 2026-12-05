@@ -13,6 +13,7 @@ using Gen = Otherwild.Sim.World.Generation;
 //    or: Otherwild.Runner batch [runs per option] [minutes] [weather] [options] [map file]
 //    or: Otherwild.Runner island validate [first seed] [count] [scale]
 //    or: Otherwild.Runner content validate [--path <packs folder or pack folder>] [--runtime]
+//    or: Otherwild.Runner content mods [--packs <folder>] [--mods <folder>] [--order <load_order.yaml> | --enable <id,id,...>]
 //    or: Otherwild.Runner demo [--island <seed>] [--runs N] [--personality <name>|mixed] [--character <file.yaml> | --random]
 //                              [--difficulty normal] [--days 7] [--all-seeing] [--jobs N] [--out <folder>] [--start camp|yard|x,y]
 //                              [--bot survivor|wait] [--keep-saves] [--all-events] [--scale 100]
@@ -35,6 +36,10 @@ using Gen = Otherwild.Sim.World.Generation;
 // Content mode loads YAML content packs (default: content/packs above the program folder) with the content
 // library, prints every diagnostic, and exits 1 if there are errors. --runtime also requires every definition
 // to be runtime-ready (all its handlers implemented), as the game will at startup.
+// Content mods (M0) loads a mod set the way the game does: the built-in packs (default content/packs) and a mods folder
+// (default content/mods, if there is one), in the order a load_order.yaml gives (or --enable's list; with neither, only
+// the default pack), and prints the load report: what loaded in which order, every override, and what was rejected and why.
+// It exits 1 if nothing loaded, 0 otherwise (a rejected mod is in the report, not a failure).
 // Every other mode plays: items come from content/packs (P2b), so that's loaded first, as the game does.
 if (args.Length > 0 && args[0] == "content")
 {
@@ -527,6 +532,8 @@ static string? RunsCsv(string path)
 
 static int RunContent(string[] args)
 {
+    if (args.Length > 0 && args[0] == "mods")
+        return RunContentMods(args.Skip(1).ToArray());
     if (args.Length == 0 || args[0] != "validate")
     {
         Console.Error.WriteLine("Usage: Otherwild.Runner content validate [--path <packs folder or pack folder>] [--runtime]");
@@ -583,6 +590,70 @@ static int RunContent(string[] args)
     }
     Console.WriteLine($"Result: {(result.Succeeded ? "OK" : "FAILED")}, {errors} error(s), {warnings} warning(s), {notes} note(s)");
     return result.Succeeded ? 0 : 1;
+}
+
+static int RunContentMods(string[] args)
+{
+    const string usage = "Usage: Otherwild.Runner content mods [--packs <folder>] [--mods <folder>] [--order <load_order.yaml> | --enable <id,id,...>]";
+    string? packs = null, mods = null, orderFile = null, enable = null;
+    for (int i = 0; i < args.Length; i++)
+    {
+        if (args[i] == "--packs" && i + 1 < args.Length)
+            packs = args[++i];
+        else if (args[i] == "--mods" && i + 1 < args.Length)
+            mods = args[++i];
+        else if (args[i] == "--order" && i + 1 < args.Length)
+            orderFile = args[++i];
+        else if (args[i] == "--enable" && i + 1 < args.Length)
+            enable = args[++i];
+        else
+        {
+            Console.Error.WriteLine($"Unknown option {args[i]}. {usage}");
+            return 2;
+        }
+    }
+    if (orderFile is not null && enable is not null)
+    {
+        Console.Error.WriteLine($"Give --order or --enable, not both. {usage}");
+        return 2;
+    }
+    packs ??= FindUpDirectory(Path.Combine("content", "packs"));
+    if (packs is null || !Directory.Exists(packs))
+    {
+        Console.Error.WriteLine(packs is null ? "Could not find content/packs above the program folder; pass --packs." : $"No folder at {packs}.");
+        return 2;
+    }
+    mods ??= FindUpDirectory(Path.Combine("content", "mods"));
+    var folders = new List<OwContent.PackFolder> { new("built-in", new OwContent.FileSystemContentSource(packs), BuiltIn: true) };
+    if (mods is not null && Directory.Exists(mods))
+        folders.Add(new OwContent.PackFolder("mods", new OwContent.FileSystemContentSource(mods)));
+
+    OwContent.LoadOrder order = Otherwild.Sim.ContentIntegration.SimContent.DefaultOrder;
+    if (enable is not null)
+        order = new OwContent.LoadOrder(enable.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+    else if (orderFile is not null)
+    {
+        if (!File.Exists(orderFile))
+        {
+            Console.Error.WriteLine($"No file at {orderFile}.");
+            return 2;
+        }
+        OwContent.LoadOrder? read = OwContent.LoadOrder.Read(File.ReadAllBytes(orderFile), Path.GetFileName(orderFile), out var problems);
+        foreach (OwContent.ContentDiagnostic d in problems)
+            Console.WriteLine(d);
+        if (read is null)
+        {
+            Console.Error.WriteLine($"{orderFile} can't be read (above).");
+            return 2;
+        }
+        order = read;
+    }
+
+    Console.WriteLine($"Otherwild content mods | built-in {packs} | mods {(folders.Count > 1 ? mods : "(none)")} | game {SimInfo.Version}");
+    Console.WriteLine();
+    OwContent.ModLoadReport report = Otherwild.Sim.ContentIntegration.SimContent.LoadModSet(folders, order);
+    Console.Write(OwContent.ModReportText.Write(report));
+    return report.Succeeded ? 0 : 1;
 }
 
 // Loads content/packs above the program folder and checks its items are ready for the sim: every session is made

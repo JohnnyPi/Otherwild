@@ -1,0 +1,12 @@
+# An example of a mod that is rejected (M0): its recipe names an item no pack defines. Enable it to see how the Mods
+# screen and the runner's "content mods" report a rejected mod; the other packs still load without it.
+schema: otherwild.pack/v1
+id: example-broken
+name: "Example: broken on purpose"
+description: Rejected on purpose, to show how a mod with errors is reported.
+version: 0.1.0
+requires_game: ">=0.1.0"
+dependencies: [otherwild]
+content_roots:
+  - items
+  - recipes

@@ -13,13 +13,14 @@ public sealed class ContentRegistry
     readonly FrozenDictionary<ContentId, ContentDefinition> byId;
 
     internal ContentRegistry(IReadOnlyList<PackManifest> packs, IEnumerable<ContentDefinition> definitions,
-        IEnumerable<ContentId> notRuntimeReady, HandlerRegistry handlers)
+        IEnumerable<ContentId> notRuntimeReady, HandlerRegistry handlers, IEnumerable<ContentOverride>? overrides = null)
     {
         Packs = Array.AsReadOnly(packs.ToArray());
         Definitions = Array.AsReadOnly(definitions.OrderBy(d => d.Id.Value, StringComparer.Ordinal).ToArray());
         byId = Definitions.ToFrozenDictionary(d => d.Id);
         NotRuntimeReady = notRuntimeReady.ToFrozenSet();
         Handlers = handlers;
+        Overrides = Array.AsReadOnly((overrides ?? Enumerable.Empty<ContentOverride>()).OrderBy(o => o.Id.Value, StringComparer.Ordinal).ToArray());
         Fingerprint = ContentFingerprint.Compute(Packs, Definitions, handlers);
     }
 
@@ -36,6 +37,12 @@ public sealed class ContentRegistry
     public IReadOnlySet<ContentId> NotRuntimeReady { get; }
 
     public HandlerRegistry Handlers { get; }
+
+    /// <summary>
+    /// Every ID that more than one pack defined, sorted by ID, with the packs in load order (the last one won).
+    /// Not part of the fingerprint: the definitions that won already are.
+    /// </summary>
+    public IReadOnlyList<ContentOverride> Overrides { get; }
 
     public int Count => Definitions.Count;
 

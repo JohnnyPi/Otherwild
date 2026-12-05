@@ -70,12 +70,31 @@ public class ReferenceTests
     }
 
     [Fact]
-    public void ADefinitionInAnotherPacksNamespace_NeedsReplaces()
+    public void ADefinitionInAnotherPacksNamespace_NeedsThatPackAsADependency()
     {
         var source = TestPacks.DefaultPack(TestPacks.Slice())
-            .Add("extra/pack.yaml", TestPacks.Manifest("extra", "[otherwild]"))
+            .Add("extra/pack.yaml", TestPacks.Manifest("extra", "[]"))
             .Add("extra/items/fiber.yaml", TestPacks.Item("otherwild:ITM-CRF-004"));
-        Assert.Contains("replaces", TestPacks.AssertError(TestPacks.Load(source), DiagnosticCodes.ForeignNamespace).Message);
+        Assert.Contains("dependencies", TestPacks.AssertError(TestPacks.Load(source), DiagnosticCodes.ForeignNamespace).Message);
+    }
+
+    [Fact]
+    public void AnOverride_DoesntNeedReplaces_AndIsRecorded()
+    {
+        // M0: writing the owner's namespace is enough, when the owner is a dependency.
+        var source = TestPacks.DefaultPack(TestPacks.Slice())
+            .Add("extra/pack.yaml", TestPacks.Manifest("extra", "[otherwild]"))
+            .Add("extra/items/fiber.yaml", TestPacks.Item("otherwild:ITM-CRF-004").Replace("mass_g: 100", "mass_g: 175"));
+        var result = TestPacks.Load(source);
+        TestPacks.AssertLoads(result);
+        var fiber = result.Registry!.Get<ItemDefinition>("otherwild:ITM-CRF-004");
+        Assert.Equal(175, fiber.MassG);
+        Assert.Equal("extra", fiber.PackId);
+        ContentOverride o = Assert.Single(result.Registry!.Overrides);
+        Assert.Equal("otherwild:ITM-CRF-004", o.Id.Value);
+        Assert.Equal(ContentKinds.Item, o.Kind);
+        Assert.Equal("otherwild extra", string.Join(" ", o.Packs));
+        Assert.Equal("extra", o.Winner);
     }
 
     [Fact]
@@ -114,12 +133,37 @@ public class ReferenceTests
     }
 
     [Fact]
-    public void OnlyOnePack_CanReplaceADefinition()
+    public void SeveralPacks_CanOverrideOneId_AndTheLastInLoadOrderWins()
     {
         var source = TestPacks.DefaultPack(TestPacks.Slice());
-        foreach (string pack in new[] { "one", "two" })
+        foreach (var (pack, mass) in new[] { ("one", 111), ("two", 222) })
             source.Add($"{pack}/pack.yaml", TestPacks.Manifest(pack, "[otherwild]", "replaces:\n  - otherwild:ITM-CRF-004\n"))
-                .Add($"{pack}/items/fiber.yaml", TestPacks.Item("otherwild:ITM-CRF-004"));
-        Assert.Contains("already replaced by pack one", TestPacks.AssertError(TestPacks.Load(source), DiagnosticCodes.Replace).Message);
+                .Add($"{pack}/items/fiber.yaml", TestPacks.Item("otherwild:ITM-CRF-004").Replace("mass_g: 100", $"mass_g: {mass}"));
+
+        // No load order: by priority, then ID, so two comes last.
+        var byId = TestPacks.Load(source);
+        TestPacks.AssertLoads(byId);
+        Assert.Equal(222, byId.Registry!.Get<ItemDefinition>("otherwild:ITM-CRF-004").MassG);
+        Assert.Equal("otherwild one two", string.Join(" ", Assert.Single(byId.Registry!.Overrides).Packs));
+
+        // A load order puts one last.
+        var ordered = TestPacks.Load(source, ContentLoadOptions.Authoring with { PreferredOrder = ["otherwild", "two", "one"] });
+        TestPacks.AssertLoads(ordered);
+        Assert.Equal(111, ordered.Registry!.Get<ItemDefinition>("otherwild:ITM-CRF-004").MassG);
+        ContentOverride o = Assert.Single(ordered.Registry!.Overrides);
+        Assert.Equal("otherwild → two → one", o.Chain);
+        Assert.True(o.IsOverriddenAfter("two"));
+        Assert.False(o.IsOverriddenAfter("one"));
+        Assert.Equal("two", o.Before("one"));
+    }
+
+    [Fact]
+    public void APackCantOverrideTheSameIdTwice()
+    {
+        var source = TestPacks.DefaultPack(TestPacks.Slice())
+            .Add("extra/pack.yaml", TestPacks.Manifest("extra", "[otherwild]"))
+            .Add("extra/items/a.yaml", TestPacks.Item("otherwild:ITM-CRF-004"))
+            .Add("extra/items/b.yaml", TestPacks.Item("otherwild:ITM-CRF-004"));
+        Assert.Contains("twice", TestPacks.AssertError(TestPacks.Load(source), DiagnosticCodes.DuplicateId).Message);
     }
 }

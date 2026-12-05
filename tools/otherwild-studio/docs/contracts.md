@@ -35,7 +35,7 @@ All work is local-first, without telemetry, mandatory accounts, CDN loading or c
 
 - Pack ID is the namespace, lower-case dotted segments, max **40** characters. Definition ID is `namespace:local`, max **64** characters total, **case sensitive**. Local IDs are native-accepted kebab or catalog form, exactly as `IdRules.cs` defines.
 - Native bare IDs resolve to the **current reading pack**. Legacy Narrative Studio item/device bare refs used its **selected `refPack`** (default `otherwild`) and export as qualified refs; migration must preserve that distinction.
-- Pack dependencies are explicit. Priority sorts independent packs but **does not** authorize replacing definitions; `replaces` must explicitly declare replacements.
+- Pack dependencies are explicit. Priority sorts independent packs but **does not** authorize replacing definitions. Since M0 (game-side mod loading), a pack overrides a definition by writing its qualified ID in the owner's namespace, and only when it depends on the owner; `replaces` is optional. Several packs may override one ID: the last in the player's load order wins, and the registry records every override chain (`ContentRegistry.Overrides`).
 - Definition identity is not a filename, title, node coordinate, array index, or runtime instance ID. Display-title edits do not change content IDs.
 - Graph IDs, node occurrences, edge occurrences and semantic relation keys are separate. A connection is gameplay-semantic only when a typed owning field/relation adapter explicitly supports it.
 - Document `author` is free text, not guaranteed `NPC` identity. Source binding `npc`/`site`/`world_object`/`broadcast` reference forms are validated but not currently resolved through native registries.

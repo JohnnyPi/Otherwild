@@ -1,0 +1,22 @@
+# A new recipe made from the default pack's cordage, by hand, with its multitool.
+schema: otherwild.content/v1
+kind: recipe
+id: braid-rope
+name: Braid Rope
+handler: process.transform
+station: otherwild:STN-HAND
+duration_action_seconds: 240   # 40 game minutes
+inputs:
+  - item: otherwild:ITM-MAT-006
+    quantity: 3
+    mode: consume
+tools:
+  - item: otherwild:multitool
+    quantity: 1
+    mode: retain
+outputs:
+  - item: braided-rope
+    quantity: 1
+requirements:
+  heat: none
+  power: none

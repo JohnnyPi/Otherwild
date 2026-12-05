@@ -9,7 +9,8 @@ namespace Otherwild.Content;
 /// <item>read each content file strictly (<see cref="StrictYamlReader"/>);</item>
 /// <item>turn it into a typed definition, rejecting unknown and duplicate keys;</item>
 /// <item>check what one file can show on its own;</item>
-/// <item>build the symbol table: duplicate IDs, namespaces, explicit replacements;</item>
+/// <item>build the symbol table: duplicate IDs, namespaces, overrides (M0: a later pack overrides an earlier
+/// definition by writing its ID with the owner's namespace; several packs may, and the last in load order wins);</item>
 /// <item>resolve references and check handlers: unknown or unimplemented ones are NOT_RUNTIME_READY, a note when
 /// authoring and an error in runtime mode;</item>
 /// <item>freeze the registry and</item>
@@ -45,7 +46,7 @@ public sealed class ContentLoader : IContentLoader
 
         // Phase 1: the packs and their order.
         List<PackManifest> manifests = ReadManifests(source, files, options, diagnostics);
-        List<PackManifest> order = PackOrder.Sort(manifests, options.GameVersion, diagnostics);
+        List<PackManifest> order = PackOrder.Sort(manifests, options.GameVersion, diagnostics, options.PreferredOrder);
 
         // Phases 2 to 4: every definition file of every pack that can load.
         var definitions = new List<ContentDefinition>();
@@ -62,8 +63,9 @@ public sealed class ContentLoader : IContentLoader
                 diagnostics.Warning(DiagnosticCodes.ContentPath, file.Path, 0, 0, null,
                     "This file isn't inside a pack folder, so it isn't loaded.");
 
-        // Phase 5: the symbol table.
-        var table = BuildTable(order, definitions, diagnostics);
+        // Phase 5: the symbol table, and every ID more than one pack defined.
+        var overrides = new List<ContentOverride>();
+        var table = BuildTable(order, definitions, diagnostics, overrides);
 
         // Phase 6: references, then handlers and readiness.
         var packsById = order.ToDictionary(p => p.Id, StringComparer.Ordinal);
@@ -77,7 +79,7 @@ public sealed class ContentLoader : IContentLoader
             return null;
 
         // Phases 7 and 8: freeze, and fingerprint.
-        return new ContentRegistry(order, table.Values, notReady, options.Handlers);
+        return new ContentRegistry(order, table.Values, notReady, options.Handlers, overrides);
     }
 
     static bool IsSafePath(string path) =>
@@ -190,10 +192,11 @@ public sealed class ContentLoader : IContentLoader
     }
 
     static Dictionary<ContentId, ContentDefinition> BuildTable(List<PackManifest> order, List<ContentDefinition> definitions,
-        DiagnosticBag diagnostics)
+        DiagnosticBag diagnostics, List<ContentOverride> overrides)
     {
         var table = new Dictionary<ContentId, ContentDefinition>();
-        var replacedBy = new Dictionary<ContentId, string>();
+        // Every pack that defined an overridden ID, in load order (the owner first).
+        var chains = new Dictionary<ContentId, List<string>>();
         foreach (PackManifest pack in order)
         {
             var used = new HashSet<ContentId>();
@@ -211,47 +214,47 @@ public sealed class ContentLoader : IContentLoader
                         table.Add(def.Id, def);
                     continue;
                 }
+
+                // An ID in another pack's namespace overrides that pack's definition (M0). Listing it under replaces
+                // is optional; the owner must be a dependency, so it always loads first.
                 string owner = def.Id.Namespace;
-                if (!pack.Replaces.Contains(def.Id))
+                bool listed = pack.Replaces.Contains(def.Id);
+                if (!pack.DependsOn(owner))
                 {
-                    diagnostics.Error(DiagnosticCodes.ForeignNamespace, def.SourcePath, def.SourceLine, 1, at,
-                        $"{def.Id} is in the {owner} namespace, but it's in pack {pack.Id}. Write its id without a namespace, " +
-                        $"or list {def.Id} under replaces in {pack.ManifestPath} to replace {owner}'s definition.");
+                    if (listed)
+                        diagnostics.Error(DiagnosticCodes.Replace, def.SourcePath, def.SourceLine, 1, at,
+                            $"Pack {pack.Id} replaces {def.Id}, which belongs to pack {owner}; that pack must be one of its dependencies.");
+                    else
+                        diagnostics.Error(DiagnosticCodes.ForeignNamespace, def.SourcePath, def.SourceLine, 1, at,
+                            $"{def.Id} is in the {owner} namespace, but it's in pack {pack.Id}, which doesn't depend on {owner}. " +
+                            $"Write its id without a namespace to add a new definition, or add {owner} to the dependencies in " +
+                            $"{pack.ManifestPath} to override {owner}'s definition.");
                     continue;
                 }
                 if (!used.Add(def.Id))
                 {
                     diagnostics.Error(DiagnosticCodes.DuplicateId, def.SourcePath, def.SourceLine, 1, at,
-                        $"Pack {pack.Id} replaces {def.Id} twice.");
+                        $"Pack {pack.Id} overrides {def.Id} twice.");
                     continue;
                 }
-                if (!table.TryGetValue(def.Id, out ContentDefinition? original))
+                if (!table.TryGetValue(def.Id, out ContentDefinition? earlier))
                 {
                     diagnostics.Error(DiagnosticCodes.Replace, def.SourcePath, def.SourceLine, 1, at,
-                        $"{def.Id} replaces a definition, but no pack loaded before {pack.Id} defines it.");
+                        $"{def.Id} overrides a definition, but no pack loaded before {pack.Id} defines it.");
                     continue;
                 }
-                // Checked before the dependency: once replaced, the table holds the first replacement, not the original.
-                if (replacedBy.TryGetValue(def.Id, out string? other))
+                if (earlier.Kind != def.Kind)
                 {
                     diagnostics.Error(DiagnosticCodes.Replace, def.SourcePath, def.SourceLine, 1, at,
-                        $"{def.Id} is already replaced by pack {other}; only one pack can replace a definition.");
+                        $"{def.Id} is {ContentKinds.WithArticle(earlier.Kind)}, so its override can't be {ContentKinds.WithArticle(def.Kind)}.");
                     continue;
                 }
-                // The pack that owns the namespace must be a dependency.
-                if (!pack.DependsOn(owner))
+                if (!chains.TryGetValue(def.Id, out List<string>? chain))
                 {
-                    diagnostics.Error(DiagnosticCodes.Replace, def.SourcePath, def.SourceLine, 1, at,
-                        $"Pack {pack.Id} replaces {def.Id}, which belongs to pack {owner}; that pack must be one of its dependencies.");
-                    continue;
+                    chain = [earlier.PackId];
+                    chains.Add(def.Id, chain);
                 }
-                if (original.Kind != def.Kind)
-                {
-                    diagnostics.Error(DiagnosticCodes.Replace, def.SourcePath, def.SourceLine, 1, at,
-                        $"{def.Id} is {ContentKinds.WithArticle(original.Kind)}, so its replacement can't be {ContentKinds.WithArticle(def.Kind)}.");
-                    continue;
-                }
-                replacedBy.Add(def.Id, pack.Id);
+                chain.Add(pack.Id);
                 table[def.Id] = def;
             }
             foreach (ContentId wanted in pack.Replaces)
@@ -259,6 +262,8 @@ public sealed class ContentLoader : IContentLoader
                     diagnostics.Error(DiagnosticCodes.Replace, pack.ManifestPath, 0, 0, "pack " + pack.Id,
                         $"Pack {pack.Id} lists {wanted} under replaces, but none of its files defines {wanted}.");
         }
+        foreach (var (id, chain) in chains)
+            overrides.Add(new ContentOverride(id, table[id].Kind, chain.AsReadOnly()));
         return table;
     }
 

@@ -186,6 +186,9 @@ public static class ExpeditionSnapshot
             if (!save.Packs.Any(p => p.Id == id))
                 differences.Add($"{id} {version} is here but wasn't in the save");
         }
+        if (differences.Count == 0 && !save.Packs.Select(p => p.Id).SequenceEqual(here.Select(p => p.Id)))
+            differences.Add($"the load order differs: {string.Join(", ", save.Packs.Select(p => p.Id))} in the save, " +
+                $"{string.Join(", ", here.Select(p => p.Id))} here");
         if (differences.Count == 0)
             differences.Add("the packs have the same versions, but their content differs");
         return $"This save was made with other content packs ({string.Join("; ", differences)}).";

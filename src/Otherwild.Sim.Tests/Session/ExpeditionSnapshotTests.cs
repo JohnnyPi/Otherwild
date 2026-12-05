@@ -298,6 +298,19 @@ public class ExpeditionSnapshotTests
         Assert.Contains("otherwild is", why);
         Assert.Contains("raptor-pack 1.0.0 isn't here", why);
 
+        // the same packs in another load order (M0)
+        ContentLoadResult two = TestPacks.Load(TestPacks.DefaultPack(("items/pebble.yaml", TestPacks.Item("pebble")))
+            .Add("extra/pack.yaml", TestPacks.Manifest("extra")), SimContent.Options(ContentMode.Authoring));
+        TestPacks.AssertLoads(two);
+        ExpeditionSave reordered = ExpeditionSnapshot.Read(Repack(saved, d =>
+        {
+            d["fingerprint"] = "sha256:0000";
+            d["packs"] = new JsonArray(new JsonObject { ["id"] = "otherwild", ["version"] = "1.0.0" },
+                new JsonObject { ["id"] = "extra", ["version"] = "1.0.0" });
+        }));
+        Assert.Contains("the load order differs: otherwild, extra in the save, extra, otherwild here",
+            ExpeditionSnapshot.Refusal(reordered, two.Registry!));
+
         // a session on other content refuses the real save
         ContentLoadResult tiny = TestPacks.Load(TestPacks.DefaultPack(("items/pebble.yaml", TestPacks.Item("pebble"))),
             SimContent.Options(ContentMode.Authoring));

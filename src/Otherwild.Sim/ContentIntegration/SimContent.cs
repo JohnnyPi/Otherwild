@@ -40,4 +40,35 @@ public static class SimContent
     /// </summary>
     public static ContentLoadResult LoadForPlay(IContentSource source) =>
         ContentLoader.LoadFrom(source, Options(ContentMode.Authoring));
+
+    // ---------- mod sets (M0) ----------
+
+    /// <summary>The base game's pack: its ID, the namespace of every ID the sim's own code names.</summary>
+    public const string DefaultPackId = "otherwild";
+
+    /// <summary>
+    /// Packs every game needs. The sim's code still names <c>otherwild:</c> IDs (loot tables, source placement, the
+    /// testbed's kit), so the default pack always loads, until those tables are data too (M1 onwards).
+    /// </summary>
+    public static IReadOnlyList<string> RequiredPacks { get; } = [DefaultPackId];
+
+    /// <summary>
+    /// How the game loads a mod set: as <see cref="LoadForPlay"/>, with the default pack required and every item
+    /// runtime-ready (the session's item catalog needs them all), so a mod whose item the sim can't use is rejected rather
+    /// than stopping the game.
+    /// </summary>
+    public static ModSetOptions ModOptions { get; } = new()
+    {
+        Content = Options(ContentMode.Authoring),
+        Required = RequiredPacks,
+        RequiredReason = "the game's code still names its IDs",
+        MustBeRuntimeReady = definition => definition is ItemDefinition,
+    };
+
+    /// <summary>The load order when none has been chosen: the required packs, nothing else.</summary>
+    public static LoadOrder DefaultOrder { get; } = new(RequiredPacks);
+
+    /// <summary>Loads the packs a load order names from these locations (the game's own packs first), and reports on every pack.</summary>
+    public static ModLoadReport LoadModSet(IEnumerable<PackFolder> folders, LoadOrder order) =>
+        ModSetLoader.Load(PackCatalog.Scan(folders), order, ModOptions);
 }

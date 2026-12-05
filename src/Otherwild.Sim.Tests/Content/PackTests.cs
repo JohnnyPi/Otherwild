@@ -29,6 +29,21 @@ public class PackTests
     }
 
     [Fact]
+    public void APreferredOrder_IsFollowed_ButDependenciesStillComeFirst()
+    {
+        var source = Packs(
+            ("zeta", "[]", ""),
+            ("alpha", "[zeta]", ""),
+            ("beta", "[]", "priority: 5\n"),
+            ("gamma", "[]", "priority: -5\n"),
+            ("delta", "[]", "priority: -100\n"));
+        // alpha is asked for before zeta, its dependency; delta isn't asked for, so it comes after those that are.
+        var result = TestPacks.Load(source, ContentLoadOptions.Authoring with { PreferredOrder = ["beta", "alpha", "zeta", "gamma"] });
+        TestPacks.AssertLoads(result);
+        Assert.Equal("beta zeta alpha gamma delta", Order(result));
+    }
+
+    [Fact]
     public void TheOrder_DoesntDependOnTheSource()
     {
         var forward = Packs(("otherwild", "[]", ""), ("one", "[otherwild]", ""), ("two", "[otherwild]", ""));

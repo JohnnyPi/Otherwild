@@ -47,8 +47,8 @@ if (-not $SkipTests) {
     & dotnet test 2>&1 | Tee-Object -Variable testLog
     $testExit = $LASTEXITCODE
     # dotnet test prints one of two summary formats, depending on whether its output goes to a pipe:
-    #   new:    Test summary: total: 1533, failed: 0, succeeded: 1533, skipped: 0, duration: 12s
-    #   VSTest: Passed!  - Failed:     0, Passed:  1533, Skipped:     0, Total:  1533, Duration: 12 s
+    #   new:    Test summary: total: 1568, failed: 0, succeeded: 1568, skipped: 0, duration: 12s
+    #   VSTest: Passed!  - Failed:     0, Passed:  1568, Skipped:     0, Total:  1568, Duration: 12 s
     # Each test project prints its own line, so the counts are added up.
     $total = 0; $failed = 0; $found = 0
     foreach ($t in $testLog) {
@@ -61,8 +61,8 @@ if (-not $SkipTests) {
     }
     if ($found -eq 0) { $line = 'no test summary line found in the output' }
     else { $line = "total $total, failed $failed (from $found summary line(s)), exit code $testExit" }
-    $ok = ($testExit -eq 0) -and ($found -gt 0) -and ($total -eq 1533) -and ($failed -eq 0)
-    Add-Result 'C# tests (expect 1533 passed)' $ok $line
+    $ok = ($testExit -eq 0) -and ($found -gt 0) -and ($total -eq 1568) -and ($failed -eq 0)
+    Add-Result 'C# tests (expect 1568 passed)' $ok $line
     $testLog | Out-File -Encoding utf8 (Join-Path $outDir 'dotnet-test.log')
 }
 
@@ -101,6 +101,15 @@ $contentResult = 'no Result line'; if ($contentLine) { $contentResult = $content
 $contentPrint = $contentLog | Select-String -Pattern '^Fingerprint:\s+(\S+)' | Select-Object -Last 1
 if ($contentPrint) { $contentResult = "$contentResult; $($contentPrint.Matches[0].Groups[1].Value)" }
 Add-Result 'Content packs validate (authoring mode)' (($contentExit -eq 0) -and ($contentResult -match '^Result: OK')) $contentResult
+
+# ---------- 3c. the example mods (content/mods, M0): two load on top of the default pack, the broken one is rejected ----------
+Section 'content mods (the example mods)'
+& dotnet run --project src\Otherwild.Runner -- content mods --packs content\packs --mods content\mods --enable otherwild,example-cordage,example-hardship,example-broken 2>&1 | Tee-Object -Variable modsLog
+$modsExit = $LASTEXITCODE
+$modsLog | Out-File -Encoding utf8 (Join-Path $outDir 'content-mods.log')
+$modsLine = $modsLog | Select-String -Pattern '^Result:.*' | Select-Object -Last 1
+$modsResult = 'no Result line'; if ($modsLine) { $modsResult = $modsLine.Matches[0].Value }
+Add-Result 'Example mods (2 load, example-broken rejected)' (($modsExit -eq 0) -and ($modsResult -match 'Result: loaded\. 3 packs loaded \(2 mods\).+1 rejected')) $modsResult
 
 # ---------- 4. island validate: C# and lab, at 75% and 100%, compared column by column ----------
 $timings = @{}
