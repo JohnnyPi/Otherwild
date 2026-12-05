@@ -27,19 +27,22 @@ public class RoomTablesTests
 
     private static bool AnyBuilt(string pattern) => Built.Value.Any(name => ItemPlan.Matches(pattern, name));
 
+    /// <summary>The repo pack's loot tables (M1a: data, no longer a C# table).</summary>
+    private static LootTable Loot => LootTable.For(TestContent.Registry);
+
     [Fact]
     public void EveryRoomTheIslandBuilds_IsFurnished_OrBareOnPurpose()
     {
-        var neither = Built.Value.Where(name => !ItemPlan.Furnishes(name) && !ItemPlan.BareRooms.Any(b => ItemPlan.Matches(b, name))).ToList();
+        var neither = Built.Value.Where(name => !Loot.Furnishes(name) && !ItemPlan.BareRooms.Any(b => ItemPlan.Matches(b, name))).ToList();
         Assert.True(neither.Count == 0, "rooms with no loot rows that aren't listed as bare: " + string.Join(", ", neither));
-        var both = Built.Value.Where(name => ItemPlan.Furnishes(name) && ItemPlan.BareRooms.Any(b => ItemPlan.Matches(b, name))).ToList();
+        var both = Built.Value.Where(name => Loot.Furnishes(name) && ItemPlan.BareRooms.Any(b => ItemPlan.Matches(b, name))).ToList();
         Assert.True(both.Count == 0, "rooms listed as bare that the table furnishes: " + string.Join(", ", both));
     }
 
     [Fact]
     public void TheLootTable_NamesOnlyRoomsTheIslandBuilds()
     {
-        var stale = ItemPlan.TableRooms.Concat(ItemPlan.BareRooms).Where(r => !AnyBuilt(r)).ToList();
+        var stale = Loot.Rooms.Concat(ItemPlan.BareRooms).Where(r => !AnyBuilt(r)).ToList();
         Assert.True(stale.Count == 0, "the loot table names rooms nothing builds: " + string.Join(", ", stale));
     }
 

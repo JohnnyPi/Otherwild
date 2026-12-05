@@ -1,0 +1,20 @@
+# Room names as the facility programmes give them; a name ending in * matches any room starting with the rest (M1a).
+schema: otherwild.content/v1
+kind: room_group
+id: control-rooms
+name: Control rooms
+rooms:
+  - "Control room"
+  - "Radio room"
+  - "Tower cab"
+  - "Array control"
+  - "Radar room"
+  - "Observation room"
+  - "Instrument room"
+  - "Lookout"
+  - "Dispatch"
+  - "Controller room"
+  - "Recording booths"
+  - "Pressure-lock hall"
+  - "Keeper's room"
+  - "Viewing gallery"

@@ -47,8 +47,8 @@ if (-not $SkipTests) {
     & dotnet test 2>&1 | Tee-Object -Variable testLog
     $testExit = $LASTEXITCODE
     # dotnet test prints one of two summary formats, depending on whether its output goes to a pipe:
-    #   new:    Test summary: total: 1568, failed: 0, succeeded: 1568, skipped: 0, duration: 12s
-    #   VSTest: Passed!  - Failed:     0, Passed:  1568, Skipped:     0, Total:  1568, Duration: 12 s
+    #   new:    Test summary: total: 1592, failed: 0, succeeded: 1592, skipped: 0, duration: 12s
+    #   VSTest: Passed!  - Failed:     0, Passed:  1592, Skipped:     0, Total:  1592, Duration: 12 s
     # Each test project prints its own line, so the counts are added up.
     $total = 0; $failed = 0; $found = 0
     foreach ($t in $testLog) {
@@ -61,8 +61,8 @@ if (-not $SkipTests) {
     }
     if ($found -eq 0) { $line = 'no test summary line found in the output' }
     else { $line = "total $total, failed $failed (from $found summary line(s)), exit code $testExit" }
-    $ok = ($testExit -eq 0) -and ($found -gt 0) -and ($total -eq 1568) -and ($failed -eq 0)
-    Add-Result 'C# tests (expect 1568 passed)' $ok $line
+    $ok = ($testExit -eq 0) -and ($found -gt 0) -and ($total -eq 1592) -and ($failed -eq 0)
+    Add-Result 'C# tests (expect 1592 passed)' $ok $line
     $testLog | Out-File -Encoding utf8 (Join-Path $outDir 'dotnet-test.log')
 }
 

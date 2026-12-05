@@ -1,0 +1,11 @@
+# Rolled room by room when an island's loot is laid out (M1a). A room's rolls go by a row's place among every
+# loaded table (by pack load order, then table ID, then row), so new rows go at the end of the last table, or in a
+# new table whose ID sorts last. inside: the room's last container; level: a lock's or keycard's level.
+schema: otherwild.content/v1
+kind: loot_table
+id: loot-070-devices
+name: Install and activate
+description: "The main pump's regulator, locked in a cabinet in the yard's parts store (P5d)."
+rows:
+  - {room_names: ["Parts store"], sites: [yard], chance: 100, item: cabinet, level: 1, locked: true}
+  - {room_names: ["Parts store"], sites: [yard], chance: 100, item: ITM-ADM-001, inside: true}

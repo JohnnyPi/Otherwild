@@ -73,6 +73,8 @@ internal static class DefinitionReader
             ContentKinds.Station => ReadStation(f, common, ctx),
             ContentKinds.ResourceSource => ReadSource(f, ctx, common),
             ContentKinds.Device => ReadDevice(f, ctx, common),
+            ContentKinds.RoomGroup => ReadRoomGroup(f, ctx, common),
+            ContentKinds.LootTable => ReadLootTable(f, ctx, common),
             _ => ReadNarrative(f, ctx, common),
         };
         f.Finish();
@@ -394,6 +396,58 @@ internal static class DefinitionReader
             Id = c.Id, Name = c.Name, Description = c.Description, Tags = c.Tags, SourceIds = c.SourceIds,
             PackId = ctx.Namespace, SourcePath = ctx.File, SourceLine = c.Line, Handlers = handlers,
             RequiredParts = parts, Power = power, States = states, FactsWhenActive = facts.AsReadOnly(),
+        };
+    }
+
+    /// <summary>A room name as the facility programmes give it; a '*' only at the end, where it makes a prefix (M1a).</summary>
+    static bool IsRoomName(string text) =>
+        text.Length is > 0 and <= 64 && text.Trim() == text && text != "*"
+        && (text.IndexOf('*') < 0 || text.IndexOf('*') == text.Length - 1);
+
+    const string RoomNameHelp = "a room name such as Workshop floor (1 to 64 characters; a '*' at the end matches any name starting with the rest)";
+
+    /// <summary>The most of one item a loot row places, and the highest lock or keycard level (as item specs allow).</summary>
+    const int MaxLootCount = 100, MaxLevel = 3;
+
+    static RoomGroupDefinition ReadRoomGroup(FieldReader f, ParseContext ctx, Common c)
+    {
+        IReadOnlyList<string> rooms = f.Strings("rooms", true, IsRoomName, RoomNameHelp, minCount: 1);
+        return new RoomGroupDefinition
+        {
+            Id = c.Id, Name = c.Name, Description = c.Description, Tags = c.Tags, SourceIds = c.SourceIds,
+            PackId = ctx.Namespace, SourcePath = ctx.File, SourceLine = c.Line,
+            Rooms = rooms,
+        };
+    }
+
+    static LootTableDefinition ReadLootTable(FieldReader f, ParseContext ctx, Common c)
+    {
+        var rows = new List<LootLine>();
+        foreach (FieldReader r in f.Maps("rows", true, minCount: 1))
+        {
+            IReadOnlyList<ContentId> groups = RefList(r, ctx, "rooms", ContentKinds.RoomGroup);
+            IReadOnlyList<string> names = r.Strings("room_names", false, IsRoomName, RoomNameHelp);
+            IReadOnlyList<string> sites = r.Strings("sites", false, IdRules.IsToken, "a facility kind such as genetics or yard");
+            int chance = r.Int("chance", true, 1, 100) ?? 100;
+            ContentId? item = r.Ref("item", true, ContentKinds.Item);
+            int count = r.Int("count", false, 1, MaxLootCount) ?? 1;
+            int level = r.Int("level", false, 0, MaxLevel) ?? 0;
+            bool locked = r.Bool("locked", false) ?? false;
+            bool inside = r.Bool("inside", false) ?? false;
+            int? condition = r.Int("condition", false, 0, 100);
+            int? age = r.Int("age_years", false, 0, 500);
+            if (!r.Has("rooms") && !r.Has("room_names"))
+                ctx.Error(DiagnosticCodes.MissingField, r.Node,
+                    $"{ctx.Who}: {r.PathOf("rooms")} and {r.PathOf("room_names")} are both missing, so the row could never roll; give one or both.");
+            r.Finish();
+            if (item is { } id)
+                rows.Add(new LootLine(groups, names, sites, chance, id, count, level, locked, inside, condition, age));
+        }
+        return new LootTableDefinition
+        {
+            Id = c.Id, Name = c.Name, Description = c.Description, Tags = c.Tags, SourceIds = c.SourceIds,
+            PackId = ctx.Namespace, SourcePath = ctx.File, SourceLine = c.Line,
+            Rows = rows.AsReadOnly(),
         };
     }
 

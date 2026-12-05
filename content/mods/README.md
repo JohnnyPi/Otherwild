@@ -70,15 +70,42 @@ started with (and their order); it only continues with the same packs loaded in 
 
 ## What mods can change today
 
-Items, recipes, stations, resource sources, devices and narrative entries (the YAML kinds in the default pack). Where
-items and sources appear on the island, the facility layouts and the island's shape are still the engine's own tables;
-moving them into the pack, so a mod can change the island too, is the next step (M1 onwards).
+Items, recipes, stations, resource sources, devices, narrative entries, and since M1a **what rooms hold**: room groups
+and loot tables (the YAML kinds in the default pack). Where sources, benches and devices appear, the facility layouts
+and the island's shape are still the engine's own tables; moving them into the pack, so a mod can change the island
+too, is the next step (M1b onwards).
+
+## Loot
+
+The default pack's loot is in `content/packs/otherwild_default_pack/loot/` (seven tables) and its room names in
+`room-groups/`. A row:
+
+```yaml
+- {rooms: [otherwild:workshops], room_names: ["Store"], sites: [yard], chance: 75, item: braided-rope, count: 2, inside: true}
+```
+
+| Field | Meaning |
+|---|---|
+| `rooms` | Room groups (`kind: room_group`); another pack's are named in full, `otherwild:workshops`. |
+| `room_names` | Room names as the facility programmes give them; `Bunk room*` matches every name starting "Bunk room". At least one of `rooms` and `room_names`. |
+| `sites` | Facility kinds (`genetics`, `yard`, `docks`, `raptors`…); any facility if left out. |
+| `chance` | Percent, 1 to 100, rolled for each matching room. |
+| `item`, `count` | What, and how many (1 to 100). |
+| `inside` | Into the room's last container (a desk, a locker), or on the floor if there's none. |
+| `locked`, `level` | Lock the container placed, at level 0 to 3; `level` is also a keycard's level. |
+| `condition`, `age_years` | Fix the item's condition (0 to 100) and age instead of what its facility's state would give. |
+
+**Adding loot:** give your mod a `loot_table` of its own. Every loaded table is rolled: the packs' tables in load
+order, each pack's by ID, rows in order, so your rows roll after the default pack's and every other item lands where
+it did. **Changing loot:** override one of the default pack's tables by its full ID (`id: otherwild:loot-040-source-tools`)
+and write the whole table. A room's rolls go by a row's place in that list, so an override with a different number of
+rows moves the rolls of the tables after it: different items will turn up, but it's still the same for the same seed.
 
 ## The examples
 
 | Folder | ID | What it shows |
 |---|---|---|
-| `example_cordage` | `example-cordage` | A new item and recipe (braided rope), and an override of vine fiber. |
+| `example_cordage` | `example-cordage` | A new item and recipe (braided rope), a loot table that puts the rope in workshops, and an override of vine fiber. |
 | `example_hardship` | `example-hardship` | Overrides the same vine fiber (so order decides) and the flashlight. |
 | `example_broken` | `example-broken` | Rejected on purpose: its recipe makes an item no pack defines. |
 

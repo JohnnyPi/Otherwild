@@ -9,7 +9,7 @@ internal static class TestPacks
         schema: otherwild.pack/v1
         id: otherwild
         version: 1.0.0
-        content_roots: [items, recipes, stations, sources, devices, narrative]
+        content_roots: [items, recipes, stations, sources, devices, narrative, room-groups, loot]
         """;
 
     /// <summary>A pack manifest for pack <paramref name="id"/> with these dependency lines (already YAML).</summary>

@@ -15,3 +15,5 @@ content_roots:
   - stations
   - devices
   - narrative
+  - room-groups
+  - loot

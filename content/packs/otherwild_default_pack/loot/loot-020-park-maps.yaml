@@ -1,0 +1,38 @@
+# Rolled room by room when an island's loot is laid out (M1a). A room's rolls go by a row's place among every
+# loaded table (by pack load order, then table ID, then row), so new rows go at the end of the last table, or in a
+# new table whose ID sorts last. inside: the room's last container; level: a lock's or keycard's level.
+schema: otherwild.content/v1
+kind: loot_table
+id: loot-020-park-maps
+name: Park maps
+description: "A front office and a second room per kind of facility, and the transit stations, keep park maps; each charts a tenth of its facility."
+rows:
+  - {room_names: ["Lobby", "Security office"], sites: [genetics], chance: 70, item: park-map, inside: true}
+  - {room_names: ["Offices"], sites: [court, outstation, orchard], chance: 70, item: park-map, inside: true}
+  - {room_names: ["Harbourmaster's office"], sites: [docks], chance: 70, item: park-map, inside: true}
+  - {room_names: ["Operations office"], sites: [airstrip], chance: 70, item: park-map, inside: true}
+  - {room_names: ["Control room"], sites: [geothermal], chance: 70, item: park-map, inside: true}
+  - {room_names: ["Array control"], sites: [weather], chance: 70, item: park-map, inside: true}
+  - {room_names: ["Observation room"], sites: [orgone], chance: 70, item: park-map, inside: true}
+  - {room_names: ["Office"], sites: [depot, yard], chance: 70, item: park-map, inside: true}
+  - {room_names: ["Map room"], sites: [survey], chance: 70, item: park-map, inside: true}
+  - {room_names: ["Radio room"], sites: [comms], chance: 70, item: park-map, inside: true}
+  - {room_names: ["Keeper's office"], sites: [raptors], chance: 70, item: park-map, inside: true}
+  - {room_names: ["Recording booths"], sites: [choir], chance: 70, item: park-map, inside: true}
+  - {room_names: ["Chart room"], sites: [drowned], chance: 70, item: park-map, inside: true}
+  - {room_names: ["Lab offices", "Director's office"], sites: [genetics], chance: 50, item: park-map, inside: true}
+  - {room_names: ["Map room", "Radio room"], sites: [court], chance: 50, item: park-map, inside: true}
+  - {room_names: ["Customs", "Loading office"], sites: [docks], chance: 50, item: park-map, inside: true}
+  - {room_names: ["Check-in", "Departure lounge"], sites: [airstrip], chance: 50, item: park-map, inside: true}
+  - {room_names: ["Workshop"], sites: [geothermal], chance: 50, item: park-map, inside: true}
+  - {room_names: ["Radar room"], sites: [weather], chance: 50, item: park-map, inside: true}
+  - {room_names: ["Laboratory"], sites: [orgone], chance: 50, item: park-map, inside: true}
+  - {room_names: ["Wet lab"], sites: [outstation], chance: 50, item: park-map, inside: true}
+  - {room_names: ["Dispatch"], sites: [depot], chance: 50, item: park-map, inside: true}
+  - {room_names: ["Instrument room"], sites: [survey, drowned], chance: 50, item: park-map, inside: true}
+  - {room_names: ["Bunk room"], sites: [comms], chance: 50, item: park-map, inside: true}
+  - {room_names: ["Observation room"], sites: [raptors], chance: 50, item: park-map, inside: true}
+  - {room_names: ["Lookout"], sites: [watch], chance: 50, item: park-map, inside: true}
+  - {room_names: ["Potting room"], sites: [orchard], chance: 50, item: park-map, inside: true}
+  - {room_names: ["Controller room"], sites: [yard], chance: 50, item: park-map, inside: true}
+  - {room_names: ["Elevator lobby", "Cabin hall"], sites: [transit], chance: 80, item: park-map, inside: true}

@@ -1,0 +1,154 @@
+# Rolled room by room when an island's loot is laid out (M1a). A room's rolls go by a row's place among every
+# loaded table (by pack load order, then table ID, then row), so new rows go at the end of the last table, or in a
+# new table whose ID sorts last. inside: the room's last container; level: a lock's or keycard's level.
+schema: otherwild.content/v1
+kind: loot_table
+id: loot-010-rooms
+name: Room loot
+description: "What each kind of room holds: desks, lockers and cabinets, and what goes in them."
+rows:
+  - {rooms: [offices], chance: 85, item: desk}
+  - {rooms: [offices], chance: 40, item: notebook, inside: true}
+  - {rooms: [offices], chance: 35, item: keycard, level: 1, inside: true}
+  - {rooms: [offices], chance: 15, item: security-log, inside: true}
+  - {rooms: [offices], chance: 15, item: painkillers, inside: true}
+  - {rooms: [offices], chance: 20, item: chocolate, inside: true}
+  - {rooms: [offices], chance: 15, item: flashlight, inside: true}
+  - {room_names: ["Director's office"], chance: 50, item: keycard, level: 3, inside: true}
+  - {room_names: ["Director's office"], chance: 60, item: research-file, inside: true}
+  - {rooms: [lobbies], chance: 50, item: desk}
+  - {rooms: [lobbies], chance: 60, item: keycard, level: 1, inside: true}
+  - {rooms: [lobbies], chance: 40, item: fire-extinguisher}
+  - {rooms: [security], chance: 90, item: desk}
+  - {rooms: [security], chance: 60, item: keycard, level: 2, inside: true}
+  - {rooms: [security], chance: 70, item: security-log, inside: true}
+  - {rooms: [security], chance: 40, item: radio, inside: true}
+  - {rooms: [security], chance: 50, item: flashlight, inside: true}
+  - {rooms: [security], chance: 60, item: locker, level: 2, locked: true}
+  - {rooms: [security], chance: 40, item: pistol, inside: true}
+  - {rooms: [security], chance: 40, item: magazine-9mm, count: 2, inside: true}
+  - {rooms: [security], chance: 40, item: rounds-9mm, count: 20, inside: true}
+  - {rooms: [security], chance: 30, item: taser, inside: true}
+  - {rooms: [armouries], chance: 100, item: locker, level: 3, locked: true}
+  - {rooms: [armouries], chance: 50, item: shotgun, inside: true}
+  - {rooms: [armouries], chance: 60, item: shells-12, count: 12, inside: true}
+  - {rooms: [armouries], chance: 50, item: pistol, inside: true}
+  - {rooms: [armouries], chance: 50, item: magazine-9mm, count: 2, inside: true}
+  - {rooms: [armouries], chance: 60, item: rounds-9mm, count: 30, inside: true}
+  - {rooms: [armouries], chance: 30, item: rifle, inside: true}
+  - {rooms: [armouries], chance: 40, item: rounds-308, count: 10, inside: true}
+  - {rooms: [armouries], chance: 50, item: tactical-vest, inside: true}
+  - {rooms: [armouries], chance: 30, item: taser, inside: true}
+  - {rooms: [armouries], sites: [raptors], chance: 80, item: tranq-rifle, inside: true}
+  - {rooms: [armouries], sites: [raptors], chance: 80, item: tranq-dart, count: 6, inside: true}
+  - {rooms: [workshops], chance: 80, item: cabinet}
+  - {rooms: [workshops], chance: 50, item: tool-kit, inside: true}
+  - {rooms: [workshops], chance: 35, item: spare-parts, inside: true}
+  - {rooms: [workshops], chance: 50, item: duct-tape, inside: true}
+  - {rooms: [workshops], chance: 40, item: fuse, count: 4, inside: true}
+  - {rooms: [workshops], chance: 30, item: multitool, inside: true}
+  - {rooms: [workshops], chance: 30, item: wire-cutters, inside: true}
+  - {rooms: [workshops], chance: 40, item: work-gloves, inside: true}
+  - {rooms: [workshops], chance: 20, item: bolt-cutters, inside: true}
+  - {rooms: [workshops], chance: 30, item: wire-spool, inside: true}
+  - {rooms: [workshops], chance: 40, item: crate}
+  - {rooms: [workshops], chance: 50, item: scrap-metal, count: 2, inside: true}
+  - {rooms: [workshops], chance: 30, item: circuit-board, count: 2, inside: true}
+  - {rooms: [workshops], chance: 25, item: crowbar}
+  - {rooms: [workshops], chance: 40, item: jerry-can}
+  - {rooms: [workshops], chance: 30, item: lantern}
+  - {rooms: [workshops], chance: 20, item: stick, count: 2}
+  - {rooms: [workshops], chance: 25, item: hard-hat}
+  - {rooms: [plant-rooms], chance: 50, item: jerry-can}
+  - {rooms: [plant-rooms], chance: 25, item: spare-parts}
+  - {rooms: [plant-rooms], chance: 60, item: fire-extinguisher}
+  - {rooms: [plant-rooms], chance: 40, item: cabinet}
+  - {rooms: [plant-rooms], chance: 50, item: fuse, count: 2, inside: true}
+  - {rooms: [plant-rooms], chance: 40, item: hard-hat, inside: true}
+  - {rooms: [plant-rooms], chance: 30, item: work-gloves, inside: true}
+  - {rooms: [plant-rooms], chance: 20, item: tool-kit, inside: true}
+  - {rooms: [kitchens], chance: 80, item: fridge}
+  - {rooms: [kitchens], chance: 50, item: canned-food, count: 2, inside: true}
+  - {rooms: [kitchens], chance: 40, item: soda, count: 2, inside: true}
+  - {rooms: [kitchens], chance: 30, item: canned-peaches, count: 2, inside: true}
+  - {rooms: [eating], chance: 60, item: cabinet}
+  - {rooms: [eating], chance: 50, item: noodles, count: 3, inside: true}
+  - {rooms: [eating], chance: 50, item: crackers, count: 2, inside: true}
+  - {rooms: [eating], chance: 30, item: dried-fruit, inside: true}
+  - {rooms: [eating], chance: 20, item: mre, count: 2, inside: true}
+  - {rooms: [eating], chance: 40, item: lighter}
+  - {rooms: [eating], chance: 30, item: matches}
+  - {rooms: [eating], chance: 50, item: fire-extinguisher}
+  - {rooms: [eating], chance: 20, item: thermos}
+  - {rooms: [eating], chance: 30, item: rag, count: 3}
+  - {rooms: [sleeping], chance: 80, item: locker}
+  - {rooms: [sleeping], chance: 30, item: poncho, inside: true}
+  - {rooms: [sleeping], chance: 20, item: boots, inside: true}
+  - {rooms: [sleeping], chance: 30, item: energy-bar, count: 2, inside: true}
+  - {rooms: [sleeping], chance: 25, item: flashlight, inside: true}
+  - {rooms: [sleeping], chance: 20, item: daypack, inside: true}
+  - {rooms: [sleeping], chance: 20, item: glow-stick, count: 3, inside: true}
+  - {rooms: [sleeping], chance: 30, item: chocolate, inside: true}
+  - {rooms: [sleeping], chance: 25, item: soda, inside: true}
+  - {rooms: [sleeping], chance: 20, item: lighter, inside: true}
+  - {rooms: [sleeping], chance: 20, item: notebook, inside: true}
+  - {rooms: [sleeping], chance: 20, item: jerky, count: 3, inside: true}
+  - {rooms: [sleeping], chance: 15, item: canteen, inside: true}
+  - {rooms: [sleeping], chance: 15, item: belt-pouch, inside: true}
+  - {rooms: [washrooms], chance: 70, item: medicine-cabinet}
+  - {rooms: [washrooms], chance: 40, item: bandage, count: 2, inside: true}
+  - {rooms: [washrooms], chance: 30, item: painkillers, inside: true}
+  - {rooms: [washrooms], chance: 25, item: antiseptic, inside: true}
+  - {rooms: [clinics], chance: 90, item: medicine-cabinet}
+  - {rooms: [clinics], chance: 50, item: first-aid-kit, inside: true}
+  - {rooms: [clinics], chance: 40, item: suture-kit, inside: true}
+  - {rooms: [clinics], chance: 40, item: antibiotics, inside: true}
+  - {rooms: [clinics], chance: 50, item: antiseptic, inside: true}
+  - {rooms: [clinics], chance: 30, item: epi-pen, inside: true}
+  - {rooms: [clinics], chance: 30, item: burn-gel, inside: true}
+  - {rooms: [clinics], chance: 60, item: bandage, count: 4, inside: true}
+  - {rooms: [clinics], chance: 50, item: cabinet}
+  - {rooms: [clinics], chance: 30, item: splint, inside: true}
+  - {rooms: [clinics], chance: 30, item: tourniquet, count: 2, inside: true}
+  - {rooms: [clinics], chance: 30, item: water-tablets, inside: true}
+  - {room_names: ["Veterinary room"], chance: 30, item: tranq-dart, count: 2, inside: true}
+  - {rooms: [labs], chance: 60, item: cabinet, level: 2, locked: true}
+  - {rooms: [labs], chance: 50, item: research-file, inside: true}
+  - {rooms: [labs], chance: 40, item: data-drive, inside: true}
+  - {rooms: [labs], chance: 50, item: desk}
+  - {rooms: [labs], chance: 40, item: notebook, inside: true}
+  - {rooms: [labs], chance: 20, item: battery-aa, count: 2, inside: true}
+  - {rooms: [labs], chance: 40, item: fire-extinguisher}
+  - {rooms: [labs], chance: 20, item: burn-gel}
+  - {rooms: [data-rooms], chance: 40, item: data-drive}
+  - {rooms: [data-rooms], chance: 40, item: circuit-board, count: 2}
+  - {rooms: [records], chance: 70, item: cabinet}
+  - {rooms: [records], chance: 60, item: research-file, inside: true}
+  - {rooms: [records], chance: 40, item: security-log, inside: true}
+  - {rooms: [records], chance: 30, item: data-drive, inside: true}
+  - {rooms: [control-rooms], chance: 70, item: desk}
+  - {rooms: [control-rooms], chance: 40, item: radio, inside: true}
+  - {rooms: [control-rooms], chance: 30, item: flashlight, inside: true}
+  - {rooms: [control-rooms], chance: 30, item: battery-aa, count: 2, inside: true}
+  - {rooms: [control-rooms], chance: 30, item: keycard, level: 2, inside: true}
+  - {rooms: [control-rooms], chance: 30, item: binoculars}
+  - {rooms: [lookouts], chance: 70, item: binoculars}
+  - {rooms: [chart-rooms], chance: 80, item: desk}
+  - {rooms: [chart-rooms], chance: 60, item: compass, inside: true}
+  - {rooms: [chart-rooms], chance: 50, item: notebook, inside: true}
+  - {rooms: [growing-rooms], chance: 50, item: cabinet}
+  - {rooms: [growing-rooms], chance: 40, item: work-gloves, inside: true}
+  - {rooms: [growing-rooms], chance: 30, item: rag, count: 3, inside: true}
+  - {rooms: [growing-rooms], chance: 40, item: stick, count: 2}
+  - {room_names: ["Laundry"], chance: 60, item: cabinet}
+  - {room_names: ["Laundry"], chance: 40, item: poncho, inside: true}
+  - {room_names: ["Laundry"], chance: 30, item: work-gloves, inside: true}
+  - {room_names: ["Laundry"], chance: 60, item: rag, count: 5, inside: true}
+  - {room_names: ["Laundry"], chance: 20, item: boots, inside: true}
+  - {rooms: [animal-rooms], chance: 30, item: rag, count: 3}
+  - {rooms: [animal-rooms], chance: 40, item: stick, count: 2}
+  - {rooms: [animal-rooms], chance: 15, item: tranq-dart, count: 2}
+  - {room_names: ["Cryo vault"], chance: 20, item: data-drive}
+  - {room_names: ["Seed vault"], chance: 70, item: cabinet}
+  - {room_names: ["Seed vault"], chance: 50, item: research-file, inside: true}
+  - {room_names: ["Seed vault"], chance: 30, item: data-drive, inside: true}

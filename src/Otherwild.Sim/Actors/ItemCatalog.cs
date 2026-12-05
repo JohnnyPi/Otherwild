@@ -81,9 +81,10 @@ public sealed class ItemCatalog
 
     private readonly IReadOnlyDictionary<ContentId, ItemDef> _byId;
 
-    private ItemCatalog(string fingerprint, IReadOnlyList<ItemDef> all, IReadOnlyDictionary<ContentId, ItemDef> byId)
+    private ItemCatalog(ContentRegistry content, IReadOnlyList<ItemDef> all, IReadOnlyDictionary<ContentId, ItemDef> byId)
     {
-        Fingerprint = fingerprint;
+        Content = content;
+        Fingerprint = content.Fingerprint;
         All = all;
         _byId = byId;
     }
@@ -107,8 +108,11 @@ public sealed class ItemCatalog
                 $"These items aren't runtime-ready, so the sim can't use them: {string.Join(", ", notReady)}. Run 'content validate --runtime'.");
         var defs = items.Select(ItemDefBuilder.From).ToList();
         var byId = defs.ToDictionary(d => d.Id);
-        return new ItemCatalog(registry.Fingerprint, defs.AsReadOnly(), byId);
+        return new ItemCatalog(registry, defs.AsReadOnly(), byId);
     }
+
+    /// <summary>The registry the catalog was built from: the rest of the content (the loot tables, M1a) goes with the items.</summary>
+    public ContentRegistry Content { get; }
 
     /// <summary>The fingerprint of the registry the catalog was built from.</summary>
     public string Fingerprint { get; }

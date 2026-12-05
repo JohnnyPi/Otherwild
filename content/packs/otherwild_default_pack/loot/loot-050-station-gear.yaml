@@ -1,0 +1,17 @@
+# Rolled room by room when an island's loot is laid out (M1a). A room's rolls go by a row's place among every
+# loaded table (by pack load order, then table ID, then row), so new rows go at the end of the last table, or in a
+# new table whose ID sorts last. inside: the room's last container; level: a lock's or keycard's level.
+schema: otherwild.content/v1
+kind: loot_table
+id: loot-050-station-gear
+name: Gear for the station recipes
+description: "The cooking pot, soldering iron, epoxy and field shovel the station recipes need (P5b-2)."
+rows:
+  - {rooms: [kitchens], chance: 30, item: ITM-SUR-005}
+  - {room_names: ["Store"], sites: [yard], chance: 85, item: ITM-SUR-005}
+  - {room_names: ["Electrical bench"], sites: [yard], chance: 85, item: ITM-TOL-008}
+  - {rooms: [workshops], chance: 10, item: ITM-TOL-008, inside: true}
+  - {room_names: ["Parts store"], sites: [yard], chance: 75, item: ITM-MAT-007, count: 2}
+  - {rooms: [workshops], chance: 15, item: ITM-MAT-007, inside: true}
+  - {rooms: [workshops], chance: 12, item: ITM-TOL-011, inside: true}
+  - {room_names: ["Store"], sites: [yard], chance: 60, item: ITM-TOL-011}

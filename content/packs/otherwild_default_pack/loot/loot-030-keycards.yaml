@@ -1,0 +1,16 @@
+# Rolled room by room when an island's loot is laid out (M1a). A room's rolls go by a row's place among every
+# loaded table (by pack load order, then table ID, then row), so new rows go at the end of the last table, or in a
+# new table whose ID sorts last. inside: the room's last container; level: a lock's or keycard's level.
+schema: otherwild.content/v1
+kind: loot_table
+id: loot-030-keycards
+name: Keycards outside their doors
+description: "Every facility with secure rooms has a card for its top level somewhere that isn't behind one of those doors."
+rows:
+  - {room_names: ["Offices"], sites: [outstation, court], chance: 40, item: keycard, level: 2, inside: true}
+  - {room_names: ["Lab offices"], sites: [genetics], chance: 35, item: keycard, level: 2, inside: true}
+  - {room_names: ["Observation room"], sites: [orgone], chance: 40, item: keycard, level: 3, inside: true}
+  - {room_names: ["Keeper's office"], sites: [raptors], chance: 40, item: keycard, level: 3, inside: true}
+  - {room_names: ["Chart room"], sites: [drowned], chance: 40, item: keycard, level: 3, inside: true}
+  - {room_names: ["Offices"], sites: [orchard], chance: 40, item: keycard, level: 3, inside: true}
+  - {room_names: ["Recording booths"], sites: [choir], chance: 40, item: keycard, level: 2, inside: true}

@@ -1,6 +1,7 @@
 using Otherwild.Content;
 using Otherwild.Sim.Actors;
 using Otherwild.Sim.ContentIntegration;
+using Otherwild.Sim.World.Generation;
 
 namespace Otherwild.Sim.Tests.ContentLibrary;
 
@@ -58,11 +59,48 @@ public class RepoModTests
         Assert.Equal(ItemCatalog.For(RepoContent.Registry).All.Count + 1, session.Catalog.All.Count);
         Assert.Equal(250, session.Catalog.Of(new ContentId("otherwild:ITM-CRF-004")).Grams);
 
+        // example-cordage's loot table rolls after all of the default pack's (M1a).
+        LootTable loot = LootTable.For(report.Registry!);
+        Assert.Equal("example-cordage:cordage-loot", loot.Tables.Last().Value);
+        Assert.Equal(LootTable.For(RepoContent.Registry).Rows.Count + 2, loot.Rows.Count);
+
         // example-broken is rejected for its recipe, and nothing of it loads.
         PackReport broken = report.Find("example-broken")!;
         Assert.Equal(PackStatus.Rejected, broken.Status);
         Assert.Contains(broken.Diagnostics, d => d.Code == DiagnosticCodes.UnresolvedReference && d.Message.Contains("ITM-NOPE-999"));
         Assert.False(report.Registry!.Contains(new ContentId("example-broken:odd-coin")));
+    }
+
+    [Fact]
+    public void AModsLootTable_PutsItsItemsOnTheIsland_AndTheDefaultRowsRollAsBefore()
+    {
+        // M1a: a mod adds loot with a table of its own; its rows come after the default pack's, so those roll as they did.
+        var mod = new InMemoryContentSource("mods")
+            .Add("crates/pack.yaml", "schema: otherwild.pack/v1\nid: crates\nversion: 1.0.0\ndependencies: [otherwild]\ncontent_roots: [items, loot]\n")
+            .Add("crates/items/rope-bundle.yaml",
+                "schema: otherwild.content/v1\nkind: item\nid: rope-bundle\nname: Rope Bundle\ncategories: [part]\nsize: hand\nmass_g: 500\nvolume_ml: 500\n")
+            .Add("crates/loot/aaa-rope.yaml",
+                "schema: otherwild.content/v1\nkind: loot_table\nid: aaa-rope\nname: Rope in every workshop\nrows:\n  - {rooms: [otherwild:workshops], chance: 100, item: rope-bundle}\n");
+        var folders = new[] { Folders()[0], new PackFolder("mods", mod) };
+        ModLoadReport report = SimContent.LoadModSet(folders, new LoadOrder(new[] { "otherwild", "crates" }));
+        Assert.True(report.Succeeded, ModReportText.Write(report));
+
+        // its table sorts first by ID, but rolls after the default pack's, because that pack loads first
+        LootTable plain = LootTable.For(RepoContent.Registry), modded = LootTable.For(report.Registry!);
+        Assert.Equal(plain.Rows.Count + 1, modded.Rows.Count);
+        for (int i = 0; i < plain.Rows.Count; i++)
+            Assert.True(plain.Rows[i].Spec == modded.Rows[i].Spec && plain.Rows[i].Percent == modded.Rows[i].Percent, $"row {i} moved");
+        Assert.Equal("crates:aaa-rope", modded.Rows[modded.Rows.Count - 1].Table);
+
+        IslandWorld world = TestIslands.World("Seed12");
+        var before = ItemPlan.Build(world, 1, TestContent.Catalog).All.Select(l => (l.Item.Kind, l.X, l.Y)).ToList();
+        var after = ItemPlan.Build(world, 1, ItemCatalog.For(report.Registry!)).All.Select(l => (l.Item.Kind, l.X, l.Y)).ToList();
+        var ropes = after.Where(e => e.Kind.Value == "crates:rope-bundle").ToList();
+        Assert.NotEmpty(ropes);
+        // every default item is still placed, in the same order; the ropes come after them in each room
+        var defaults = after.Where(e => e.Kind.Value != "crates:rope-bundle").ToList();
+        Assert.Equal(before.Count, defaults.Count);
+        Assert.Equal(before.Select(e => e.Kind.Value), defaults.Select(e => e.Kind.Value));
     }
 
     [Fact]

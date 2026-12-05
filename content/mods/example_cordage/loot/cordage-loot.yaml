@@ -1,0 +1,10 @@
+# A loot table of the mod's own (M1a): braided rope now and then in the default pack's workshops and stores. A mod's
+# tables roll after the default pack's, so every room's other rolls stay as they were. Room groups from another pack
+# are named in full (otherwild:workshops), like any other reference.
+schema: otherwild.content/v1
+kind: loot_table
+id: cordage-loot
+name: Braided rope in workshops
+rows:
+  - {rooms: [otherwild:workshops], chance: 20, item: braided-rope, inside: true}
+  - {room_names: ["Store"], sites: [yard], chance: 75, item: braided-rope}

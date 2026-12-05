@@ -1,0 +1,18 @@
+# Room names as the facility programmes give them; a name ending in * matches any room starting with the rest (M1a).
+schema: otherwild.content/v1
+kind: room_group
+id: workshops
+name: Workshops and stores
+rooms:
+  - "Workshop"
+  - "Workshop floor"
+  - "Electrical bench"
+  - "Parts store"
+  - "Vehicle bays"
+  - "Hangar floor"
+  - "Boat bays"
+  - "Store"
+  - "Cargo hall"
+  - "Cargo room"
+  - "Packing floor"
+  - "Dive lockers"
