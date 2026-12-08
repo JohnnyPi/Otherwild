@@ -360,8 +360,13 @@ public sealed partial class Simulation
     private static void AddItem(StateHasher hasher, Item item)
     {
         hasher.Add(item.Id).Add(item.Kind.Value).Add(item.Amount).Add(item.IsOpen ? 1 : 0).Add(item.Locked ? 1 : 0)
-            .Add(item.Level).Add(item.Tag?.Length ?? -1).Add(item.Contents.Count).Add(item.Unsafe ? 1 : 0)
-            .Add(item.Lit ? 1 : 0).Add(item.LitUntilTick);
+            .Add(item.Level);
+        // step 1.11: the tag itself (its length, then its letters), not only its length, so keycards for different doors differ
+        if (item.Tag is { } tag)
+            hasher.Add(tag);
+        else
+            hasher.Add(-1);
+        hasher.Add(item.Contents.Count).Add(item.Unsafe ? 1 : 0).Add(item.Lit ? 1 : 0).Add(item.LitUntilTick);
         // condition (P5c): only what differs from new, so untouched gear hashes as it always has
         if (item.ConditionTenths != ConditionRules.FullTenths || item.Broken || item.AgeYears != 0)
             hasher.Add(item.ConditionTenths).Add(item.Broken ? 1 : 0).Add(item.AgeYears);

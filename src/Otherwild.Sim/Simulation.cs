@@ -1254,8 +1254,9 @@ public sealed partial class Simulation
         AddJobsTo(hasher);
         AddDevicesTo(hasher);
         hasher.Add(_scent.Count).Add(_vibrations.Count);
-        if (_scent.Count > 0)
-            hasher.Add(_scent[^1].Tick).Add(_scent[^1].Position.X).Add(_scent[^1].Position.Y);
+        foreach (var mark in _scent) // step 1.11: every mark, whole, not only the newest one's time and place
+            hasher.Add(mark.Tick).Add(mark.Position.X).Add(mark.Position.Y).Add(mark.ActorId).Add(mark.Strength)
+                .Add(mark.Blood ? 1 : 0).Add(mark.WashStamp);
         return hasher.Value;
     }
 
