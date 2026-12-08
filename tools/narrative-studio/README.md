@@ -4,7 +4,8 @@
 narrative entries. Open it in a browser; it needs no network. It exports `otherwild.pack/v1` packs that
 `Otherwild.Content` loads (`dotnet run --project src/Otherwild.Runner -- content validate --path <unzipped pack>`).
 
-**v1.1 (22 Nov 2026)**, from v1.0 (`Island Notes/BlueHarvest_Narrative_Studio_v1_0.html` in the project):
+**v1.1 (22 Nov 2026).** The copy in this folder, `Otherwild_Narrative_Studio.html`, is the one to use: it replaces
+v1.0, which was kept outside the repo. What changed from v1.0:
 
 - **IDs follow the content library's rules** (`src/Otherwild.Content/Ids/IdRules.cs`), so a pack that exports
   also passes `content validate`'s ID checks:

@@ -65,9 +65,9 @@ public sealed class PowerGrid
         return site;
     }
 
-    public Feeder AddFeeder(int from, int to, string toName, bool underground = false)
+    public Feeder AddFeeder(int from, int to, string toName)
     {
-        var feeder = new Feeder(_feeders.Count, from, to, toName, underground);
+        var feeder = new Feeder(_feeders.Count, from, to, toName);
         _feeders.Add(feeder);
         return feeder;
     }
@@ -201,7 +201,7 @@ public sealed class PowerGrid
                 continue;
             if (!site.BusLive)
             {
-                plant.State = plant.Nuclear ? PlantState.Shutdown : PlantState.Tripped;
+                plant.State = PlantState.Tripped;
                 plant.StartMinutesLeft = 0;
                 events.Add(new PowerEvent(PowerEventKind.PlantStopped, site.Id, $"The {site.Name}'s start-up fails: it lost its own power."));
                 continue;
@@ -215,7 +215,7 @@ public sealed class PowerGrid
         // storms trip overhead lines
         foreach (Feeder feeder in _feeders)
         {
-            if (feeder.Underground || feeder.Breaker != BreakerState.Closed || feeder.Down)
+            if (feeder.Breaker != BreakerState.Closed || feeder.Down)
                 continue;
             PowerSite from = _sites[feeder.From];
             if (!weatherAt(from.X, from.Y).Storm)
@@ -433,9 +433,9 @@ public sealed class PowerGrid
                     ? new PowerChoice(PowerOp.SiteOff, -1, $"Switch the {site.Name} off", site.Powered ? "the lights go out" : null)
                     : new PowerChoice(PowerOp.SiteOn, -1, $"Switch the {site.Name} on", site.BusLive ? null : "nothing to run it on yet");
                 int here = site.Id;
-                foreach (Feeder f in _feeders.Where(t => t.From == here || (t.Underground && t.To == here)))
+                foreach (Feeder f in _feeders.Where(t => t.From == here))
                 {
-                    string line = f.Underground ? $"the tie cable to the {(f.From == here ? f.ToName : _sites[f.From].Name)}" : $"the line to the {f.ToName}";
+                    string line = $"the line to the {f.ToName}";
                     yield return f.Breaker == BreakerState.Closed
                         ? new PowerChoice(PowerOp.OpenLine, f.Id, $"Open {line}", f.Down ? "it's down somewhere anyway" : null)
                         : new PowerChoice(PowerOp.CloseLine, f.Id, $"{(f.Breaker == BreakerState.Tripped ? "Reset" : "Close")} {line}", f.Down ? "it's down somewhere" : null);
@@ -507,10 +507,10 @@ public sealed class PowerGrid
                 break;
             case Plant p when site is not null:
                 if (p.State is PlantState.Running or PlantState.Starting)
-                    yield return new PowerChoice(PowerOp.Shutdown, -1, p.Nuclear ? "Shut the reactor down" : "Trip the turbine",
+                    yield return new PowerChoice(PowerOp.Shutdown, -1, "Trip the turbine",
                         p.State == PlantState.Starting ? $"{p.StartMinutesLeft} min to go" : "the grid goes down with it");
                 else
-                    yield return new PowerChoice(PowerOp.Restart, -1, p.Nuclear ? "Begin the reactor start-up" : "Restart the turbine",
+                    yield return new PowerChoice(PowerOp.Restart, -1, "Restart the turbine",
                         site.BusLive ? $"{p.StartMinutes} game min" : "needs power on site to start", site.BusLive);
                 break;
             case LineFault lf:
@@ -544,7 +544,7 @@ public sealed class PowerGrid
                 return new PowerResult(true, "You pull the main switch: the buildings lose power.", SwitchTicks, 25, Switch);
             case (Panel, PowerOp.CloseLine or PowerOp.OpenLine) when site is not null:
             {
-                if (arg < 0 || arg >= _feeders.Count || !(_feeders[arg].From == site.Id || (_feeders[arg].Underground && _feeders[arg].To == site.Id)))
+                if (arg < 0 || arg >= _feeders.Count || _feeders[arg].From != site.Id)
                     return new PowerResult(false, "That breaker isn't on this panel.", 0);
                 Feeder f = _feeders[arg];
                 f.Breaker = op == PowerOp.CloseLine ? BreakerState.Closed : BreakerState.Open;
@@ -640,14 +640,13 @@ public sealed class PowerGrid
                 if (!site.BusLive) return new PowerResult(false, "The start-up needs power here first: get the backup generator running.", SwitchTicks);
                 p.State = PlantState.Starting;
                 p.StartMinutesLeft = p.StartMinutes;
-                return new PowerResult(true, p.Nuclear
-                    ? $"You begin the start-up sequence. The reactor will take about {p.StartMinutes} game minutes to come up."
-                    : $"The turbine begins to spin up. It will feed the grid in about {p.StartMinutes} game minutes.", StartTicks, 30, "machinery spinning up");
+                return new PowerResult(true,
+                    $"The turbine begins to spin up. It will feed the grid in about {p.StartMinutes} game minutes.", StartTicks, 30, "machinery spinning up");
             case (Plant p, PowerOp.Shutdown):
                 if (p.State is PlantState.Tripped or PlantState.Shutdown) return new PowerResult(false, "It isn't running.", 0);
-                p.State = p.Nuclear ? PlantState.Shutdown : PlantState.Tripped;
+                p.State = PlantState.Tripped;
                 p.StartMinutesLeft = 0;
-                return new PowerResult(true, p.Nuclear ? "The control rods drop. The reactor shuts down." : "The turbine trips and spins down.", SwitchTicks, 30, "machinery spinning down");
+                return new PowerResult(true, "The turbine trips and spins down.", SwitchTicks, 30, "machinery spinning down");
             case (LineFault lf, PowerOp.Repair):
             {
                 Feeder f = _feeders[lf.FeederId];
@@ -742,7 +741,7 @@ public sealed class PowerGrid
             case SolarArray s:
                 return s.Connected ? $"Solar panels: {s.OutputW / 1000.0:0.0} kW now ({s.ConditionPercent}% condition)" : "Solar panels: disconnected";
             case Plant p:
-                return (p.Nuclear ? "Reactor: " : "Turbine: ") + p.State switch
+                return "Turbine: " + p.State switch
                 {
                     PlantState.Running => "running",
                     PlantState.Starting => $"starting, {p.StartMinutesLeft} min to go",

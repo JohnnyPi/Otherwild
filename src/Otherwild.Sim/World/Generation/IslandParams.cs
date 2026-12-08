@@ -53,4 +53,65 @@ public sealed record IslandParams
     public int Tubes { get; init; } = 5;
     public int Wrecks { get; init; } = 10;
     public int Ruins { get; init; } = 16;
+
+    /// <summary>The most coarse cells an island may have: about 50 times the full-size island's.</summary>
+    public const long MaxCells = 16_000_000;
+
+    /// <summary>The fewest coarse cells across (and down) an island may have.</summary>
+    public const int MinCellsAcross = 32;
+
+    /// <summary>
+    /// Why these settings can't make an island, or null if they can: every number must be a real number, the size and
+    /// cell size must give a grid of a sensible size, and amounts and counts can't be negative. Checked before any grid
+    /// is allocated, so a damaged save or a bad command line fails with a clear message instead of running out of memory.
+    /// </summary>
+    public string? Problem()
+    {
+        foreach ((string name, double value) in new[]
+        {
+            (nameof(Scale), Scale), (nameof(Cell), Cell), (nameof(Peak), Peak), (nameof(Saddle), Saddle),
+            (nameof(Rough), Rough), (nameof(Warp), Warp), (nameof(Wind), Wind), (nameof(Rain), Rain),
+            (nameof(Erosion), Erosion), (nameof(LakeDepth), LakeDepth), (nameof(LakeArea), LakeArea),
+            (nameof(RiverQ), RiverQ), (nameof(Pali), Pali), (nameof(Cliffs), Cliffs), (nameof(SeaTemp), SeaTemp),
+            (nameof(CloudBase), CloudBase), (nameof(Wetlands), Wetlands), (nameof(PaddockSize), PaddockSize),
+            (nameof(Transit), Transit),
+        })
+        {
+            if (!double.IsFinite(value))
+                return $"The island's {name} must be a number, not {value}.";
+        }
+        if (Scale <= 0)
+            return $"The island's size must be more than 0%, not {Scale}%.";
+        if (Cell <= 0)
+            return $"The island's cell size must be more than 0 m, not {Cell} m.";
+        double across = IslandAnchors.OahuW * Scale / 100 / Cell, down = IslandAnchors.OahuH * Scale / 100 / Cell;
+        if (across < MinCellsAcross || down < MinCellsAcross)
+            return $"A {Scale}% island in {Cell} m cells is only {across:0} by {down:0} cells; it needs at least {MinCellsAcross} each way.";
+        if (across * down > MaxCells)
+            return $"A {Scale}% island in {Cell} m cells would be {across:0} by {down:0} cells, more than {MaxCells:N0}.";
+        if (Peak <= 0)
+            return $"The island's peak must be above sea level, not {Peak} m.";
+        if (Pali is < 0 or > 1)
+            return $"The pali's strength runs from 0 to 1, not {Pali}.";
+        foreach ((string name, double value) in new[]
+        {
+            (nameof(Saddle), Saddle), (nameof(Rough), Rough), (nameof(Warp), Warp), (nameof(Rain), Rain),
+            (nameof(Erosion), Erosion), (nameof(LakeDepth), LakeDepth), (nameof(LakeArea), LakeArea),
+            (nameof(RiverQ), RiverQ), (nameof(Cliffs), Cliffs), (nameof(CloudBase), CloudBase), (nameof(Wetlands), Wetlands),
+            (nameof(PaddockSize), PaddockSize), (nameof(Transit), Transit), (nameof(Iterations), (double)Iterations),
+            (nameof(Tubes), (double)Tubes), (nameof(Wrecks), (double)Wrecks), (nameof(Ruins), (double)Ruins),
+        })
+        {
+            if (value < 0)
+                return $"The island's {name} can't be negative ({value}).";
+        }
+        return null;
+    }
+
+    /// <summary>Throws, with <see cref="Problem"/>'s message, if these settings can't make an island.</summary>
+    public void Check()
+    {
+        if (Problem() is { } problem)
+            throw new ArgumentException(problem);
+    }
 }

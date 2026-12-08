@@ -33,7 +33,7 @@ public class ItemSystemsTests
         {
             Site = Grid.AddSite("test compound", "genetics", 20, 20, 30, 50);
             Grid.AddDevice(new Panel(Grid.NextDeviceId, Site.Id, "the switch panel", Footprint.Around(30, 5, 1)));
-            Plant plant = Grid.AddDevice(new Plant(Grid.NextDeviceId, Site.Id, "the turbine controls", Footprint.Around(35, 5, 1), nuclear: false));
+            Plant plant = Grid.AddDevice(new Plant(Grid.NextDeviceId, Site.Id, "the turbine controls", Footprint.Around(35, 5, 1)));
             Generator = Grid.AddDevice(new Generator(Grid.NextDeviceId, Site.Id, "the backup generator", Footprint.Around(5, 5, 1), kw: 48, tankCentilitres: 10_000));
             Fuel = Grid.AddDevice(new FuelStore(Grid.NextDeviceId, Site.Id, "the fuel tanks", Footprint.Around(10, 5, 1), capacityLitres: 1000));
             PowerGrid.SetGenerator(Generator, GeneratorState.Off, 5000);

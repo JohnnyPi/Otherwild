@@ -163,15 +163,14 @@ public sealed class SolarArray(int id, int siteId, string name, Footprint footpr
     public int OutputW { get; internal set; }
 }
 
-/// <summary>A power station's turbine or reactor, worked from its control room. It feeds the grid when running.</summary>
-public sealed class Plant(int id, int siteId, string name, Footprint footprint, bool nuclear)
+/// <summary>The geothermal plant's turbine, worked from its control room. It feeds the grid when running.</summary>
+public sealed class Plant(int id, int siteId, string name, Footprint footprint)
     : PowerDevice(id, siteId, name, footprint)
 {
-    public bool Nuclear { get; } = nuclear;
     public PlantState State { get; internal set; }
     public int StartMinutesLeft { get; internal set; }
     /// <summary>Game minutes from a restart until it feeds the grid.</summary>
-    public int StartMinutes => Nuclear ? 60 : 10;
+    public int StartMinutes => 10;
 }
 
 /// <summary>Where an overhead line has come down; worked on the spot. Repairing it puts the line back up.</summary>
@@ -182,10 +181,9 @@ public sealed class LineFault(int id, string name, Footprint footprint, int feed
 
 /// <summary>
 /// A line between two sites, or from a site to a paddock fence. Its breaker sits at the
-/// <see cref="From"/> site's panel. Power flows either way along it (the tie cable between the two
-/// plants' networks only makes sense that way).
+/// <see cref="From"/> site's panel. Power flows either way along it.
 /// </summary>
-public sealed class Feeder(int id, int from, int to, string toName, bool underground)
+public sealed class Feeder(int id, int from, int to, string toName)
 {
     public int Id { get; } = id;
     public int From { get; } = from;
@@ -193,8 +191,6 @@ public sealed class Feeder(int id, int from, int to, string toName, bool undergr
     public int To { get; } = to;
     /// <summary>The far end's name: a site, or a paddock ("Tyrannosaur paddock").</summary>
     public string ToName { get; } = toName;
-    /// <summary>A buried cable: storms don't trip it and it can't come down.</summary>
-    public bool Underground { get; } = underground;
     public BreakerState Breaker { get; internal set; }
     public bool Down { get; internal set; }
     public int? FaultDevice { get; internal set; }

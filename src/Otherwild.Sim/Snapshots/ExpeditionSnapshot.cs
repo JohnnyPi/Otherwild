@@ -159,7 +159,7 @@ public static class ExpeditionSnapshot
 
     /// <summary>
     /// Why a save can't be put back with this content and this build, or null if it can: another snapshot format,
-    /// another island generator, or other packs (each difference named).
+    /// another island generator, damaged island settings, or other packs (each difference named).
     /// </summary>
     public static string? Refusal(ExpeditionSave save, ContentRegistry content)
     {
@@ -169,6 +169,8 @@ public static class ExpeditionSnapshot
             return $"This save is in format '{save.Format}'; this build reads '{Format}'.";
         if (save.Generator != IslandGen.Version)
             return $"This save's island was made by generator {save.Generator}; this build's is {IslandGen.Version}, so its island would differ.";
+        if (save.Island.Problem() is { } island)
+            return $"This save's island settings are damaged: {island}";
         if (save.Fingerprint == content.Fingerprint)
             return null;
         var here = content.Packs.Select(p => (p.Id, Version: p.Version.ToString())).ToList();

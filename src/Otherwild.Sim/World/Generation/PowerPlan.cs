@@ -10,7 +10,6 @@ namespace Otherwild.Sim.World.Generation;
 /// rooms) get their equipment, the yard fuel tanks feed the generators, some roofs carry solar
 /// panels, and every room and compound corner gets a lamp. There is no nuclear plant (D-9): the geothermal
 /// plant is the grid's one source, and each facility's generators, batteries and solar panels are its backups.
-/// (A buried tie cable joins two plants' networks; with one plant there is none.)
 ///
 /// Ten years on, the run's seed decides what state it was all left in: breakers open or tripped,
 /// lines down, generators ready, broken or seized, tanks part full, batteries flat. Then two rules
@@ -127,7 +126,7 @@ public static class PowerPlan
             if (site.Kind == "geothermal")
             {
                 RoomInfo? control = Named("Control room") ?? panelRoom;
-                grid.AddDevice(new Plant(grid.NextDeviceId, site.Id, "the turbine controls", control?.Footprint ?? centre, nuclear: false));
+                grid.AddDevice(new Plant(grid.NextDeviceId, site.Id, "the turbine controls", control?.Footprint ?? centre));
             }
 
             RoomInfo? genRoom = Named(GeneratorRooms) ?? (StandbyRoom.TryGetValue(site.Kind, out string? standby) ? Named(standby) : null);
@@ -173,7 +172,7 @@ public static class PowerPlan
             }
         }
 
-        // ---- the lines: the generated power tree, the fences, and the tie between the two plants' networks ----
+        // ---- the lines: the generated power tree and the fences ----
         var lines = new List<(Feeder Feeder, PowerLine Line)>();
         foreach (PowerLine l in works.Power)
         {
@@ -184,7 +183,6 @@ public static class PowerPlan
                 : grid.AddFeeder(from.Id, -1, l.To);
             lines.Add((f, l));
         }
-        AddTie(grid);
         AddStations(grid, works, byName);
         AddDoors(grid, buildings, works.Labels);
         foreach (Paddock q in works.Paddocks)
@@ -213,7 +211,7 @@ public static class PowerPlan
             string who = site.Name;
             PowerGrid.SetBoard(site, on: Roll("board", who) < 55, autoBackup: Roll("auto", who) < 50);
             if (grid.PlantOf(site) is { } plant)
-                PowerGrid.SetPlant(plant, plant.Nuclear ? PlantState.Shutdown : Roll("plant", who) < 35 ? PlantState.Running : PlantState.Tripped);
+                PowerGrid.SetPlant(plant, Roll("plant", who) < 35 ? PlantState.Running : PlantState.Tripped);
             if (grid.GeneratorOf(site) is { } gen)
             {
                 int g = Roll("generator", who), fuel = Roll("day-tank", who);
@@ -339,52 +337,6 @@ public static class PowerPlan
             if (motor is not null)
                 grid.AddDoor(siteId, x, y, DoorKind.Motor, motor);
         }
-    }
-
-    /// <summary>
-    /// The buried tie cable: between the closest pair of facilities on the two plants' networks, its
-    /// breaker open. Closing it lets either plant feed the other's side.
-    /// </summary>
-    private static void AddTie(PowerGrid grid)
-    {
-        var plants = grid.Sites.Where(s => s.Kind == "geothermal").ToList();
-        if (plants.Count < 2)
-            return;
-        int[] network = new int[grid.Sites.Count];
-        Array.Fill(network, -1);
-        for (int k = 0; k < 2; k++)
-        {
-            var queue = new Queue<int>();
-            queue.Enqueue(plants[k].Id);
-            network[plants[k].Id] = k;
-            while (queue.Count > 0)
-            {
-                int at = queue.Dequeue();
-                foreach (Feeder f in grid.Feeders)
-                {
-                    if (f.ToFence) continue;
-                    int next = f.From == at ? f.To : f.To == at ? f.From : -1;
-                    if (next < 0 || network[next] >= 0) continue;
-                    network[next] = k;
-                    queue.Enqueue(next);
-                }
-            }
-        }
-        PowerSite? a = null, b = null;
-        long best = long.MaxValue;
-        foreach (PowerSite s in grid.Sites)
-        {
-            if (network[s.Id] != 0) continue;
-            foreach (PowerSite t in grid.Sites)
-            {
-                if (network[t.Id] != 1) continue;
-                long d = (long)(s.X - t.X) * (s.X - t.X) + (long)(s.Y - t.Y) * (s.Y - t.Y);
-                if (d < best) { best = d; a = s; b = t; }
-            }
-        }
-        if (a is null || b is null)
-            return;
-        PowerGrid.SetBreaker(grid.AddFeeder(a.Id, b.Id, b.Name, underground: true), BreakerState.Open);
     }
 
     /// <summary>How many ways back to power a facility has of its own (the grid is always one more).</summary>

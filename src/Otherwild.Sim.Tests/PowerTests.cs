@@ -33,7 +33,7 @@ public class PowerGridTests
             Station = Grid.AddSite("survey station", "ley", 2000, 0, 20, 3);
 
             PlantPanel = Grid.AddDevice(new Panel(Grid.NextDeviceId, PlantSite.Id, "the switch panel", Footprint.Around(0, 0, 2))).Id;
-            Turbine = Grid.AddDevice(new Plant(Grid.NextDeviceId, PlantSite.Id, "the turbine controls", Footprint.Around(0, 0, 2), nuclear: false));
+            Turbine = Grid.AddDevice(new Plant(Grid.NextDeviceId, PlantSite.Id, "the turbine controls", Footprint.Around(0, 0, 2)));
             PlantGen = Grid.AddDevice(new Generator(Grid.NextDeviceId, PlantSite.Id, "the backup generator", Footprint.Around(10, 0, 2), kw: 48, tankCentilitres: 30_000));
 
             HubPanel = Grid.AddDevice(new Panel(Grid.NextDeviceId, Hub.Id, "the switch panel", Footprint.Around(1000, 0, 2))).Id;
@@ -276,14 +276,6 @@ public class PowerGridTests
     }
 
     [Fact]
-    public void AReactor_TakesAnHourToComeUp()
-    {
-        var reactor = new Plant(0, 0, "the reactor controls", Footprint.Around(0, 0, 1), nuclear: true);
-        Assert.Equal(60, reactor.StartMinutes);
-        Assert.Equal(10, new Plant(0, 0, "the turbine controls", Footprint.Around(0, 0, 1), nuclear: false).StartMinutes);
-    }
-
-    [Fact]
     public void Storms_TripOverheadLines_TheSameWayEveryTime()
     {
         long FirstTrip(Net net)
@@ -307,38 +299,6 @@ public class PowerGridTests
         var net = new Net();
         for (long m = 1; m <= 3000; m++) net.Step(m);
         Assert.All(net.Grid.Feeders, f => Assert.Equal(BreakerState.Closed, f.Breaker));
-    }
-
-    [Fact]
-    public void TheTieCable_LetsOnePlantFeedTheOthersNetwork()
-    {
-        var net = new Net();
-        // a second network: a dead reactor with a site of its own
-        PowerSite reactorSite = net.Grid.AddSite("nuclear plant", "nuclear", 5000, 0, 50, 80);
-        PowerSite lab = net.Grid.AddSite("research lab", "lab", 4000, 0, 30, 25);
-        net.Grid.AddDevice(new Panel(net.Grid.NextDeviceId, reactorSite.Id, "the switch panel", Footprint.Around(5000, 0, 2)));
-        Plant reactor = net.Grid.AddDevice(new Plant(net.Grid.NextDeviceId, reactorSite.Id, "the reactor controls", Footprint.Around(5000, 0, 2), nuclear: true));
-        int labPanel = net.Grid.AddDevice(new Panel(net.Grid.NextDeviceId, lab.Id, "the switch panel", Footprint.Around(4000, 0, 2))).Id;
-        net.Grid.AddFeeder(reactorSite.Id, lab.Id, lab.Name);
-        Feeder tie = net.Grid.AddFeeder(net.Station.Id, lab.Id, lab.Name, underground: true);
-        PowerGrid.SetBoard(reactorSite, on: true, autoBackup: false);
-        PowerGrid.SetBoard(lab, on: true, autoBackup: false);
-        PowerGrid.SetPlant(reactor, PlantState.Shutdown);
-        PowerGrid.SetBreaker(tie, BreakerState.Open);
-        net.Settle();
-        Assert.False(lab.Powered);
-
-        // the tie's breaker can be worked from either end
-        Assert.Contains(net.Grid.Choices(labPanel), c => c.Op == PowerOp.CloseLine && c.Arg == tie.Id);
-        Assert.True(net.Do(labPanel, PowerOp.CloseLine, tie.Id).Done);
-        net.Settle();
-        Assert.True(lab.Powered);
-        Assert.True(reactorSite.Powered); // fed backwards up its own line
-        Assert.True(reactorSite.BusLive);
-
-        // storms never trip a buried cable
-        for (long m = 1; m <= 4000; m++) net.Step(m, weather: WeatherSettings.TestbedStorm);
-        Assert.Equal(BreakerState.Closed, tie.Breaker);
     }
 
     [Fact]
@@ -456,14 +416,12 @@ public class PowerPlanTests
     {
         IslandWorld world = TestIslands.World("Default");
         PowerGrid grid = PowerPlan.Build(world, runSeed: 1);
-        // the geothermal plant is the grid's one source (no nuclear plant, D-9), so there's no tie cable between two plants
+        // the geothermal plant is the grid's one source (no nuclear plant, D-9)
         Assert.Equal(1, grid.Sites.Count(s => grid.PlantOf(s) is not null));
         Assert.Equal("geothermal", grid.Sites.Single(s => grid.PlantOf(s) is not null).Kind);
         Assert.Equal(world.Works.Power.Count, grid.Feeders.Count);
-        Assert.Equal(0, grid.Feeders.Count(f => f.Underground));
         foreach (Feeder f in grid.Feeders.Where(f => f.Down))
             Assert.NotNull(f.FaultDevice);
-        Assert.All(grid.Feeders.Where(f => f.Underground), f => Assert.Equal(BreakerState.Open, f.Breaker));
     }
 
     [Fact]

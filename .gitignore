@@ -8,3 +8,6 @@ godot/Content/packs/
 
 # delivery patches, applied from the repo root (A22)
 /*.patch
+
+# exported builds (godot/export_presets.cfg writes here)
+/build/

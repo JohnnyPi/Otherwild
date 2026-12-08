@@ -11,7 +11,7 @@
   <!--
     The content packs: the repo's content/packs is the source; the build copies it to Content/packs here, where the
     game reads it through res:// (ContentIntegration/GodotContentSource.cs). The copy is replaced on every build
-    and is git-ignored. An export preset must list *.yaml under "Filters to export non-resource files".
+    and is git-ignored. Exports keep them through the include filter in export_presets.cfg (*.yaml and *.owmap).
   -->
   <PropertyGroup>
     <ContentPacksSource>$(MSBuildProjectDirectory)/../content/packs</ContentPacksSource>

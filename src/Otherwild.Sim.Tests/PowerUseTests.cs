@@ -29,7 +29,7 @@ public class PowerUseGridTests
             Hub = Grid.AddSite("genetics complex", "genetics", 0, 0, 60, 100);
             Out = Grid.AddSite("survey station", "ley", 2000, 0, 20, 3);
             HubPanel = Grid.AddDevice(new Panel(Grid.NextDeviceId, Hub.Id, "the switch panel", Footprint.Around(0, 0, 2)));
-            Plant plant = Grid.AddDevice(new Plant(Grid.NextDeviceId, Hub.Id, "the turbine controls", Footprint.Around(10, 0, 2), nuclear: false));
+            Plant plant = Grid.AddDevice(new Plant(Grid.NextDeviceId, Hub.Id, "the turbine controls", Footprint.Around(10, 0, 2)));
             Grid.AddDevice(new Panel(Grid.NextDeviceId, Out.Id, "the switch panel", Footprint.Around(2000, 0, 2)));
             HubToOut = Grid.AddFeeder(Hub.Id, Out.Id, Out.Name);
             Fence = Grid.AddFeeder(Hub.Id, -1, "Tyrannosaur paddock");
@@ -216,7 +216,7 @@ public class PowerUseSimulationTests
 
             Site = Grid.AddSite("test compound", "genetics", 20, 5, 30, 50);
             Panel = Grid.AddDevice(new Panel(Grid.NextDeviceId, Site.Id, "the switch panel", Footprint.Around(30, 5, 1)));
-            Plant plant = Grid.AddDevice(new Plant(Grid.NextDeviceId, Site.Id, "the turbine controls", Footprint.Around(35, 5, 1), nuclear: false));
+            Plant plant = Grid.AddDevice(new Plant(Grid.NextDeviceId, Site.Id, "the turbine controls", Footprint.Around(35, 5, 1)));
             Fence = Grid.AddFeeder(Site.Id, -1, "Test paddock");
             Grid.AddFenceLine(Fence.Id, "Test paddock", [5, 20, 35, 20]);
             if (door is { } kind)

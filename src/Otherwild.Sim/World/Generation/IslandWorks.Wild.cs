@@ -268,8 +268,6 @@ public sealed partial class IslandWorks
             "terraces" => i => rain[i] > 1800 && slopeD[i] > 6 && slopeD[i] < 25 && h[i] > 40 && h[i] < 500 ? 1 + slopeD[i] / 25.0 : No,
             "stones" => i => h[i] > 400 && crest[i] > 0.4 && slopeD[i] < 18 ? crest[i] + h[i] / 1000 : No,
             "platform" => i => distLand[i] < 900 && slopeD[i] < 8 && nearRiver[i] != 0 ? 1.5 : No,
-            "chapel" => i => h[i] < 120 && slopeD[i] < 6 && nearRiver[i] != 0 ? 1.2 : No,
-            "mill" => i => h[i] < 150 && slopeD[i] < 5 && nearRiver[i] != 0 && rain[i] < 2000 ? 1.2 : No,
             "lighthouse" => i => distLand[i] < 300 && seaFrac[i] > 0.45 && h[i] > 8 ? seaFrac[i] * 2 : No,
             "bunker" => i => distLand[i] < 500 && seaFrac[i] > 0.35 && h[i] > 15 ? seaFrac[i] * 2 : No,
             "radar" => i => h[i] > 0.6 * p.Peak && slopeD[i] < 20 ? h[i] / 500 : No,

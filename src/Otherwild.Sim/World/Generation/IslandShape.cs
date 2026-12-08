@@ -139,6 +139,8 @@ public sealed class IslandShape
 
     public static IslandShape Generate(IslandParams p)
     {
+        ArgumentNullException.ThrowIfNull(p);
+        p.Check();
         IslandAnchors a = IslandAnchors.Create(p);
         double cell = p.Cell;
         int nx = (int)GenMath.Round(a.W / cell), ny = (int)GenMath.Round(a.H / cell);
