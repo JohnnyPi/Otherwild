@@ -12,6 +12,8 @@ namespace Otherwild.Game.Rendering;
 /// from gets a faint marker that moves in real time (a sound ripples out, a smell drifts up in wisps,
 /// a tremor shakes); what comes only from a direction gets a tick on a small ring around you. Sight
 /// needs no marker: you see it. Purely for looks; Main gives it the latest sense report each turn.
+/// The motion level is respected (step 1.5): reduced runs at half speed with nothing pulsing, and still draws every
+/// cue as a fixed mark.
 /// </summary>
 public partial class SenseRings : Node2D
 {
@@ -33,6 +35,7 @@ public partial class SenseRings : Node2D
     private TilePos _player;
     private double _time, _sinceDraw;
     private bool _drewSomething;
+    private MotionLevel _drawnAt = MotionLevel.Full;
 
     /// <summary>Whether to draw at all (the view option).</summary>
     public bool Enabled { get; set; } = true;
@@ -58,31 +61,41 @@ public partial class SenseRings : Node2D
         QueueRedraw();
     }
 
+    /// <summary>How much the map may move now (F4).</summary>
+    private MotionLevel Motion => _map?.Overlays.Motion ?? MotionLevel.Full;
+
     public override void _Process(double delta)
     {
-        _time += delta;
+        // reduced motion runs the cues at half speed; still stops their clock
+        MotionLevel motion = Motion;
+        _time += motion == MotionLevel.Full ? delta : motion == MotionLevel.Reduced ? delta * 0.5 : 0;
         _sinceDraw += delta;
         if (_sinceDraw < 1.0 / FramesPerSecond)
             return;
         _sinceDraw = 0;
         bool something = Enabled && _placed.Count + _directions.Count > 0;
-        if (something || _drewSomething)
+        // still: nothing to animate, so a redraw only when the level changes (Show redraws new cues itself)
+        bool moving = motion != MotionLevel.Still || motion != _drawnAt;
+        if (moving && (something || _drewSomething))
             QueueRedraw(); // once more after the last cue goes, to clear it
         _drewSomething = something;
     }
 
     public override void _Draw()
     {
+        MotionLevel motion = Motion;
+        _drawnAt = motion;
         if (!Enabled || _map is null)
             return;
-        float t = (float)_time;
+        bool still = motion == MotionLevel.Still, calm = motion != MotionLevel.Full;
+        float t = still ? 0f : (float)_time;
         foreach (var cue in _placed)
         {
             var c = _map.CenterOf(cue.At!.Value);
             float strength = Mathf.Clamp(cue.Strength / 100f, 0.25f, 1f);
             var ink = cue.Danger ? DangerInk : Ink(cue.Sense);
-            // a little offset per source, so cues on neighbouring tiles don't pulse together
-            float seed = (cue.At.Value.X * 7 + cue.At.Value.Y * 13) % 10 / 10f;
+            // a little offset per source, so cues on neighbouring tiles don't pulse together (still: all alike, at rest)
+            float seed = still ? 0f : (cue.At.Value.X * 7 + cue.At.Value.Y * 13) % 10 / 10f;
             switch (cue.Sense)
             {
                 case Sense.Sound:
@@ -103,7 +116,7 @@ public partial class SenseRings : Node2D
                 default: // feel: the ground shakes
                     for (int k = 0; k < 2; k++)
                     {
-                        float shake = Mathf.Sin(t * 38f + k * 2f + seed * 6f) * 2.5f * strength;
+                        float shake = still ? 0f : Mathf.Sin(t * 38f + k * 2f + seed * 6f) * (calm ? 1.25f : 2.5f) * strength;
                         float y = c.Y + Cell * (0.25f + 0.18f * k);
                         DrawLine(new Vector2(c.X - Cell * 0.35f + shake, y), new Vector2(c.X + Cell * 0.35f + shake, y), ink with { A = 0.6f * strength }, 1.5f);
                     }
@@ -120,7 +133,7 @@ public partial class SenseRings : Node2D
         {
             var (dx, dy) = cue.Toward!.Value.Delta();
             var dir = new Vector2(dx, dy).Normalized();
-            float pulse = 0.65f + 0.35f * Mathf.Sin(t * 3f);
+            float pulse = calm ? 0.8f : 0.65f + 0.35f * Mathf.Sin(t * 3f); // reduced and still: steady, no pulsing
             var ink = (cue.Danger ? DangerInk : Ink(cue.Sense)) with { A = 0.8f * pulse };
             DrawLine(centre + dir * (radius - 5f), centre + dir * (radius + 5f), ink, 3f);
         }

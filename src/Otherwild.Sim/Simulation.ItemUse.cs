@@ -3,6 +3,7 @@ using Otherwild.Sim.Injuries;
 using Otherwild.Sim.Perception;
 using Otherwild.Sim.ContentIntegration;
 using Otherwild.Sim.Events;
+using Otherwild.Sim.World;
 
 namespace Otherwild.Sim;
 
@@ -23,6 +24,9 @@ public sealed partial class Simulation
 
     /// <summary>Something carried was used: eaten, drunk, applied, read; the amount it used up.</summary>
     public event Action<Actor, Item, ItemUse, int>? ItemUsed;
+
+    /// <summary>Someone checked a compass: the way they face (step 1.2). Item used follows, as for any use.</summary>
+    public event Action<Actor, Item, Direction>? BearingTaken;
 
     /// <summary>A locked container was opened with a key or keycard (the third item).</summary>
     public event Action<Actor, Item, Item>? ContainerUnlocked;
@@ -243,6 +247,9 @@ public sealed partial class Simulation
                     CleanWounds(actor);
                 break;
             }
+            case ItemUse.TakeBearing:
+                Emit(new BearingTakenPayload(actor, item, actor.Facing)); // step 1.2: which way they face, as the needle says
+                break;
             case ItemUse.Listen:
                 if (!item.Charged)
                     return Refuse(actor, $"the {def.Name}'s batteries are flat");

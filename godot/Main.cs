@@ -107,9 +107,21 @@ public partial class Main : Node2D
         Order,
     }
 
+    /// <summary>The content's items weren't ready, so this scene went back to the menu without building anything (step 1.4).</summary>
+    private bool _noContent;
+
     public override void _Ready()
     {
         RenderingServer.SetDefaultClearColor(new Color(0.02f, 0.02f, 0.03f));
+        // step 1.4: the menu greys out play while the items aren't ready; if this scene is opened anyway (from the editor,
+        // say), it goes back to the menu, which shows the content report, instead of crashing here
+        if (!ContentIntegration.GameContent.ItemsReady)
+        {
+            _noContent = true;
+            GD.PushError($"Nothing to play: {ContentIntegration.GameContent.Summary}. Back to the menu.");
+            GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile, Island.FrontMenu.MenuScene);
+            return;
+        }
         var font = GameFont.Load();
 
         _player = new PlayerController();
@@ -174,8 +186,24 @@ public partial class Main : Node2D
         ShowEndScreen();
     }
 
+    /// <summary>
+    /// Leaving the scene (to the menu, a reload, a new game) takes every handler this scene put on the simulation off it
+    /// (step 1.7), so nothing keeps a dead scene's methods. A stop-gap until step 3.7 moves the HUD to session observers.
+    /// </summary>
+    public override void _ExitTree()
+    {
+        if (_noContent)
+            return;
+        int removed = _sim.Unsubscribe(this);
+        if (_sim.SubscriberCounts().Count > 0)
+            GD.PushWarning($"Main: {removed} sim event handlers removed, but some are still subscribed: "
+                + string.Join(", ", _sim.SubscriberCounts().Select(c => $"{c.Key} {c.Value}")));
+    }
+
     public override void _Process(double delta)
     {
+        if (_noContent)
+            return;
         CampaignFrame(); // a save a turn asked for, and the intermission's next day: always between turns
         if (_flashAlpha > 0f)
         {
@@ -218,6 +246,8 @@ public partial class Main : Node2D
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (_noContent)
+            return;
         if (@event is InputEventMouseButton { Pressed: true } mouse)
         {
             HandleClick(mouse);

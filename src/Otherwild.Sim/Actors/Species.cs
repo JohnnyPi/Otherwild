@@ -16,6 +16,7 @@ namespace Otherwild.Sim.Actors;
 /// <param name="BiteWounds">Red, bleeding wounds its bite deals to a victim (each on a different section).</param>
 /// <param name="ScentStrength">How strongly its body scent marks the ground where it walks or waits; blood is stronger.</param>
 /// <param name="VibrationStrength">How hard one of its steps shakes ordinary ground (mass and gait).</param>
+/// <param name="HasHands">Can pick things up, carry, open and use them (step 1.3): opening doors doesn't make jaws hands.</param>
 public sealed record Species(
     string Name,
     MovementProfile Movement,
@@ -32,11 +33,13 @@ public sealed record Species(
     bool ClimbsLadders = false,
     int BiteWounds = 0,
     int ScentStrength = 0,
-    int VibrationStrength = 0)
+    int VibrationStrength = 0,
+    bool HasHands = false)
 {
     public static readonly Species Human = new("human", MovementProfile.Human, SenseProfile.Human,
         BodyHeightDm: 17, FootstepLoudness: 18, Body: BodyPlan.SingleTile, Force: 0, ScreamLoudness: 35,
-        ReachUpDm: 20, ReachDownDm: 10, OpensDoors: true, ClimbsLadders: true, ScentStrength: 25, VibrationStrength: 10);
+        ReachUpDm: 20, ReachDownDm: 10, OpensDoors: true, ClimbsLadders: true, ScentStrength: 25, VibrationStrength: 10,
+        HasHands: true);
 
     /// <summary>Single tile for now; a 1×3 body with free turning comes with its AI.</summary>
     public static readonly Species Raptor = new("raptor", MovementProfile.Raptor, SenseProfile.Raptor,

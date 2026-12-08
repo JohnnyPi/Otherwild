@@ -406,6 +406,18 @@ public sealed record ItemLightDiedPayload(Actor? Holder, Item Light) : SimEventP
     protected override void AddSubjects(List<string> subjects) { Add(subjects, Light); }
 }
 
+/// <summary><c>item.bearing-taken</c> (<see cref="Simulation.BearingTaken"/>): Someone checked a compass: the way they face (step 1.2).</summary>
+public sealed record BearingTakenPayload(Actor Actor, Item Compass, Direction Facing) : SimEventPayload
+{
+    public const string TypeName = "item.bearing-taken";
+
+    public override string Type => TypeName;
+
+    public override Actor? Who => Actor;
+
+    protected override void AddSubjects(List<string> subjects) { Add(subjects, Compass); }
+}
+
 /// <summary><c>light.item-switched</c> (<see cref="Simulation.ItemLightSwitched"/>): Someone switched a light on or off, cracked a glow stick or lit a torch (true: it's lit now).</summary>
 public sealed record ItemLightSwitchedPayload(Actor Actor, Item Light, bool Lit) : SimEventPayload
 {

@@ -165,8 +165,8 @@ public sealed partial class Simulation
     public TilePos? WhereIs(Item item) =>
         _items.Find(item.Id) is { } lying && ToTile(lying) is var at && Map.InBounds(at) ? at : null;
 
-    /// <summary>Whether a species can handle things: people can, animals can't.</summary>
-    private static bool HasHands(Actor actor) => actor.Species.OpensDoors && !actor.IsLarge;
+    /// <summary>Whether a species can handle things: people can, animals can't, even one that has learnt doors (step 1.3).</summary>
+    private static bool HasHands(Actor actor) => actor.Species.HasHands;
 
     /// <summary>
     /// Everything an actor could take or open now: what lies on their tile and the next ones at their

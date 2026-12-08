@@ -62,6 +62,9 @@ public static class GameContent
     /// </summary>
     public static bool? MatchesSource { get; private set; }
 
+    /// <summary>Why the packs loaded but their items can't be used (an item the sim doesn't implement), or null.</summary>
+    public static string? ItemsProblem { get; private set; }
+
     /// <summary>Why the saved load order couldn't be used (only the default pack loaded), or null.</summary>
     public static string? LoadOrderProblem { get; private set; }
 
@@ -157,6 +160,7 @@ public static class GameContent
         ModLoadReport report = SimContent.LoadModSet(GameMods.Folders(), order);
         var result = new ContentLoadResult(report.Registry, report.Diagnostics);
         _catalog = null;
+        ItemsProblem = null;
         if (result.Registry is { } loaded)
         {
             try
@@ -166,6 +170,7 @@ public static class GameContent
             catch (System.InvalidOperationException e)
             {
                 // the packs loaded, but their items can't be used (an item the sim doesn't implement)
+                ItemsProblem = e.Message;
                 GD.PushError($"Content: the items aren't ready: {e.Message}");
             }
         }

@@ -331,4 +331,44 @@ public class ItemUseTests
         // the survivor's kit took fresh ids after the loot's
         Assert.All(sim.Actors[0].Inventory.All, i => Assert.True(i.Id > ledger.All.Max(l => l.Item.Id)));
     }
+
+    // ---------- stage 1 fixes ----------
+
+    [Fact]
+    public void ACompass_SaysWhichWayYouFace()
+    {
+        // step 1.2: using a compass had no case of its own, so it did nothing but count as used
+        var (sim, drive, you) = Person();
+        var compass = Give(sim, you, OtherwildItems.Compass);
+        var bearings = new List<(Item Compass, Direction Facing)>();
+        sim.BearingTaken += (who, item, facing) => { if (who == you) bearings.Add((item, facing)); };
+        Do(sim, drive, new UseItemAction(compass.Id));
+        Assert.Equal((compass, Direction.East), Assert.Single(bearings));
+
+        Do(sim, drive, new MoveAction(Direction.South));
+        Do(sim, drive, new UseItemAction(compass.Id));
+        Assert.Equal(Direction.South, bearings[^1].Facing);
+        Assert.Same(compass, you.Inventory.Find(compass.Id)); // nothing used up
+    }
+
+    [Fact]
+    public void ARaptorThatOpensDoors_StillCantPickThingsUp()
+    {
+        // step 1.3: hands were "opens doors and isn't large", so a door-opening raptor could carry
+        Assert.True(Species.Human.HasHands);
+        Assert.False(Species.Raptor.HasHands);
+        Assert.False(Species.Rex.HasHands);
+
+        var sim = new Simulation(TestContent.NewSession(), new WorldMap(20, 20), seed: 11);
+        var drive = new PlayerController();
+        var clever = Species.Raptor with { OpensDoors = true };
+        var raptor = sim.AddActor("Clever girl", 'R', new TilePos(5, 5), clever, drive, Direction.East);
+        sim.RunUntilInputNeeded();
+        var knife = sim.PlaceItems(TestContent.Catalog.ParseSpec("otherwild:knife"), raptor.Position)[0];
+        Assert.Empty(sim.ItemsWithinReach(raptor));
+
+        Do(sim, drive, new PickUpAction(knife.Id));
+        Assert.Empty(raptor.Inventory.All);
+        Assert.Equal(raptor.Position, sim.WhereIs(knife));
+    }
 }

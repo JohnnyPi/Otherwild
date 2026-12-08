@@ -1,4 +1,5 @@
 #nullable enable
+using Otherwild.Content;
 using Otherwild.Game.ContentIntegration;
 using Otherwild.Game.Saves;
 using Otherwild.Game.Ui;
@@ -62,6 +63,10 @@ public partial class FrontMenu : Control
         content.TooltipText = GameContent.Registry?.Fingerprint ?? "See the Output panel for the content diagnostics.";
         content.MouseFilter = MouseFilterEnum.Pass;
         column.AddChild(content);
+        // step 1.4: without the items there's nothing to play, so the play buttons are greyed out and the report shows why
+        bool playable = GameContent.ItemsReady;
+        if (!playable)
+            column.AddChild(ContentReport());
         if (GameSaves.ProfileProblem is { } problem)
         {
             var warning = HudTheme.Text(problem, HudTheme.SmallSize, HudTheme.Danger);
@@ -73,26 +78,26 @@ public partial class FrontMenu : Control
 
         Button? first = null;
         if (GameSaves.Store.MostRecent() is { Header: { } latest } recent)
-            first = AddButton(column, $"Continue: slot {recent.Slot}, island {latest.Seed}",
+            first = PlayButton(AddButton(column, $"Continue: slot {recent.Slot}, island {latest.Seed}",
                 $"{latest.Difficulty}, {Ticks.Format(latest.Tick)} in", () =>
                 {
                     IslandLaunch.Resume(recent.Slot);
                     GetTree().ChangeSceneToFile(TestbedScene);
-                });
-        Button campaigns = AddButton(column, "Campaigns", "Three slots, each keeping one island", () =>
+                }), playable);
+        Button campaigns = PlayButton(AddButton(column, "Campaigns", "Three slots, each keeping one island", () =>
         {
             _menu.Visible = false;
             _slots.Visible = true;
-        });
+        }), playable);
         first ??= campaigns;
-        AddButton(column, "Play the testbed", "The T-Rex fence-breach map", () =>
+        PlayButton(AddButton(column, "Play the testbed", "The T-Rex fence-breach map", () =>
         {
             IslandLaunch.PlayTestbed();
             GetTree().ChangeSceneToFile(TestbedScene);
-        });
-        AddButton(column, "Island generator", "Generate an island and look around it; a walk from here isn't saved",
-            () => GetTree().ChangeSceneToFile(IslandScene));
-        AddButton(column, $"Mods: {GameContent.ModsLine}", "Choose which mods load, and in what order, and see what each one changes", () =>
+        }), playable);
+        PlayButton(AddButton(column, "Island generator", "Generate an island and look around it; a walk from here isn't saved",
+            () => GetTree().ChangeSceneToFile(IslandScene)), playable);
+        Button mods = AddButton(column, $"Mods: {GameContent.ModsLine}", "Choose which mods load, and in what order, and see what each one changes", () =>
         {
             _menu.Visible = false;
             _mods = new ModsPanel();
@@ -100,7 +105,32 @@ public partial class FrontMenu : Control
             _center.AddChild(_mods);
         });
         AddButton(column, "Quit", "", () => GetTree().Quit());
-        first.GrabFocus();
+        (playable ? first : mods).GrabFocus();
+    }
+
+    /// <summary>A button that starts play: greyed out, saying why, while the content's items aren't ready (step 1.4).</summary>
+    private static Button PlayButton(Button button, bool playable)
+    {
+        if (!playable)
+        {
+            button.Disabled = true;
+            button.TooltipText = "The content didn't load, so there's nothing to play: see the report above, or change the mods.";
+        }
+        return button;
+    }
+
+    /// <summary>The content load report, scrolling, for when the items aren't ready: what failed and in which pack.</summary>
+    private static Control ContentReport()
+    {
+        string text = ModReportText.Write(GameContent.Report);
+        if (GameContent.ItemsProblem is { } problem)
+            text = $"The items aren't ready: {problem}\n\n{text}";
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, 180) };
+        var report = HudTheme.Text(text, HudTheme.SmallSize, HudTheme.Ink);
+        report.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        report.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        scroll.AddChild(report);
+        return scroll;
     }
 
     private static Button AddButton(Container parent, string text, string hint, System.Action onPressed)

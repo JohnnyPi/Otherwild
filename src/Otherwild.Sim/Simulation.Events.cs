@@ -1,3 +1,4 @@
+using System.Reflection;
 using Otherwild.Sim.Actors;
 using Otherwild.Sim.Events;
 
@@ -17,6 +18,44 @@ public sealed partial class Simulation
     /// request, it commits at once as a request of its own.
     /// </summary>
     private void Emit(SimEventPayload payload) => Session.Emit(payload, CurrentTick);
+
+    /// <summary>
+    /// Takes every handler <paramref name="owner"/> has on this simulation's C# events off them, and says how many
+    /// (step 1.7): a stop-gap for a host leaving its scene, until step 3.7 retires these events for the session's
+    /// observers. Handlers go by their target, so the owner's methods go (and lambdas that use only the owner).
+    /// </summary>
+    public int Unsubscribe(object owner)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        int removed = 0;
+        foreach (EventInfo info in typeof(Simulation).GetEvents(BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (HandlersOf(info) is not { } handlers)
+                continue;
+            foreach (Delegate handler in handlers.GetInvocationList())
+            {
+                if (!ReferenceEquals(handler.Target, owner))
+                    continue;
+                info.RemoveEventHandler(this, handler);
+                removed++;
+            }
+        }
+        return removed;
+    }
+
+    /// <summary>How many handlers each of this simulation's C# events has now, by name (step 1.7): none listed for an event with none.</summary>
+    public IReadOnlyDictionary<string, int> SubscriberCounts()
+    {
+        var counts = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        foreach (EventInfo info in typeof(Simulation).GetEvents(BindingFlags.Public | BindingFlags.Instance))
+            if (HandlersOf(info) is { } handlers)
+                counts[info.Name] = handlers.GetInvocationList().Length;
+        return counts;
+    }
+
+    /// <summary>An event's handlers: its compiler-made field has the event's name.</summary>
+    private Delegate? HandlersOf(EventInfo info) =>
+        typeof(Simulation).GetField(info.Name, BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(this) as Delegate;
 
     /// <summary>Raises the legacy C# event for a committed event: the presentation stage.</summary>
     internal void Present(SimEventPayload payload)
@@ -55,6 +94,7 @@ public sealed partial class Simulation
             case ItemTakenOutPayload e: ItemTakenOut?.Invoke(e.Actor, e.Item, e.From); break;
             case ItemThrownPayload e: ItemThrown?.Invoke(e.Actor, e.Kind, e.LandedAt); break;
             case ItemUsedPayload e: ItemUsed?.Invoke(e.Actor, e.Item, e.Use, e.UsedUp); break;
+            case BearingTakenPayload e: BearingTaken?.Invoke(e.Actor, e.Compass, e.Facing); break;
             case FeatureFoundPayload e: FeatureFound?.Invoke(e.Actor, e.Feature); break;
             case MapChartedPayload e: MapCharted?.Invoke(e.Actor, e.Map, e.Sheet, e.IsNew); break;
             case ParkMapReadPayload e: ParkMapRead?.Invoke(e.Actor, e.Map, e.Feature); break;

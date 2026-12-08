@@ -158,7 +158,8 @@ public partial class Main
     private bool OverPanel(Vector2 point)
     {
         bool Hit(Control? c) => c is not null && c.Visible && c.GetGlobalRect().HasPoint(point);
-        return _menu.Visible || Hit(_log) || Hit(_debug) || Hit(_help) || Hit(_promptBox) || Hit(_islandMap);
+        return _menu.Visible || Hit(_log) || Hit(_debug) || Hit(_help) || Hit(_promptBox) || Hit(_islandMap)
+            || Hit(_inventory); // step 1.6: the inventory too, so tiles under it get no tooltip or path preview
     }
 
     private void UpdatePathPreview(TilePos? tile)

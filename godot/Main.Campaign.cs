@@ -258,7 +258,7 @@ public partial class Main
     /// <summary>Closing the window saves the campaign first.</summary>
     public override void _Notification(int what)
     {
-        if (what == NotificationWMCloseRequest)
+        if (what == NotificationWMCloseRequest && !_noContent)
             SaveNow("quit");
     }
 }
