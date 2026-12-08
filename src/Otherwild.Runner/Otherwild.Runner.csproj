@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Otherwild.Sim\Otherwild.Sim.csproj" />
+    <ProjectReference Include="..\Otherwild.Sim.Tools\Otherwild.Sim.Tools.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

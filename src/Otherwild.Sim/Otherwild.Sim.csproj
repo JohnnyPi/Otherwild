@@ -15,4 +15,9 @@
     <ProjectReference Include="..\Otherwild.Content\Otherwild.Content.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Step 1.13: demo mode and the test tools moved to their own project, and still use what the sim keeps internal. -->
+    <InternalsVisibleTo Include="Otherwild.Sim.Tools" />
+  </ItemGroup>
+
 </Project>

@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Step 1.13: what plays and checks the sim but isn't the game: demo mode (DemoMode/) and the testbed batch runner,
+         its scripted escape bot and the save fixtures (Testing/). The runner and the tests use it; the game doesn't, so
+         none of it ships. net9.0 like the sim, so the code builds with the same language version it was written for. -->
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Otherwild.Sim\Otherwild.Sim.csproj" />
+  </ItemGroup>
+
+</Project>

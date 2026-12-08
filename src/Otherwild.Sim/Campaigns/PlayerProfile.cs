@@ -8,7 +8,7 @@ namespace Otherwild.Sim.Campaigns;
 /// <summary>
 /// The player's profile (contracts §8, P3c): the one wallet across every campaign, kept as an append-only ledger of
 /// requests, each applied once; what has been unlocked; and a counter that names new campaigns. Nothing in it is
-/// about any particular island. Saved on its own, as <c>user://profile.json.gz</c> (P3d writes the file).
+/// about any particular island. Saved on its own, as <c>profile.json.gz</c> in the host's save folder (P3d writes the file).
 /// <para>Achievement proofs and priced unlocks come with Expedition Legacy (P15); the ledger already carries unlocks.</para>
 /// </summary>
 public sealed class PlayerProfile

@@ -10,7 +10,7 @@ namespace Otherwild.Sim.Campaigns;
 
 /// <summary>
 /// A campaign's save file (contracts §8, P3c): gzipped JSON in format <c>otherwild.campaign/1</c>, kept as
-/// <c>user://campaigns/&lt;slot&gt;/campaign.json.gz</c> (P3d writes the file). It holds the campaign's own records
+/// <c>campaigns/&lt;slot&gt;/campaign.json.gz</c> in the host's save folder (P3d writes the file). It holds the campaign's own records
 /// (expeditions, chronicle, intermissions, the wallet requests it caused) and, once an expedition has started, the
 /// world snapshot (<see cref="ExpeditionSnapshot"/>) inside it, so the two are always saved together. Never the
 /// profile's balance: only the IDs of the requests the profile is asked to apply.
@@ -301,10 +301,10 @@ public sealed record CampaignHeader(int Slot, string Id, uint Seed, double Scale
 /// <summary>The three save slots (P3c): where each campaign is kept, and which islands can go in which slot.</summary>
 public static class CampaignSlots
 {
-    /// <summary>Where the profile is kept.</summary>
-    public const string ProfilePath = "user://profile.json.gz";
+    /// <summary>Where the profile is kept, in the host's save folder (see <see cref="ISaveFiles"/>).</summary>
+    public const string ProfilePath = "profile.json.gz";
 
-    /// <summary>Where the campaign in a slot is kept.</summary>
+    /// <summary>Where the campaign in a slot is kept, in the host's save folder.</summary>
     public static string PathOf(int slot) => FileOf(slot, "campaign.json.gz");
 
     /// <summary>Where a slot's save-anywhere save is kept (easy and unlimited campaigns, P3d).</summary>
@@ -314,7 +314,7 @@ public static class CampaignSlots
     {
         if (slot is < 1 or > IslandCampaign.SlotCount)
             throw new ArgumentOutOfRangeException(nameof(slot), $"Campaign slots are 1 to {IslandCampaign.SlotCount}.");
-        return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"user://campaigns/{slot}/{name}");
+        return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"campaigns/{slot}/{name}");
     }
 
     /// <summary>

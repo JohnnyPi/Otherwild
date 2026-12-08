@@ -4,6 +4,7 @@ using Otherwild.Sim.Core;
 using Otherwild.Sim.Demo;
 using Otherwild.Sim.DemoMode;
 using Otherwild.Sim.Scenarios;
+using Otherwild.Sim.Snapshots;
 using Otherwild.Sim.Testing;
 using Otherwild.Sim.World;
 using OwContent = Otherwild.Content;
@@ -18,6 +19,10 @@ using Gen = Otherwild.Sim.World.Generation;
 //                              [--difficulty normal] [--days 7] [--all-seeing] [--jobs N] [--out <folder>] [--start camp|yard|x,y]
 //                              [--bot survivor|wait] [--keep-saves] [--all-events] [--scale 100]
 //    or: Otherwild.Runner demo compare <batch folder or runs.csv A> <B>
+//    or: Otherwild.Runner fixture [--out <file>]
+// Fixture (step 1.12) is a one-off: it plays a short fixed expedition on Crosswake Island and writes the save to
+// src/Otherwild.Sim.Tests/Fixtures/expedition-v1.ows, a save of today's format for step 2.14's migrations to be
+// tested against. Commit the file once; it's never meant to be written again.
 // Demo mode (D0, D1) lets a bot play the island headless, each run in a session of its own, and writes
 // reports/demo-<time>/ under the repo: report.md and runs.csv for the batch, and per run summary.json, events.jsonl
 // (the committed events; the survivor's every turn only with --all-events), decisions.jsonl (each choice the bot made
@@ -65,6 +70,11 @@ if (args.Length > 0 && args[0] == "island")
 if (args.Length > 0 && args[0] == "demo")
 {
     Environment.ExitCode = RunDemo(args.Skip(1).ToArray(), content);
+    return;
+}
+if (args.Length > 0 && args[0] == "fixture")
+{
+    Environment.ExitCode = RunFixture(args.Skip(1).ToArray(), content);
     return;
 }
 
@@ -522,6 +532,27 @@ static int RunDemo(string[] args, OwContent.ContentRegistry content)
 }
 
 // A batch folder's runs.csv, or the file itself; null if there's none.
+static int RunFixture(string[] args, OwContent.ContentRegistry content)
+{
+    string root = Path.GetDirectoryName(FindUp("Otherwild.sln") ?? Path.Combine(Directory.GetCurrentDirectory(), "x")) ?? ".";
+    string path = args.Length == 2 && args[0] == "--out"
+        ? args[1]
+        : Path.Combine(root, "src", "Otherwild.Sim.Tests", "Fixtures", SaveFixtures.ExpeditionV1File);
+    if (args.Length != 0 && args.Length != 2)
+    {
+        Console.Error.WriteLine("Usage: Otherwild.Runner fixture [--out <file>]");
+        return 2;
+    }
+    Console.WriteLine("Generating Crosswake Island (the default island, 100%)...");
+    var world = Gen.IslandWorld.Generate(new Gen.IslandParams());
+    WorldSession session = SaveFixtures.PlayExpeditionV1(content, world, new Gen.IslandChunker(world));
+    Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+    File.WriteAllBytes(path, ExpeditionSnapshot.Save(session));
+    Console.WriteLine($"Wrote {path}: {ExpeditionSnapshot.Format}, content {content.Fingerprint}, tick {session.Surface.CurrentTick}.");
+    Console.WriteLine("Commit it (git add -A); it's the v1 save that step 2.14 migrates.");
+    return 0;
+}
+
 static string? RunsCsv(string path)
 {
     if (File.Exists(path))

@@ -247,7 +247,7 @@ public class CampaignTests
         Assert.Null(CampaignSlots.WhyNot(2, TestIslands.World("Seed12").Params, headers)); // its own slot, being replaced
         Assert.Null(CampaignSlots.WhyNot(3, TestIslands.World("SmallNoCliffs").Params, headers));
         Assert.NotNull(CampaignSlots.WhyNot(4, TestIslands.World("SmallNoCliffs").Params, headers));
-        Assert.Equal("user://campaigns/2/campaign.json.gz", CampaignSlots.PathOf(2));
+        Assert.Equal("campaigns/2/campaign.json.gz", CampaignSlots.PathOf(2));
     }
 
     [Fact]

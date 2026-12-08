@@ -4,8 +4,9 @@ using Otherwild.Sim.World.Generation;
 namespace Otherwild.Sim.Campaigns;
 
 /// <summary>
-/// Where saves are written (P3d). Godot keeps them under <c>user://</c>; tests keep them in memory. A path is one of
-/// <see cref="CampaignSlots"/>'.
+/// Where saves are written (P3d). A path is one of <see cref="CampaignSlots"/>', relative to the save folder, with
+/// <c>/</c> between its parts: the host decides where that folder is (Godot puts it under its user folder; tests keep
+/// the files in memory), so the sim never names a place on disk.
 /// </summary>
 public interface ISaveFiles
 {

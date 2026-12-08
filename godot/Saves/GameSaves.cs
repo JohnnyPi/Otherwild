@@ -4,7 +4,7 @@ using Otherwild.Sim.Campaigns;
 namespace Otherwild.Game.Saves;
 
 /// <summary>
-/// The game's saves, shared by every scene (P3d): the store over <c>user://</c> and the profile, read once and kept.
+/// The game's saves, shared by every scene (P3d): the store over the user folder (<see cref="GodotSaveFiles"/>) and the profile, read once and kept.
 /// </summary>
 public static class GameSaves
 {
