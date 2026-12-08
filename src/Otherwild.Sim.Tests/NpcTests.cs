@@ -230,6 +230,34 @@ public class NpcTests
     }
 
     [Fact]
+    public void Follow_GoesOnlyByWhatTheySenseOfTheLeader()
+    {
+        // step 1.8: the order came from behind a wall, too quietly to hear through it, so they don't know where the
+        // leader is. Before, they walked straight round to them anyway.
+        var map = new WorldMap(40, 20);
+        for (int y = 8; y <= 12; y++)
+            map.Cover[new TilePos(11, y)] = CoverType.Wall; // the leader's pen: open to the west, walled to the east
+        for (int x = 8; x <= 10; x++)
+        {
+            map.Cover[new TilePos(x, 8)] = CoverType.Wall;
+            map.Cover[new TilePos(x, 12)] = CoverType.Wall;
+        }
+        var sim = new Simulation(TestContent.NewSession(), map, seed: 2) { AmbientLightPercent = 100 };
+        sim.SetWeather(WeatherSettings.Clear);
+        var leader = sim.AddActor("You", '@', new TilePos(10, 10), Species.Human,
+            new ScriptedController(new ActorAction[] { new OrderAction(1, NpcOrder.Follow) }));
+        var brain = Brain(sim, Calm);
+        var follower = sim.AddActor("Marisol", 'h', new TilePos(16, 10), Species.Human, brain);
+
+        sim.RunUntil(Ticks.FromSeconds(30));
+
+        Assert.Equal(new StandingOrder(NpcOrder.Follow, leader.Id, 0), follower.Order);
+        Assert.Null(brain.Memory.Find(ContactKey.ForActor(leader.Id)));
+        Assert.Equal(new TilePos(16, 10), follower.Position);
+        Assert.NotEqual(Mood.Following, brain.Mood);
+    }
+
+    [Fact]
     public void Stay_KeepsThemPut_EvenWhenAfraid()
     {
         var (sim, _) = RexInTheOpen();

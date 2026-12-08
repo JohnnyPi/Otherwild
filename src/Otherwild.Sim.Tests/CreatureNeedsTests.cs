@@ -203,6 +203,28 @@ public class CreatureNeedsTests
         });
     }
 
+    [Fact]
+    public void AThirstyCreature_DoesntKnowWaterItCantSee()
+    {
+        // step 1.8: the water is behind a long wall with a gap far down it. Before, it knew the water anyway (anything
+        // within 25 tiles) and went round to drink; now it hasn't seen it, so it wanders.
+        var map = new WorldMap(60, 30);
+        var water = new TilePos(30, 15);
+        map.Cover[water] = CoverType.ShallowWater;
+        for (int y = 0; y <= 25; y++)
+            map.Cover[new TilePos(25, y)] = CoverType.Wall;
+        var sim = Open(hour: 20, map: map);
+        var brain = new CreatureBrain(AiProfile.Rex, sim.Rng.Fork("ai:r"));
+        var raptor = sim.AddActor("Raptor", 'R', new TilePos(20, 15), Species.Raptor, brain, Direction.East);
+        sim.UseNeeds(raptor, new NeedsStart(HungerKcal: 0, ThirstMl: 1500, AwakeMinutes: 60));
+        var drinks = new List<TilePos>();
+        sim.DrankWater += (who, at) => { if (who == raptor) drinks.Add(at); };
+
+        sim.RunUntil(sim.CurrentTick + 1000); // ten seconds
+        Assert.NotEqual(Activity.Drinking, brain.Activity);
+        Assert.Empty(drinks);
+    }
+
     // ---------- survivors ----------
 
     private static (Simulation Sim, Actor Person) Survivor(NeedsStart start, int hour = 12)

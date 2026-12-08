@@ -28,9 +28,6 @@ public partial class Main
     /// <summary>The longest sleep: twelve hours.</summary>
     private const long MaxSleepTicks = 12L * 60 * WorldClock.TicksPerGameMinute;
 
-    /// <summary>Getting up from sleep when you choose to.</summary>
-    private const int GetUpTicks = 50;
-
     private Resting? _rest;
 
     /// <summary>A wait in progress: when it ends, and what gets you up early.</summary>
@@ -143,6 +140,6 @@ public partial class Main
             Say(why);
         // getting up when you choose to (woken, the simulation already has you up)
         if (rest.Sleeping && why is not null && _playerActor.Needs is { Asleep: true } && !_playerActor.IsGone)
-            Submit(new WaitAction(GetUpTicks));
+            Submit(new GetUpAction()); // the sim says how long that takes (step 1.10)
     }
 }

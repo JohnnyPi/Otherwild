@@ -93,7 +93,7 @@ public sealed class FogOfWar
     /// <summary>
     /// The streamed map scrolled by (dx, dy) tiles: what was at (x, y) is now at (x − dx, y − dy).
     /// What the player has seen moves with it; tiles that scroll in are unknown. Buildings are found
-    /// again on the new map (so which roofs have been seen is forgotten), and ghosts move or are dropped.
+    /// again on the new map, keeping when their roofs were last seen (step 1.9), and ghosts move or are dropped.
     /// </summary>
     public void Shift(int dx, int dy, Simulation sim)
     {
@@ -112,9 +112,28 @@ public sealed class FogOfWar
         for (int y = 0; y < _height; y++)
             for (int x = 0; x < _width; x++)
                 _plan[y * _width + x] = _usePlan ? sim.Cover[new TilePos(x, y)] : CoverType.Grass;
+        // step 1.9: a building found again keeps the latest tick (and the in-view flag, until the next update) of the
+        // building its tiles belonged to before the scroll, so roofs seen before it stay seen
+        int[] oldGroup = (int[])_roofGroup.Clone();
+        long[] oldSeen = _roofSeenTick;
+        bool[] oldVisible = _roofVisible;
         Array.Fill(_roofGroup, -1);
         _roofBorders.Clear();
         FindBuildings(sim.Map);
+        for (int y = 0; y < _height; y++)
+        {
+            for (int x = 0; x < _width; x++)
+            {
+                int group = _roofGroup[y * _width + x], ox = x + dx, oy = y + dy;
+                if (group < 0 || ox < 0 || oy < 0 || ox >= _width || oy >= _height)
+                    continue;
+                int before = oldGroup[oy * _width + ox];
+                if (before < 0)
+                    continue;
+                _roofSeenTick[group] = Math.Max(_roofSeenTick[group], oldSeen[before]);
+                _roofVisible[group] |= oldVisible[before];
+            }
+        }
         PlayerRoofGroup = -1;
         foreach (int id in _ghosts.Keys.ToList())
         {

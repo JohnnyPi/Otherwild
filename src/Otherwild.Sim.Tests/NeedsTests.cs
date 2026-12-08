@@ -203,6 +203,24 @@ public class NeedsTests
     }
 
     [Fact]
+    public void GettingUp_TakesTheSimsGetUpTime_AndAMomentWhenAwake()
+    {
+        // step 1.10: the get-up time was the game's own constant; now the sim has it, and the game asks for it
+        var (sim, drive, you) = Person(new NeedsStart(HungerKcal: 0, ThirstMl: 0, AwakeMinutes: 600));
+        Do(sim, drive, new SleepAction(300));
+        Assert.True(you.Needs!.Asleep);
+
+        long before = you.NextActTick;
+        Do(sim, drive, new GetUpAction());
+        Assert.False(you.Needs.Asleep);
+        Assert.Equal(before + NeedRules.GetUpTicks, you.NextActTick);
+
+        before = you.NextActTick;
+        Do(sim, drive, new GetUpAction());
+        Assert.Equal(before + 1, you.NextActTick);
+    }
+
+    [Fact]
     public void ALoudNoise_WakesASleeper()
     {
         var (sim, drive, you) = Person(new NeedsStart(HungerKcal: 0, ThirstMl: 0, AwakeMinutes: 600));

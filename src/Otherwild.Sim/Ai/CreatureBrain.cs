@@ -45,7 +45,7 @@ public enum Activity : byte
 /// It never reads the world beyond its percepts and its own bites, so hiding works.
 /// With needs (step 23b, opted in per creature), hunger scales how much prey and the unknown are
 /// worth and how far it will range for them; fed, it lies up; thirsty with nothing to chase, it goes to
-/// the nearest fresh water it knows of (its territory: the map within <see cref="WaterSearchRadius"/>);
+/// the nearest fresh water it can see within <see cref="WaterSearchRadius"/>, and remembers it (step 1.8);
 /// in its sleeping hours, or worn out, it sleeps. Without needs it behaves exactly as before.
 /// </summary>
 public sealed partial class CreatureBrain : IActorController, IWindowShiftListener
@@ -69,7 +69,7 @@ public sealed partial class CreatureBrain : IActorController, IWindowShiftListen
     /// <summary>Sleep goes half a minute at a time (as long as noises are kept), resting a game minute.</summary>
     public const int SleepTurnTicks = Simulation.NoiseMemoryTicks, RestTurnTicks = WorldClock.TicksPerGameMinute;
 
-    /// <summary>How far (tiles) it knows where water is.</summary>
+    /// <summary>How far (tiles) it looks for water: the nearest it can see within this, as far as its eyes reach.</summary>
     public const int WaterSearchRadius = 25;
 
     /// <param name="rng">Its own stream, used only while wandering.</param>
@@ -407,7 +407,7 @@ public sealed partial class CreatureBrain : IActorController, IWindowShiftListen
             return new DrinkFromAction();
 
         if (_water is not { } known || sim.WaterSourceAt(known) != WaterSource.Fresh)
-            _water = NearestWater(sim, at);
+            _water = NearestWater(sim, self, at);
         if (_water is not { } goal)
             return null;
         _waterGoal = goal;
@@ -415,24 +415,28 @@ public sealed partial class CreatureBrain : IActorController, IWindowShiftListen
         return _goToWater.Decide(self, sim);
     }
 
-    private static TilePos? NearestWater(Simulation sim, TilePos at)
+    /// <summary>
+    /// The nearest fresh water it can see from here (step 1.8: it no longer knows water it has no sight of). Nearest
+    /// first, by distance then row then column; the first it has a view of is the one. Null: none in sight, so it
+    /// wanders, and looks again as it goes.
+    /// </summary>
+    private static TilePos? NearestWater(Simulation sim, Actor self, TilePos at)
     {
-        TilePos? best = null;
-        int bestDistance = int.MaxValue;
+        var fresh = new List<(int Distance, TilePos At)>();
         for (int y = Math.Max(0, at.Y - WaterSearchRadius); y <= Math.Min(sim.Map.Height - 1, at.Y + WaterSearchRadius); y++)
         {
             for (int x = Math.Max(0, at.X - WaterSearchRadius); x <= Math.Min(sim.Map.Width - 1, at.X + WaterSearchRadius); x++)
             {
                 var p = new TilePos(x, y);
-                int d = Chebyshev(at, p);
-                if (d < bestDistance && sim.WaterSourceAt(p) == WaterSource.Fresh)
-                {
-                    best = p;
-                    bestDistance = d;
-                }
+                if (sim.WaterSourceAt(p) == WaterSource.Fresh)
+                    fresh.Add((Chebyshev(at, p), p));
             }
         }
-        return best;
+        // water catches the light and moves: seen as a moving thing a hand high
+        foreach (var (_, spot) in fresh.OrderBy(f => f.Distance).ThenBy(f => f.At.Y).ThenBy(f => f.At.X))
+            if (PerceptionSystem.SightScore(sim, self, spot, targetHeightDm: 1, moving: true) > 0)
+                return spot;
+        return null;
     }
 
     private static int Chebyshev(TilePos a, TilePos b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));

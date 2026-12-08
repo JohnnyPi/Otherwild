@@ -1118,7 +1118,11 @@ public sealed partial class Simulation
             return StepResult.AwaitingInput;
 
         if (actor.Needs is { Asleep: true } sleeper && action is not SleepAction)
+        {
             sleeper.Asleep = false; // getting up
+            if (action is GetUpAction)
+                action = new WaitAction(NeedRules.GetUpTicks); // step 1.10: getting up on purpose takes its time
+        }
         if (actor.Health.Concussed && _injuryRng.Chance(InjuryRules.BlackoutPercent, 100))
         {
             action = new WaitAction(InjuryRules.BlackoutTicks);
@@ -1311,6 +1315,7 @@ public sealed partial class Simulation
     {
         WaitAction wait => Math.Max(1, wait.Ticks),
         SleepAction sleep => Sleep(actor, sleep.Ticks),
+        GetUpAction => 1, // awake already: nothing to get up from
         DrinkFromAction drink => DrinkFrom(actor, drink.Direction),
         FillAction fill => Fill(actor, fill.ItemId, fill.Direction),
         MoveAction move => actor.IsLarge ? TryMoveLarge(actor, move.Direction, move.Shove, move.Sprint) : TryMove(actor, move.Direction, move.Sprint),

@@ -423,28 +423,30 @@ public sealed partial class HumanBrain : IActorController, IWindowShiftListener
             || sim.VehicleAt(p) is { Breached: false }
             || sim.Cover[p] == CoverType.DenseJungle);
 
-    /// <summary>Keep within a couple of tiles of whoever gave the order (they know where their leader is).</summary>
+    /// <summary>
+    /// Keep within a couple of tiles of whoever gave the order, going by where they last saw, heard or glimpsed them
+    /// (step 1.8): a leader lost from their senses is looked for where they were, and one forgotten isn't followed.
+    /// </summary>
     private ActorAction? FollowAction(Actor self, Simulation sim, StandingOrder order)
     {
-        var leader = sim.Actors[order.FromActorId];
-        if (leader.IsGone)
+        if (sim.Actors[order.FromActorId].IsGone || Memory.Find(ContactKey.ForActor(order.FromActorId)) is not { } leader)
             return null;
         Mood = Mood.Following;
-        int distance = Chebyshev(self.Position, leader.Position);
+        int distance = Chebyshev(self.Position, leader.Estimate);
         if (distance <= 2)
             return Still(self);
         // tired: they stop for a breather now and then, and fall behind
         int tired = self.Needs is null ? 0 : sim.NeedStage(self, NeedKind.Sleep);
         if (tired >= 1 && _rng.NextInt(100) < (tired >= 2 ? ExhaustedLagPercent : TiredLagPercent))
             return Still(self);
-        _personGoal = leader.Position;
+        _personGoal = leader.Estimate;
         var action = _goToPerson.Decide(self, sim);
         return action is MoveAction move && distance > 5 ? move with { Sprint = true } : action;
     }
 
     /// <summary>
     /// The brave go to a companion they can see bleeding and patch them up, if they carry a kit and
-    /// aren't too frightened themselves.
+    /// aren't too frightened themselves. Seen now, not remembered as seen (step 1.8): one out of sight isn't gone to.
     /// </summary>
     private ActorAction? HelpAction(Actor self, Simulation sim)
     {
@@ -455,7 +457,8 @@ public sealed partial class HumanBrain : IActorController, IWindowShiftListener
         int nearest = int.MaxValue;
         foreach (var contact in Memory.All)
         {
-            if (contact.Class != ContactClass.Ally || contact.Key.Source != ContactSource.Actor || contact.Cue != "seen")
+            if (contact.Class != ContactClass.Ally || contact.Key.Source != ContactSource.Actor || contact.Cue != "seen"
+                || contact.LastUpdatedTick != sim.CurrentTick)
                 continue;
             var ally = sim.Actors[contact.Key.Id];
             int distance = Chebyshev(self.Position, ally.Position);

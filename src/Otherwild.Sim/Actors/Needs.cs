@@ -181,6 +181,9 @@ public static class NeedRules
     /// <summary>You can't sleep until you've been up 4 hours.</summary>
     public const int MinFatigueToSleep = 240;
 
+    /// <summary>Getting up from sleep when you choose to, half an action second (<see cref="GetUpAction"/>, step 1.10).</summary>
+    public const int GetUpTicks = 50;
+
     /// <summary>Asleep: blind, and only a perceived loudness of 7 or more wakes you (3 is what an awake person hears).</summary>
     public const int WakeLoudness = 7, AsleepHearingPenalty = 4;
 
