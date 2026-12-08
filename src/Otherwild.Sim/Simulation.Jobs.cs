@@ -215,6 +215,8 @@ public sealed partial class Simulation
                 actor.Inventory.Use(input.Item);
         foreach (ItemQuantity tool in recipe.Tools)
             job.Tools.AddRange(TakeCarried(actor, tool.Item, tool.Quantity));
+        foreach (Item tool in job.Tools)
+            PutOut(actor, tool);
         if (recipe.Handler == BoilHandler)
         {
             Item water = WaterToBoil(actor, itemId)!;
@@ -224,6 +226,7 @@ public sealed partial class Simulation
         if (repairing is not null)
         {
             actor.Inventory.Remove(repairing);
+            PutOut(actor, repairing);
             job.Target = repairing;
             job.RepairFrom = repairing.Band;
         }
@@ -233,6 +236,25 @@ public sealed partial class Simulation
         actor.LastMovedTick = CurrentTick;
         Session.CommitOnce(job.Id + "/started", () => Emit(new JobStartedPayload(actor, job)));
         return Math.Max(1, StationRules.StartTicks * NeedEffectsOf(actor).HandsPercent / 100);
+    }
+
+    /// <summary>
+    /// Something handed over to a station job, out of the world while it's worked (step 1.1): a lit light in it goes out,
+    /// switched off by whoever handed it over, and a flashlight in it takes its beam along. Nothing is left lit where it
+    /// can't shine, and every lit item stays somewhere a save finds it.
+    /// </summary>
+    private void PutOut(Actor actor, Item item)
+    {
+        LetGoOf(actor, item);
+        if (!item.SelfAndNested().Any(i => i.Lit))
+            return;
+        SyncItemLights(); // batteries run down to now first
+        foreach (Item lit in item.SelfAndNested().Where(i => i.Lit).ToList())
+        {
+            lit.Lit = false;
+            Emit(new ItemLightSwitchedPayload(actor, lit, false));
+        }
+        SyncItemLights();
     }
 
     /// <summary>Takes so many of a kind out of what an actor carries, as items of their own (a stack is split).</summary>

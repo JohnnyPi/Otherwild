@@ -418,7 +418,8 @@ public sealed partial class Simulation
         LoadBytes(Map.Damp, Arr(grids, "damp"));
         LoadBytes(Map.Smoke, Arr(grids, "smoke"));
 
-        LoadLights(Obj(o, "lights"));
+        JsonObject lights = Obj(o, "lights");
+        LoadLights(lights);
         LoadTraces(Obj(o, "traces"));
         LoadVehicles(Arr(o, "vehicles"));
         _platforms.Clear();
@@ -477,7 +478,20 @@ public sealed partial class Simulation
         LoadJobs(o["jobs"] is JsonArray jobs ? jobs : null, seen, made);
         // what's been fitted to the devices and whether they're on (a save from before devices existed has none)
         LoadDevices(o["devices"] is JsonArray devices ? devices : null, seen, made);
+        // the lit items, now that every item is back wherever it is (a save from before step 1.1 may have one in a job)
+        LoadLitItems(lights);
         _lightGrid = null;
+    }
+
+    /// <summary>Puts back which items are lit: each must be saved somewhere, lying, carried, in a job or fitted to a device.</summary>
+    private void LoadLitItems(JsonObject lights)
+    {
+        _litItems.Clear();
+        foreach (JsonNode? node in Arr(lights, "litItems"))
+        {
+            int itemId = ReadInstanceId(node, "a lit item");
+            _litItems.Add(FindItemAnywhere(itemId) ?? throw Bad($"lit item inst:{itemId} isn't saved"));
+        }
     }
 
     private Actor LoadActor(JsonObject o, IActorController player, ref bool playerGiven, HashSet<int> seen, int made)
@@ -691,12 +705,7 @@ public sealed partial class Simulation
             JsonArray e = Arr(node, "a light going out");
             _lightExpiry.Add((Light(e[0], "a light going out"), Val<long>(e[1], "when it goes out")));
         }
-        _litItems.Clear();
-        foreach (JsonNode? node in Arr(o, "litItems"))
-        {
-            int itemId = ReadInstanceId(node, "a lit item");
-            _litItems.Add(FindItemAnywhere(itemId) ?? throw Bad($"lit item inst:{itemId} isn't saved"));
-        }
+        _litItems.Clear(); // the lit items themselves come back last (LoadLitItems), once the jobs and devices hold theirs
         _itemLights.Clear();
         foreach (JsonNode? node in Arr(o, "itemLights"))
         {
@@ -722,9 +731,17 @@ public sealed partial class Simulation
         }
     }
 
-    /// <summary>An item lying anywhere or carried by anyone, at any depth.</summary>
+    /// <summary>
+    /// An item lying anywhere, carried by anyone, held by a station job (its target, tools or what it made) or fitted to a
+    /// device, at any depth.
+    /// </summary>
     private Item? FindItemAnywhere(int id) =>
-        _items.All.SelectMany(w => w.Item.SelfAndNested()).Concat(_actors.SelectMany(a => a.Inventory.All)).FirstOrDefault(i => i.Id == id);
+        _items.All.Select(w => w.Item)
+            .Concat(_jobs.Values.SelectMany(j => j.Tools.Concat(j.Made).Concat(j.Target is { } target ? new[] { target } : Array.Empty<Item>())))
+            .Concat(_worldDevices.SelectMany(d => d.InstalledList))
+            .SelectMany(i => i.SelfAndNested())
+            .Concat(_actors.SelectMany(a => a.Inventory.All))
+            .FirstOrDefault(i => i.Id == id);
 
     private void LoadTraces(JsonObject o)
     {

@@ -31,10 +31,11 @@ public partial class Main
     {
         if (actor != _playerActor)
             return;
-        Say(item.Def.Has(ItemHandlers.GlowStick) ? "You bend the glow stick until it cracks: a cold green glow."
+        bool flame = item.Def.Has(ItemHandlers.GlowStick) || item.Def.Has(ItemHandlers.Torch);
+        Say(!lit ? (flame ? $"You put the {item.Def.Name} out." : $"You switch the {item.Def.Name} off.") // off: also handed to a job (step 1.1)
+            : item.Def.Has(ItemHandlers.GlowStick) ? "You bend the glow stick until it cracks: a cold green glow."
             : item.Def.Has(ItemHandlers.Torch) ? "The rag catches. The torch spits and flares, throwing a ruddy light."
-            : lit ? $"You switch the {item.Def.Name} on."
-            : $"You switch the {item.Def.Name} off.");
+            : $"You switch the {item.Def.Name} on.");
     }
 
     private void OnItemLightDied(Actor? actor, Item item)
