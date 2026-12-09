@@ -64,10 +64,38 @@ A mod is left out, whole, when:
   of something that doesn't exist or of another kind);
 - it depends on a pack that isn't installed, isn't enabled, is the wrong version, or was rejected itself;
 - anything in it isn't ready to play: an item, recipe, resource source or device names a handler (`handler:` or
-  `handlers:`) this build doesn't have, a misspelled one included, or a narrative entry is still `status: draft`.
+  `handlers:`) this build doesn't have, a misspelled one included, or a narrative entry is still `status: draft`;
+- one of its items names an item handler but lacks what that handler needs (below).
 
 Everything else still loads. If the default pack itself can't load, nothing does. A campaign remembers the packs it
 started with (and their order); it only continues with the same packs loaded in the same order.
+
+## What item handlers need
+
+Every item handler (`handlers:` on an item) checks the item when it loads. An item that misses something is an error
+naming the item, the handler and the field, and its mod is rejected. Every handler needs an item you can carry (not
+`size: fixed`), and an item has at most one `use.*` handler, because only the first would ever run.
+
+| Handler | Needs |
+|---|---|
+| `use.eat` | `food` |
+| `use.drink`, `water.refill` | `fill` in `ml`, and the `potable` category |
+| `use.read`, `map.park_map` | the `document` category |
+| `use.stop_bleeding`, `use.clean_wounds`, `use.dress_wounds`, `use.adrenaline`, `treat.first_aid` | the `medical` category |
+| `use.painkillers`, `use.antibiotics` | `fill` (the pills) and the `medical` category |
+| `use.switch_light`, `light.flashlight` | the `light` category, and `holds` with `only` and `max_items` (battery slots) |
+| `use.listen` | `holds` with `only` and `max_items` |
+| `use.crack` | `light.glow_stick` too |
+| `use.light_torch` | `light.torch` too |
+| `light.flare`, `light.glow_stick` | the `light` category |
+| `light.headlamp` | the `light` category, `wear: head`, and `use.switch_light` |
+| `light.lantern` | the `light` category and `use.switch_light` |
+| `light.torch` | the `light` category and `use.light_torch` |
+| `fire.flame`, `fire.extinguish` | `fill` |
+| `fuel.jerry_can` | `fill` in `L` |
+| `key.keycard` | the `key` category |
+| `wear.rain_cover` | `wear: body` |
+| `use.bearing`, `use.treat_water`, `climb.rope`, `tool.pry`, `repair.tool_kit`, `repair.spare_parts` | nothing more |
 
 ## What mods can change today
 
