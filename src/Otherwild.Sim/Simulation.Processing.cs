@@ -8,7 +8,7 @@ namespace Otherwild.Sim;
 /// <summary>
 /// Processing (P5b): recipes from the content packs. P5b-1 brings the hand recipes (<c>STN-HAND</c>): worked at
 /// once, wherever you are, with what you carry: split a coconut, fillet a fish, twist cordage, weave a mat. Inputs
-/// are used up, tools kept, outputs and byproducts made. Timed jobs at a station (cooking and boiling at a fire pit,
+/// are used up (and the water the recipe takes, step 2.3), tools kept, outputs and byproducts made. Timed jobs at a station (cooking and boiling at a fire pit,
 /// salvage and tape at the yard's benches) are in Simulation.Jobs (P5b-2).
 /// </summary>
 public sealed partial class Simulation
@@ -46,6 +46,8 @@ public sealed partial class Simulation
         foreach (ItemQuantity input in recipe.Inputs)
             if (actor.Inventory.Count(input.Item) < input.Quantity)
                 return $"you need {Quantity(input.Item, input.Quantity)}";
+        if (RecipeWaterRefusal(actor, recipe) is { } water)
+            return water;
         return null;
     }
 
@@ -83,6 +85,8 @@ public sealed partial class Simulation
         foreach (ItemQuantity input in recipe.Inputs)
             for (int k = 0; k < input.Quantity; k++)
                 actor.Inventory.Use(input.Item);
+        if (recipe.SafeWaterMl > 0)
+            DrawWater(actor, recipe); // step 2.3: a hand recipe uses its water too, all at once
 
         var made = new List<GatheredYield>();
         foreach (ItemQuantity line in recipe.Outputs.Concat(recipe.Byproducts))

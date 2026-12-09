@@ -61,8 +61,14 @@ public sealed class StationJob
     /// <summary>Finished: what it made waits at the station.</summary>
     public bool Done { get; internal set; }
 
-    /// <summary>The safe water it took at the start, ml (poured back if it's cancelled).</summary>
+    /// <summary>The water it took at the start, ml (poured back if it's cancelled).</summary>
     public int WaterMl { get; internal set; }
+
+    /// <summary>
+    /// How much of <see cref="WaterMl"/> was untreated (step 2.3: a recipe that takes any water takes untreated first). A
+    /// cancel pours it back only where the water is untreated already, or into an empty container.
+    /// </summary>
+    public int UntreatedWaterMl { get; internal set; }
 
     /// <summary>The tools it uses, waiting with it.</summary>
     internal List<Item> Tools { get; } = new();

@@ -30,10 +30,26 @@ public sealed record RecipeDefinition : ContentDefinition
     public string Power { get; init; } = "none";
 
     /// <summary>
-    /// Safe water the recipe uses, ml, from <c>safe_water_ml</c>: drawn at the start from water the worker carries that
-    /// isn't untreated (P5b). 0 for none.
+    /// Water the recipe uses, ml, from <c>safe_water_ml</c>: drawn at the start from the water the worker carries, of the
+    /// kind <see cref="Water"/> says (P5b; step 2.3). 0 for none.
     /// </summary>
     public int SafeWaterMl { get; init; }
+
+    /// <summary>
+    /// Which water <see cref="SafeWaterMl"/> takes, from <c>water</c> (step 2.3): <see cref="SafeWater"/>, only water that
+    /// isn't untreated, or <see cref="AnyWater"/>, untreated water first, then safe. When not given, any for a recipe that
+    /// needs heat (it boils), safe otherwise (<see cref="DefaultWater"/>).
+    /// </summary>
+    public string Water { get; init; } = SafeWater;
+
+    public const string SafeWater = "safe";
+    public const string AnyWater = "any";
+
+    /// <summary>The water a recipe takes when it doesn't say: any over heat, safe otherwise.</summary>
+    public static string DefaultWater(string heat) => heat == "none" ? SafeWater : AnyWater;
+
+    /// <summary>Whether it takes untreated water (first) as well as safe.</summary>
+    public bool TakesAnyWater => Water == AnyWater;
 
     internal override void WriteFields(CanonicalWriter w)
     {
@@ -47,5 +63,8 @@ public sealed record RecipeDefinition : ContentDefinition
         w.Field("heat", Heat);
         w.Field("power", Power);
         w.Field("safe_water_ml", SafeWaterMl);
+        // only when it isn't the default for the recipe's heat, so packs that don't say keep their fingerprints
+        if (Water != DefaultWater(Heat))
+            w.Field("water", Water);
     }
 }

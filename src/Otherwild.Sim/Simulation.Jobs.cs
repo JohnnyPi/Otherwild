@@ -128,6 +128,31 @@ public sealed partial class Simulation
 
     private static bool SafeWater(Item item) => item.Def.Has(ItemHandlers.Refill) && !item.Unsafe && item.Amount > 0;
 
+    private static bool UntreatedWater(Item item) => item.Def.Has(ItemHandlers.Refill) && item.Unsafe && item.Amount > 0;
+
+    /// <summary>
+    /// The water a recipe could take from what an actor carries, ml (step 2.3): safe water only, or for a recipe that takes
+    /// any water (<see cref="RecipeDefinition.Water"/>), untreated water too.
+    /// </summary>
+    public int WaterCarriedFor(Actor actor, RecipeDefinition recipe)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentNullException.ThrowIfNull(recipe);
+        return recipe.TakesAnyWater
+            ? actor.Inventory.All.Where(i => SafeWater(i) || UntreatedWater(i)).Sum(i => i.Amount)
+            : SafeWaterCarried(actor);
+    }
+
+    /// <summary>Why an actor hasn't the water a recipe takes, or null if they have it (or it takes none).</summary>
+    private string? RecipeWaterRefusal(Actor actor, RecipeDefinition recipe)
+    {
+        if (recipe.SafeWaterMl <= 0 || WaterCarriedFor(actor, recipe) >= recipe.SafeWaterMl)
+            return null;
+        return recipe.TakesAnyWater
+            ? $"you need {recipe.SafeWaterMl} ml of water"
+            : $"you need {recipe.SafeWaterMl} ml of safe water: boil some, or treat it";
+    }
+
     /// <summary>The carried container whose water a boil would take: this one if given, or the first holding untreated water.</summary>
     public static Item? WaterToBoil(Actor actor, int? itemId = null)
     {
@@ -179,8 +204,8 @@ public sealed partial class Simulation
         foreach (ItemQuantity input in recipe.Inputs)
             if (actor.Inventory.Count(input.Item) < input.Quantity)
                 return $"you need {Quantity(input.Item, input.Quantity)}";
-        if (recipe.SafeWaterMl > 0 && SafeWaterCarried(actor) < recipe.SafeWaterMl)
-            return $"you need {recipe.SafeWaterMl} ml of safe water: boil some, or treat it";
+        if (RecipeWaterRefusal(actor, recipe) is { } water)
+            return water;
         if (recipe.Handler == BoilHandler && WaterToBoil(actor, itemId) is null)
             return itemId is null ? "you have no untreated water to boil" : "there's no untreated water in that";
         if (recipe.Handler == RepairHandler && GearToRepair(actor, recipe, itemId) is null)
@@ -231,7 +256,11 @@ public sealed partial class Simulation
             job.RepairFrom = repairing.Band;
         }
         if (recipe.SafeWaterMl > 0)
-            job.WaterMl = DrawSafeWater(actor, recipe.SafeWaterMl);
+        {
+            (int drawn, int untreated) = DrawWater(actor, recipe);
+            job.WaterMl = drawn;
+            job.UntreatedWaterMl = untreated;
+        }
         _jobs[station] = job;
         actor.LastMovedTick = CurrentTick;
         Session.CommitOnce(job.Id + "/started", () => Emit(new JobStartedPayload(actor, job)));
@@ -281,32 +310,68 @@ public sealed partial class Simulation
         return taken;
     }
 
-    /// <summary>Draws safe water from an actor's bottles and canteens, first carried first; returns how much.</summary>
-    private static int DrawSafeWater(Actor actor, int ml)
+    /// <summary>
+    /// Draws the water a recipe takes from an actor's bottles and canteens, first carried first (step 2.3): for a recipe
+    /// that takes any water, the untreated water first, then safe; otherwise only safe. Returns how much it drew, and how
+    /// much of that was untreated. A container drawn empty is no longer untreated: there's nothing left in it to be bad.
+    /// </summary>
+    private static (int Drawn, int Untreated) DrawWater(Actor actor, RecipeDefinition recipe)
     {
-        int left = ml;
-        foreach (Item item in actor.Inventory.All.Where(SafeWater).ToList())
+        int ml = recipe.SafeWaterMl, left = ml, untreated = 0;
+        if (recipe.TakesAnyWater)
         {
-            int take = Math.Min(left, item.Amount);
-            item.Amount -= take;
-            left -= take;
-            if (left == 0)
-                break;
+            untreated = Draw(actor.Inventory.All.Where(UntreatedWater).ToList(), left);
+            left -= untreated;
         }
-        return ml - left;
+        if (left > 0)
+            left -= Draw(actor.Inventory.All.Where(SafeWater).ToList(), left);
+        return (ml - left, untreated);
+
+        static int Draw(List<Item> items, int want)
+        {
+            int got = 0;
+            foreach (Item item in items)
+            {
+                int take = Math.Min(want - got, item.Amount);
+                item.Amount -= take;
+                got += take;
+                if (item.Amount == 0)
+                    item.Unsafe = false;
+                if (got == want)
+                    break;
+            }
+            return got;
+        }
     }
 
-    /// <summary>Pours water back into an actor's bottles and canteens of safe water, where it fits; the rest is spilt.</summary>
-    private static void PourBackWater(Actor actor, int ml)
+    /// <summary>
+    /// Pours a cancelled job's water back into an actor's bottles and canteens, where it fits; the rest is spilt. Safe water
+    /// goes only where the water is safe (or there's none); untreated water only where it's untreated already, then into
+    /// empty ones, which it makes untreated (step 2.3): untreated water never goes in with safe.
+    /// </summary>
+    private static void PourBackWater(Actor actor, int safeMl, int untreatedMl)
     {
-        int left = ml;
-        foreach (Item item in actor.Inventory.All.Where(i => i.Def.Has(ItemHandlers.Refill) && !i.Unsafe && i.Amount < i.Def.MaxAmount).ToList())
+        Pour(actor.Inventory.All.Where(i => i.Def.Has(ItemHandlers.Refill) && !i.Unsafe && i.Amount < i.Def.MaxAmount).ToList(), safeMl, untreated: false);
+        var forUntreated = actor.Inventory.All.Where(i => i.Def.Has(ItemHandlers.Refill) && i.Unsafe && i.Amount < i.Def.MaxAmount)
+            .Concat(actor.Inventory.All.Where(i => i.Def.Has(ItemHandlers.Refill) && !i.Unsafe && i.Amount == 0))
+            .ToList();
+        Pour(forUntreated, untreatedMl, untreated: true);
+
+        static void Pour(List<Item> targets, int ml, bool untreated)
         {
-            int put = Math.Min(left, item.Def.MaxAmount - item.Amount);
-            item.Amount += put;
-            left -= put;
-            if (left == 0)
-                break;
+            int left = ml;
+            foreach (Item item in targets)
+            {
+                if (left == 0)
+                    break;
+                int put = Math.Min(left, item.Def.MaxAmount - item.Amount);
+                if (put <= 0)
+                    continue;
+                item.Amount += put;
+                if (untreated)
+                    item.Unsafe = true;
+                left -= put;
+            }
         }
     }
 
@@ -370,7 +435,7 @@ public sealed partial class Simulation
         back.AddRange(job.Tools);
         bool dropped = HandOver(actor, back);
         if (job.WaterMl > 0)
-            PourBackWater(actor, job.WaterMl);
+            PourBackWater(actor, job.WaterMl - job.UntreatedWaterMl, job.UntreatedWaterMl);
         actor.LastMovedTick = CurrentTick;
         Session.CommitOnce(job.Id + "/cancelled", () => Emit(new JobCancelledPayload(actor, job, dropped)));
         return Math.Max(1, StationRules.CancelTicks * NeedEffectsOf(actor).HandsPercent / 100);
@@ -452,6 +517,8 @@ public sealed partial class Simulation
                 o["target"] = WriteItem(target);
             if (j.RepairFrom != ConditionBand.Good)
                 o["repairFrom"] = j.RepairFrom.ToString();
+            if (j.UntreatedWaterMl > 0) // step 2.3: only when there is some, so earlier saves read as they were
+                o["untreatedWater"] = j.UntreatedWaterMl;
             return (JsonNode?)o;
         }).ToArray());
 
@@ -488,9 +555,12 @@ public sealed partial class Simulation
                 LastTick = Val<long>(o, "last"),
                 Done = Val<bool>(o, "finished"),
                 WaterMl = Val<int>(o, "water"),
+                UntreatedWaterMl = Opt(o, "untreatedWater", 0),
             };
             if (job.DoneTicks < 0 || job.DoneTicks > job.NeedTicks || job.WaterMl < 0)
                 throw Bad($"the job at {station} is {job.DoneTicks} of {job.NeedTicks} ticks done with {job.WaterMl} ml of water");
+            if (job.UntreatedWaterMl < 0 || job.UntreatedWaterMl > job.WaterMl)
+                throw Bad($"the job at {station} has {job.UntreatedWaterMl} ml of untreated water in its {job.WaterMl} ml");
             foreach (JsonNode? item in Arr(o, "tools"))
                 job.Tools.Add(ReadItem(item, Catalog, seen, made));
             foreach (JsonNode? item in Arr(o, "made"))
@@ -523,6 +593,7 @@ public sealed partial class Simulation
             if (job.Target is { } target)
                 AddItem(hasher, target);
             hasher.Add((int)job.RepairFrom);
+            hasher.Add(job.UntreatedWaterMl);
         }
     }
 }

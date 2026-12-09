@@ -222,27 +222,30 @@ public class JobTests
     }
 
     [Fact]
-    public void CookingGreens_DrawsSafeWater_NeverUntreated()
+    public void CookingGreens_TakesUntreatedWaterFirst_ForItBoilsInThePot()
     {
+        // step 2.3: a recipe over heat takes any water (water: any by default), untreated first; before, only safe water
         var (sim, you, script, _, station) = AtAPit();
         Give(sim, you, Pot);
         Give(sim, you, Greens, 2);
+        Assert.Equal(RecipeDefinition.AnyWater, Recipe(CookGreens).Water);
+        Assert.Equal("you need 250 ml of water", sim.JobRefusal(you, Recipe(CookGreens), station));
+
+        Item bottle = Give(sim, you, OtherwildItems.WaterBottle); // clean, from the store
         Item canteen = Give(sim, you, OtherwildItems.Canteen);
         script.Then(new FillAction(canteen.Id, Direction.West)); // full, untreated
         sim.RunUntil(sim.CurrentTick + Seconds(20));
-        Assert.Equal(0, sim.SafeWaterCarried(you));
-        Assert.Equal("you need 250 ml of safe water: boil some, or treat it", sim.JobRefusal(you, Recipe(CookGreens), station));
-
-        Item bottle = Give(sim, you, OtherwildItems.WaterBottle); // clean, from the store
+        Assert.True(canteen.Unsafe);
         int full = bottle.Amount;
-        Assert.Equal(full, sim.SafeWaterCarried(you));
+        Assert.Equal(full + 1500, sim.WaterCarriedFor(you, Recipe(CookGreens)));
         Assert.Null(sim.JobRefusal(you, Recipe(CookGreens), station));
+
         script.Then(new StartJobAction(CookGreens, station));
         sim.RunUntil(sim.CurrentTick + Seconds(10));
         StationJob job = Assert.Single(sim.Jobs);
-        Assert.Equal(250, job.WaterMl);
-        Assert.Equal(full - 250, bottle.Amount);
-        Assert.Equal(1500, canteen.Amount); // the untreated water isn't touched
+        Assert.Equal((250, 250), (job.WaterMl, job.UntreatedWaterMl));
+        Assert.Equal(1250, canteen.Amount);
+        Assert.Equal(full, bottle.Amount); // the safe water isn't touched
 
         sim.RunUntil(job.StartTick + job.NeedTicks + Seconds(5));
         Assert.True(job.Done);

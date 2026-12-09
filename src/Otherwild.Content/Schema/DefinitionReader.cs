@@ -256,6 +256,10 @@ internal static class DefinitionReader
             req.Finish();
         }
         int safeWater = f.Int("safe_water_ml", false, 1, MaxSafeWaterMl) ?? 0;
+        // step 2.3: which water safe_water_ml takes; recipes over heat boil it anyway, so they take any by default
+        string? water = f.Token("water", false, RecipeDefinition.SafeWater, RecipeDefinition.AnyWater);
+        if (water is not null && safeWater == 0)
+            ctx.Error(DiagnosticCodes.BadValue, f.At("water"), $"{ctx.Who} says which water it takes (water: {water}), but it takes none: it has no safe_water_ml.");
         // boiling changes the water in a container the worker chooses: it has neither outputs nor targets
         if (outputs.Count == 0 && targets.Count == 0 && !handlers.Contains("process.boil"))
             ctx.Error(DiagnosticCodes.MissingField, f.Node, $"{ctx.Who} has no outputs and no targets, so it would do nothing.");
@@ -266,7 +270,7 @@ internal static class DefinitionReader
             Station = station ?? new ContentId(ctx.Namespace + ":missing"),
             DurationTicks = ticks,
             Inputs = inputs, Tools = tools, Outputs = outputs, Byproducts = byproducts, Targets = targets,
-            Heat = heat, Power = power, SafeWaterMl = safeWater,
+            Heat = heat, Power = power, SafeWaterMl = safeWater, Water = water ?? RecipeDefinition.DefaultWater(heat),
         };
     }
 
