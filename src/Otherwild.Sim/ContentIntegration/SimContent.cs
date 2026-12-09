@@ -24,12 +24,20 @@ public static class SimContent
     public static SemVersion? GameVersion { get; } =
         SemVersion.TryParse(SimInfo.Version, out SemVersion version) ? version : null;
 
+    /// <summary>
+    /// The facility kinds and room names the generator builds (step 2.4), so a loot row or room group naming one it
+    /// doesn't is a load error. Before <see cref="PlayOptions"/>, which reads it.
+    /// </summary>
+    public static PlaceNames Places { get; } =
+        new(global::Otherwild.Sim.World.Generation.FacilityPrograms.SiteKinds(), global::Otherwild.Sim.World.Generation.FacilityPrograms.RoomNames());
+
     /// <summary>The options for a load in this mode (authoring or runtime).</summary>
     public static ContentLoadOptions Options(ContentMode mode) => new()
     {
         Mode = mode,
         GameVersion = GameVersion,
         Handlers = Handlers,
+        Places = Places,
     };
 
     /// <summary>

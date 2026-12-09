@@ -84,4 +84,8 @@ public static class DiagnosticCodes
     public const string LoadOrder = "OW-CONTENT-038";
     /// <summary>A pack in a mod set that isn't loaded (M0): rejected for its own errors, a dependency that isn't loaded, or a pack ID already used.</summary>
     public const string PackRejected = "OW-CONTENT-039";
+
+    // The world: 040-049.
+    /// <summary>A room group or loot row naming a facility kind or room the world doesn't have (step 2.4; checked when the host gives <see cref="ContentLoadOptions.Places"/>).</summary>
+    public const string UnknownPlace = "OW-CONTENT-040";
 }

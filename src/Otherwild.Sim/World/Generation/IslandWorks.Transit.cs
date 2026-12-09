@@ -466,8 +466,8 @@ public sealed partial class IslandWorks
     private void StationBuilding((int X, int Y) pt, string line, string name, RoomSpec[] rooms) =>
         FacilityPrograms.Building(new BuildingSpec(name, 18, 10, rooms), pt.X - 9, pt.Y - 5, pt.X + 8, pt.Y + 4, line, Labels, Prims);
 
-    private static readonly RoomSpec[] LiftRooms = [new("Cabin hall", 3), new("Winch room", 1, Furnish.Tanks)];
-    private static readonly RoomSpec[] ElevatorRooms = [new("Elevator lobby", 2, Furnish.Console), new("Elevator", 1, Furnish.Lift)];
+    internal static readonly RoomSpec[] LiftRooms = [new("Cabin hall", 3), new("Winch room", 1, Furnish.Tanks)];
+    internal static readonly RoomSpec[] ElevatorRooms = [new("Elevator lobby", 2, Furnish.Console), new("Elevator", 1, Furnish.Lift)];
 
     private void MakeLift(double ax, double ay, double ar, string aName, double bx, double by, double br, string bName, string name)
     {

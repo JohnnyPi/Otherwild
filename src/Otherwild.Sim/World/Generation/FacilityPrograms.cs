@@ -162,6 +162,24 @@ public static class FacilityPrograms
     /// <summary>The viewing station at each paddock gate.</summary>
     public static readonly BuildingSpec ViewingStation = new("Viewing station", 16, 9, [Rm("Viewing gallery", 3, Fur), Rm("Keeper's room", 1, Con)]);
 
+    /// <summary>
+    /// The kind a room outside every facility has for its loot (<see cref="ItemPlan"/>): a lift or monorail station's, and a
+    /// paddock's viewing station's.
+    /// </summary>
+    public const string TransitKind = "transit";
+
+    /// <summary>Every kind a loot row's <c>sites</c> can name (step 2.4): each programme's, and <see cref="TransitKind"/>.</summary>
+    public static IReadOnlyList<string> SiteKinds() => Programs.Keys.Append(TransitKind).ToList().AsReadOnly();
+
+    /// <summary>
+    /// Every room name the island's buildings can have (step 2.4): the programmes' rooms, the viewing stations', and the
+    /// lift and monorail stations' (IslandWorks.Transit).
+    /// </summary>
+    public static IReadOnlyList<string> RoomNames() =>
+        Programs.Values.SelectMany(p => p.Buildings).Append(ViewingStation).SelectMany(b => b.Rooms)
+            .Concat(IslandWorks.LiftRooms).Concat(IslandWorks.ElevatorRooms)
+            .Select(r => r.Name).Distinct().ToList().AsReadOnly();
+
     private static (int W, int H) YardSize(YardSpec y) => y.Kind switch
     {
         YardKind.Helipad => (24, 24),

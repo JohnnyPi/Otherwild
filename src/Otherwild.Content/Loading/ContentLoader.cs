@@ -71,6 +71,8 @@ public sealed class ContentLoader : IContentLoader
         var packsById = order.ToDictionary(p => p.Id, StringComparer.Ordinal);
         foreach (PendingReference r in references)
             Resolve(r, table, packsById, diagnostics);
+        if (options.Places is { } places)
+            CheckPlaces(table.Values, places, diagnostics);
         var notReady = CheckHandlers(table.Values, options, diagnostics);
 
         if (diagnostics.ErrorCount > 0)
@@ -287,6 +289,38 @@ public sealed class ContentLoader : IContentLoader
             diagnostics.Error(DiagnosticCodes.WrongKind, r.File, r.Line, r.Column, r.From,
                 $"{r.From} needs {ContentKinds.WithArticle(r.ExpectedKind)} at {r.Field}, but {r.Target} is {ContentKinds.WithArticle(target.Kind)}.");
     }
+
+    /// <summary>Room groups' rooms, and loot rows' sites and room names, against the places the world has (step 2.4).</summary>
+    static void CheckPlaces(IEnumerable<ContentDefinition> definitions, PlaceNames places, DiagnosticBag diagnostics)
+    {
+        foreach (ContentDefinition def in definitions.OrderBy(d => d.Id.Value, StringComparer.Ordinal))
+        {
+            if (def is RoomGroupDefinition roomGroup)
+            {
+                foreach (string room in roomGroup.Rooms)
+                    if (!places.HasRoom(room))
+                        diagnostics.Error(DiagnosticCodes.UnknownPlace, def.SourcePath, def.SourceLine, 1, def.Id.Value,
+                            $"{def.Id} lists room '{room}', but no facility has a room {Called(room)}.");
+            }
+            else if (def is LootTableDefinition loot)
+            {
+                for (int i = 0; i < loot.Rows.Count; i++)
+                {
+                    LootLine row = loot.Rows[i];
+                    foreach (string site in row.Sites)
+                        if (!places.HasSite(site))
+                            diagnostics.Error(DiagnosticCodes.UnknownPlace, def.SourcePath, def.SourceLine, 1, def.Id.Value,
+                                $"{def.Id} row {i + 1}: sites has '{site}', which isn't a kind of facility ({string.Join(", ", places.Sites)}).");
+                    foreach (string room in row.RoomNames)
+                        if (!places.HasRoom(room))
+                            diagnostics.Error(DiagnosticCodes.UnknownPlace, def.SourcePath, def.SourceLine, 1, def.Id.Value,
+                                $"{def.Id} row {i + 1}: room_names has '{room}', but no facility has a room {Called(room)}.");
+                }
+            }
+        }
+    }
+
+    static string Called(string room) => room.EndsWith('*') ? $"whose name starts '{room[..^1]}'" : "called that";
 
     static List<ContentId> CheckHandlers(IEnumerable<ContentDefinition> definitions, ContentLoadOptions options,
         DiagnosticBag diagnostics)

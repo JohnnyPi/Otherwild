@@ -28,4 +28,10 @@ public sealed record ContentLoadOptions
     /// goes next, so a pack is never placed before its dependencies. Null (the default) orders by priority, then ID.
     /// </summary>
     public IReadOnlyList<string>? PreferredOrder { get; init; }
+
+    /// <summary>
+    /// The world's facility kinds and room names (step 2.4): when given, room groups and loot rows that name a place the
+    /// world doesn't have are errors. Null (the default) checks none. Not part of the fingerprint.
+    /// </summary>
+    public PlaceNames? Places { get; init; }
 }

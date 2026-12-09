@@ -65,7 +65,8 @@ A mod is left out, whole, when:
 - it depends on a pack that isn't installed, isn't enabled, is the wrong version, or was rejected itself;
 - anything in it isn't ready to play: an item, recipe, resource source or device names a handler (`handler:` or
   `handlers:`) this build doesn't have, a misspelled one included, or a narrative entry is still `status: draft`;
-- one of its items names an item handler but lacks what that handler needs (below).
+- one of its items names an item handler but lacks what that handler needs (below);
+- a loot row or room group names a facility kind or room the island doesn't have (`sites: [yrd]`, `room_names: ["Stor"]`).
 
 Everything else still loads. If the default pack itself can't load, nothing does. A campaign remembers the packs it
 started with (and their order); it only continues with the same packs loaded in the same order.
@@ -116,8 +117,8 @@ The default pack's loot is in `content/packs/otherwild_default_pack/loot/` (seve
 | Field | Meaning |
 |---|---|
 | `rooms` | Room groups (`kind: room_group`); another pack's are named in full, `otherwild:workshops`. |
-| `room_names` | Room names as the facility programmes give them; `Bunk room*` matches every name starting "Bunk room". At least one of `rooms` and `room_names`. |
-| `sites` | Facility kinds (`genetics`, `yard`, `docks`, `raptors`…); any facility if left out. |
+| `room_names` | Room names as the facility programmes give them; `Bunk room*` matches every name starting "Bunk room". At least one of `rooms` and `room_names`. A name no room has is an error. |
+| `sites` | Facility kinds (`genetics`, `yard`, `docks`, `raptors`…, and `transit` for stations and paddock viewing stations); any facility if left out. A kind the island doesn't have is an error. |
 | `chance` | Percent, 1 to 100, rolled for each matching room. |
 | `item`, `count` | What, and how many (1 to 100). |
 | `inside` | Into the room's last container (a desk, a locker), or on the floor if there's none. |

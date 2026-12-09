@@ -73,7 +73,7 @@ public static class ItemPlan
                 string label = works.Labels[room.Label];
                 string[] parts = label.Split(" · ");
                 string site = parts[0], name = parts[^1];
-                string kind = siteKinds.TryGetValue(site, out string? k) ? k : "transit";
+                string kind = siteKinds.TryGetValue(site, out string? k) ? k : FacilityPrograms.TransitKind;
                 string? state = siteIndex.TryGetValue(site, out int at) && works.Sites[at].Sector is { } sector
                     && stateOf.TryGetValue(sector, out string? seeded) ? seeded : null;
                 var floor = new Floor(FreeTiles(room, furniture.TryGetValue(room.Label, out var stuff) ? stuff : null, doors), seed, label);
