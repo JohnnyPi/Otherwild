@@ -7,7 +7,7 @@ namespace Otherwild.Sim.Tests.ContentLibrary;
 
 /// <summary>
 /// The repo's example mods in content/mods (M0), loaded the way the game loads a mod set: on top of content/packs, with the
-/// default pack required and every item runtime-ready. The default load order must give exactly the registry the game had
+/// default pack required, in runtime mode (step 2.1). The default load order must give exactly the registry the game had
 /// before mods existed.
 /// </summary>
 public class RepoModTests

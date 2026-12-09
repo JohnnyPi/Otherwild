@@ -40,7 +40,7 @@ using Gen = Otherwild.Sim.World.Generation;
 // Weather (optional): clear, rain, storm or fog, overriding the map's own weather line.
 // Content mode loads YAML content packs (default: content/packs above the program folder) with the content
 // library, prints every diagnostic, and exits 1 if there are errors. --runtime also requires every definition
-// to be runtime-ready (all its handlers implemented), as the game will at startup.
+// to be runtime-ready (all its handlers implemented), as the game does at startup (step 2.1).
 // Content mods (M0) loads a mod set the way the game does: the built-in packs (default content/packs) and a mods folder
 // (default content/mods, if there is one), in the order a load_order.yaml gives (or --enable's list; with neither, only
 // the default pack), and prints the load report: what loaded in which order, every override, and what was rejected and why.

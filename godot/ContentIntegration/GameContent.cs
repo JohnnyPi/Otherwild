@@ -23,8 +23,8 @@ namespace Otherwild.Game.ContentIntegration;
 /// P1b gate): a difference means the copy is stale, and building the project recopies it.
 /// </para>
 /// <para>
-/// The load is in authoring mode, with every item required to be runtime-ready (<see cref="SimContent.ModOptions"/>): the
-/// sim's items come from it (P2b), and every game is a <see cref="WorldSession"/> made from the registry
+/// The load is in runtime mode (<see cref="SimContent.ModOptions"/>, step 2.1), so every definition must be runtime-ready
+/// and a mod with one that isn't is rejected: the sim's items come from it (P2b), and every game is a <see cref="WorldSession"/> made from the registry
 /// (<see cref="NewSession"/>, P3a). Nothing can be played without the items (<see cref="RequireItems"/>).
 /// </para>
 /// </summary>
@@ -68,8 +68,8 @@ public static class GameContent
     /// <summary>Why the saved load order couldn't be used (only the default pack loaded), or null.</summary>
     public static string? LoadOrderProblem { get; private set; }
 
-    /// <summary>The sim's handlers and the game version (<see cref="SimContent"/>), in authoring mode.</summary>
-    public static ContentLoadOptions Options => SimContent.Options(ContentMode.Authoring);
+    /// <summary>The sim's handlers and the game version (<see cref="SimContent"/>), in runtime mode, as the game plays.</summary>
+    public static ContentLoadOptions Options => SimContent.PlayOptions;
 
     /// <summary>One line for the front menu.</summary>
     public static string Summary

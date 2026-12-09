@@ -63,7 +63,8 @@ A mod is left out, whole, when:
 - one of its files has an error (bad YAML, an unknown field, a reference to something no pack defines, an override
   of something that doesn't exist or of another kind);
 - it depends on a pack that isn't installed, isn't enabled, is the wrong version, or was rejected itself;
-- one of its items uses a mechanic (`handlers:`) this build doesn't have.
+- anything in it isn't ready to play: an item, recipe, resource source or device names a handler (`handler:` or
+  `handlers:`) this build doesn't have, a misspelled one included, or a narrative entry is still `status: draft`.
 
 Everything else still loads. If the default pack itself can't load, nothing does. A campaign remembers the packs it
 started with (and their order); it only continues with the same packs loaded in the same order.

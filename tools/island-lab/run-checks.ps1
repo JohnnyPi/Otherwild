@@ -61,8 +61,8 @@ if (-not $SkipTests) {
     }
     if ($found -eq 0) { $line = 'no test summary line found in the output' }
     else { $line = "total $total, failed $failed (from $found summary line(s)), exit code $testExit" }
-    $ok = ($testExit -eq 0) -and ($found -gt 0) -and ($total -eq 1606) -and ($failed -eq 0)
-    Add-Result 'C# tests (expect 1606 passed)' $ok $line
+    $ok = ($testExit -eq 0) -and ($found -gt 0) -and ($total -eq 1612) -and ($failed -eq 0)
+    Add-Result 'C# tests (expect 1612 passed)' $ok $line
     $testLog | Out-File -Encoding utf8 (Join-Path $outDir 'dotnet-test.log')
 }
 
@@ -93,14 +93,14 @@ Add-Result 'Golden hashes pinned in the C# tests (expect 296)' (($missing -eq 0)
 
 # ---------- 3b. the content packs (content/packs, as the game loads them) ----------
 Section 'content validate content\packs'
-& dotnet run --project src\Otherwild.Runner -- content validate --path content\packs 2>&1 | Tee-Object -Variable contentLog
+& dotnet run --project src\Otherwild.Runner -- content validate --path content\packs --runtime 2>&1 | Tee-Object -Variable contentLog
 $contentExit = $LASTEXITCODE
 $contentLog | Out-File -Encoding utf8 (Join-Path $outDir 'content-validate.log')
 $contentLine = $contentLog | Select-String -Pattern '^Result:.*' | Select-Object -Last 1
 $contentResult = 'no Result line'; if ($contentLine) { $contentResult = $contentLine.Matches[0].Value }
 $contentPrint = $contentLog | Select-String -Pattern '^Fingerprint:\s+(\S+)' | Select-Object -Last 1
 if ($contentPrint) { $contentResult = "$contentResult; $($contentPrint.Matches[0].Groups[1].Value)" }
-Add-Result 'Content packs validate (authoring mode)' (($contentExit -eq 0) -and ($contentResult -match '^Result: OK')) $contentResult
+Add-Result 'Content packs validate (runtime mode, as the game loads them)' (($contentExit -eq 0) -and ($contentResult -match '^Result: OK')) $contentResult
 
 # ---------- 3c. the example mods (content/mods, M0): two load on top of the default pack, the broken one is rejected ----------
 Section 'content mods (the example mods)'

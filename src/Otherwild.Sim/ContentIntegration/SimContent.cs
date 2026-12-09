@@ -33,13 +33,19 @@ public static class SimContent
     };
 
     /// <summary>
+    /// The options every load for play uses (step 2.1): runtime mode, so every definition of every kind must be
+    /// runtime-ready, not only the items. A recipe, source or device whose handler this build doesn't know (a misspelling,
+    /// say), or a draft narrative entry, is an error at load time rather than something the game trips over later.
+    /// </summary>
+    public static ContentLoadOptions PlayOptions { get; } = Options(ContentMode.Runtime);
+
+    /// <summary>
     /// Loads the packs for play: what the runner, the tests and the game do before making a session
-    /// (<see cref="WorldSession"/>) from the registry. The load is in authoring mode until P5, because recipes,
-    /// sources and devices name handlers that arrive then; the items themselves must all be runtime-ready, which the
-    /// session checks when it builds its catalog. The result says why if the load failed.
+    /// (<see cref="WorldSession"/>) from the registry. The load is in runtime mode (<see cref="PlayOptions"/>), so
+    /// anything that isn't runtime-ready fails it. The result says why if the load failed.
     /// </summary>
     public static ContentLoadResult LoadForPlay(IContentSource source) =>
-        ContentLoader.LoadFrom(source, Options(ContentMode.Authoring));
+        ContentLoader.LoadFrom(source, PlayOptions);
 
     // ---------- mod sets (M0) ----------
 
@@ -53,16 +59,16 @@ public static class SimContent
     public static IReadOnlyList<string> RequiredPacks { get; } = [DefaultPackId];
 
     /// <summary>
-    /// How the game loads a mod set: as <see cref="LoadForPlay"/>, with the default pack required and every item
-    /// runtime-ready (the session's item catalog needs them all), so a mod whose item the sim can't use is rejected rather
-    /// than stopping the game.
+    /// How the game loads a mod set: as <see cref="LoadForPlay"/>, in runtime mode, with the default pack required. A
+    /// definition that isn't runtime-ready is an error in the file of the pack whose definition won, so that pack is
+    /// rejected whole, with every pack that depends on it, and the rest load without it (step 2.1; before it, only items
+    /// had to be ready).
     /// </summary>
     public static ModSetOptions ModOptions { get; } = new()
     {
-        Content = Options(ContentMode.Authoring),
+        Content = PlayOptions,
         Required = RequiredPacks,
         RequiredReason = "the game's code still names its IDs",
-        MustBeRuntimeReady = definition => definition is ItemDefinition,
     };
 
     /// <summary>The load order when none has been chosen: the required packs, nothing else.</summary>
