@@ -1,5 +1,6 @@
 schema: otherwild.content/v1
 kind: station
-id: STN-HAND
+id: hand
+catalog: STN-HAND
 name: By Hand
 description: Work done in your own hands, anywhere.

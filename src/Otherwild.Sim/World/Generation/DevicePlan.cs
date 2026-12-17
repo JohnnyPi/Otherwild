@@ -11,12 +11,16 @@ namespace Otherwild.Sim.World.Generation;
 /// </summary>
 public static class DevicePlan
 {
-    /// <summary>One placement: a device kind, the room it stands in, at facilities of this kind, and the room whose tap it runs.</summary>
-    private sealed record Placement(string Local, string Room, string SiteKind, string? TapRoom);
+    /// <summary>
+    /// One placement: a device kind, its key, the room it stands in, at facilities of this kind, and the room whose tap
+    /// it runs. The key names the devices' <c>WorldInstanceId</c>s: the catalog code the kind had before step 2.5, so
+    /// the rename changed no instance ID in a save.
+    /// </summary>
+    private sealed record Placement(string Local, string Key, string Room, string SiteKind, string? TapRoom);
 
     private static readonly Placement[] Table =
     [
-        new("DEV-ADM-001", "Controller room", "yard", "Pump room"),
+        new("main-pump-power-controller", "DEV-ADM-001", "Controller room", "yard", "Pump room"),
     ];
 
     /// <summary>The pack the table's kinds come from (P11 moves the table into it).</summary>
@@ -44,7 +48,7 @@ public static class DevicePlan
                 IndexedRoom? tap = p.TapRoom is null
                     ? null
                     : rooms.Rooms.FirstOrDefault(r => r.SiteIndex == room.SiteIndex && r.Building == room.Building && r.Name == p.TapRoom);
-                devices.Add(new WorldDevice(devices.Count, IslandGen.InstanceId(world.Params.Seed, $"device.{p.Local}:{slot}"), kind, room, tap));
+                devices.Add(new WorldDevice(devices.Count, IslandGen.InstanceId(world.Params.Seed, $"device.{p.Key}:{slot}"), kind, room, tap));
                 slot++;
             }
         }

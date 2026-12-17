@@ -20,7 +20,7 @@ public class SourceTests
 {
     private const string Island = "Default";
 
-    private static readonly ContentId Hatchet = new("otherwild:ITM-TOL-012");
+    private static readonly ContentId Hatchet = new("otherwild:hatchet");
 
     private static readonly Lazy<FeatureIndex> Features = new(() => FeatureIndex.Build(TestIslands.World(Island)));
 
@@ -43,7 +43,7 @@ public class SourceTests
     {
         IslandWorld world = TestIslands.World(Island);
         string prefix = $"wi:{world.Params.Seed:x8}:g2:source.";
-        foreach (string local in new[] { "SRC-004", "SRC-005", "SRC-006", "SRC-007", "SRC-009", "SRC-011", "SRC-023", "SRC-036" })
+        foreach (string local in new[] { "coconut-palm-stand", "vine-thicket", "beach-driftwood-line", "dry-forest-understory", "edible-greens-patch", "reef-fishing-ground", "disabled-lab-electronics", "dock-cargo-residue" })
         {
             var placed = OfKind(Plan.Value, local).ToList();
             Assert.True(placed.Count > 0, $"No {local} on {Island}.");
@@ -60,7 +60,7 @@ public class SourceTests
     {
         IslandWorld world = TestIslands.World(Island);
         Site yard = world.Works.Sites.Single(s => s.Kind == "yard");
-        foreach (var (local, within) in new[] { ("SRC-004", 3000.0), ("SRC-006", 3000.0), ("SRC-005", 4000.0), ("SRC-009", 4000.0), ("SRC-011", 5000.0), ("SRC-007", 3000.0) })
+        foreach (var (local, within) in new[] { ("coconut-palm-stand", 3000.0), ("beach-driftwood-line", 3000.0), ("vine-thicket", 4000.0), ("edible-greens-patch", 4000.0), ("reef-fishing-ground", 5000.0), ("dry-forest-understory", 3000.0) })
         {
             SourceInstance first = OfKind(Plan.Value, local).First();
             double d = Math.Sqrt((first.AnchorX - yard.X) * (first.AnchorX - yard.X) + (first.AnchorY - yard.Y) * (first.AnchorY - yard.Y));
@@ -100,8 +100,8 @@ public class SourceTests
             Assert.NotNull(rooms.At(s.Spot.Value.X, s.Spot.Value.Y));
         }
         // one of each at the coastal service yard
-        Assert.Contains(Plan.Value.All, s => s.Kind.Id.Local == "SRC-023" && Inside(s, "yard"));
-        Assert.Contains(Plan.Value.All, s => s.Kind.Id.Local == "SRC-036" && Inside(s, "yard"));
+        Assert.Contains(Plan.Value.All, s => s.Kind.Id.Local == "disabled-lab-electronics" && Inside(s, "yard"));
+        Assert.Contains(Plan.Value.All, s => s.Kind.Id.Local == "dock-cargo-residue" && Inside(s, "yard"));
     }
 
     private static bool Inside(SourceInstance s, string siteKind)
@@ -131,7 +131,7 @@ public class SourceTests
     /// <summary>The camp's palms: their spot (found on a first landing), and an expedition landed on it.</summary>
     private static (Simulation Sim, PlayerController Drive, Actor You, SourceInstance Palms) AtThePalms()
     {
-        SourceInstance planned = OfKind(Plan.Value, "SRC-004").First();
+        SourceInstance planned = OfKind(Plan.Value, "coconut-palm-stand").First();
         var (first, _, _) = Land(planned.AnchorX, planned.AnchorY);
         TilePos? spot = first.SpotOf(first.Sources!.Find(planned.Id)!);
         Assert.True(spot.HasValue, $"{planned} has no spot.");
@@ -148,7 +148,7 @@ public class SourceTests
     [Fact]
     public void ASpot_IsOnFittingGround_AndTheSameFromAnotherWindow()
     {
-        SourceInstance planned = OfKind(Plan.Value, "SRC-004").First();
+        SourceInstance planned = OfKind(Plan.Value, "coconut-palm-stand").First();
         var (sim, _, _) = Land(planned.AnchorX, planned.AnchorY);
         SourceInstance palms = sim.Sources!.Find(planned.Id)!;
         TilePos? spotHere = sim.SpotOf(palms);
@@ -253,7 +253,7 @@ public class SourceTests
     [Fact]
     public void TheStormRule_CountsOnlyStormHours()
     {
-        SourceInstance planned = OfKind(Plan.Value, "SRC-006").First();
+        SourceInstance planned = OfKind(Plan.Value, "beach-driftwood-line").First();
         var (first, _, _) = Land(planned.AnchorX, planned.AnchorY);
         TilePos? spot = first.SpotOf(first.Sources!.Find(planned.Id)!);
         Assert.True(spot.HasValue, $"{planned} has no spot.");

@@ -13,7 +13,8 @@ public sealed class ContentRegistry
     readonly FrozenDictionary<ContentId, ContentDefinition> byId;
 
     internal ContentRegistry(IReadOnlyList<PackManifest> packs, IEnumerable<ContentDefinition> definitions,
-        IEnumerable<ContentId> notRuntimeReady, HandlerRegistry handlers, IEnumerable<ContentOverride>? overrides = null)
+        IEnumerable<ContentId> notRuntimeReady, HandlerRegistry handlers, IEnumerable<ContentOverride>? overrides = null,
+        IReadOnlyDictionary<ContentId, ContentId>? aliases = null)
     {
         Packs = Array.AsReadOnly(packs.ToArray());
         Definitions = Array.AsReadOnly(definitions.OrderBy(d => d.Id.Value, StringComparer.Ordinal).ToArray());
@@ -21,6 +22,7 @@ public sealed class ContentRegistry
         NotRuntimeReady = notRuntimeReady.ToFrozenSet();
         Handlers = handlers;
         Overrides = Array.AsReadOnly((overrides ?? Enumerable.Empty<ContentOverride>()).OrderBy(o => o.Id.Value, StringComparer.Ordinal).ToArray());
+        Aliases = (aliases ?? new Dictionary<ContentId, ContentId>()).ToFrozenDictionary();
         Fingerprint = ContentFingerprint.Compute(Packs, Definitions, handlers);
     }
 
@@ -44,6 +46,16 @@ public sealed class ContentRegistry
     /// </summary>
     public IReadOnlyList<ContentOverride> Overrides { get; }
 
+    /// <summary>
+    /// Old IDs and the definitions that now have them (step 2.5): each definition's <c>catalog:</c> code in its ID's
+    /// namespace, so <c>otherwild:RCP-006</c> finds <c>otherwild:split-coconut</c>. No alias is ever a definition's
+    /// ID. Not part of the fingerprint: the catalog codes already are.
+    /// </summary>
+    public IReadOnlyDictionary<ContentId, ContentId> Aliases { get; }
+
+    /// <summary>The ID a definition has now: the alias's definition for an old ID, otherwise the ID itself.</summary>
+    public ContentId Resolve(ContentId id) => Aliases.TryGetValue(id, out ContentId current) ? current : id;
+
     public int Count => Definitions.Count;
 
     public bool Contains(ContentId id) => byId.ContainsKey(id);
@@ -65,7 +77,7 @@ public sealed class ContentRegistry
     public T Get<T>(ContentId id) where T : ContentDefinition =>
         TryGet(id, out T? definition) ? definition : throw new KeyNotFoundException($"No {typeof(T).Name} {id} in the content registry.");
 
-    /// <summary>A qualified ID as text (<c>otherwild:ITM-CRF-004</c>).</summary>
+    /// <summary>A qualified ID as text (<c>otherwild:vine-fiber</c>).</summary>
     public T Get<T>(string id) where T : ContentDefinition =>
         ContentId.TryParse(id, out ContentId parsed) ? Get<T>(parsed) : throw new ArgumentException($"'{id}' isn't a qualified content ID.", nameof(id));
 

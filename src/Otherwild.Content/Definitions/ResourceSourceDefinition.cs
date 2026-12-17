@@ -2,7 +2,7 @@
 namespace Otherwild.Content;
 
 /// <summary>
-/// <c>kind: resource_source</c>. A type of gatherable place (<c>SRC-005</c> Vine Thicket). Each placed one is an
+/// <c>kind: resource_source</c>. A type of gatherable place (<c>vine-thicket</c>). Each placed one is an
 /// instance with its own stock; regrowth is a world event, never a refill on reload.
 /// </summary>
 public sealed record ResourceSourceDefinition : ContentDefinition

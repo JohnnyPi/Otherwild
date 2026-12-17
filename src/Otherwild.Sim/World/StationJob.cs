@@ -9,7 +9,7 @@ namespace Otherwild.Sim.World;
 /// service yard (salvage and repair). <see cref="Key"/> names the station instance: <c>pit:&lt;x&gt;:&lt;y&gt;</c> in
 /// island metres, or <c>room:&lt;id&gt;</c> by the island's room index, both the same every time the island is made.
 /// </summary>
-/// <param name="Kind">The station definition it is (<c>otherwild:STN-COOK</c>).</param>
+/// <param name="Kind">The station definition it is (<c>otherwild:cook</c>).</param>
 /// <param name="Key">The station instance: one job at a time is worked there.</param>
 /// <param name="Name">How a sentence names it: "the fire pit", "the electrical bench".</param>
 /// <param name="Pit">The fire pit, for a cooking station.</param>
@@ -113,13 +113,13 @@ public sealed class StationJob
 public static class StationRules
 {
     /// <summary>Cooking and boiling: at a fire pit, over its fire.</summary>
-    public static readonly ContentId Cook = new("otherwild:STN-COOK");
+    public static readonly ContentId Cook = new("otherwild:cook");
 
     /// <summary>Taking parts out of old electronics.</summary>
-    public static readonly ContentId Salvage = new("otherwild:STN-SALVAGE");
+    public static readonly ContentId Salvage = new("otherwild:salvage");
 
     /// <summary>Electrical work: tape, contacts, repairs (P5c).</summary>
-    public static readonly ContentId Repair = new("otherwild:STN-REPAIR");
+    public static readonly ContentId Repair = new("otherwild:repair");
 
     /// <summary>
     /// The benches: a station worked in the rooms of this name at facilities of this kind. The coastal service yard's

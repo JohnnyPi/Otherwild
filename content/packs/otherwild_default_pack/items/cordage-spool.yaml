@@ -1,6 +1,7 @@
 schema: otherwild.content/v1
 kind: item
-id: ITM-MAT-006
+id: cordage-spool
+catalog: ITM-MAT-006
 name: Cordage Spool
 description: Ties shelters, traps, nets.
 categories: [part]

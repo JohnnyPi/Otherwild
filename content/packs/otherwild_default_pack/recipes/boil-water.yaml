@@ -3,13 +3,14 @@
 # water you choose and gives it back boiled, the same container. At a burning fire pit, with a pot.
 schema: otherwild.content/v1
 kind: recipe
-id: RCP-001
+id: boil-water
+catalog: RCP-001
 name: Boil Water
 handler: process.boil
-station: STN-COOK
+station: cook
 duration_action_seconds: 180   # 30 game minutes over the fire
 tools:
-  - item: ITM-SUR-005
+  - item: cooking-pot
     quantity: 1
     mode: retain
 requirements:

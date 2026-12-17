@@ -1,7 +1,8 @@
 # The catalog's ITM-FOD-006 (P5a): what a resource source yields. Cooking and the rest come with processing (P5b).
 schema: otherwild.content/v1
 kind: item
-id: ITM-FOD-006
+id: reef-fish
+catalog: ITM-FOD-006
 name: "reef fish"
 plural: "reef fish"
 glyph: "♨"

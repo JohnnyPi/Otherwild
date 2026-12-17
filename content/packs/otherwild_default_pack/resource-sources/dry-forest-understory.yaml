@@ -2,11 +2,12 @@
 # A hatchet cuts the deadfall. The catalog notes that wet weather can spoil the tinder; not modelled yet.
 schema: otherwild.content/v1
 kind: resource_source
-id: SRC-007
+id: dry-forest-understory
+catalog: SRC-007
 name: Dry Forest Understory
 description: Dead grass, bark and fallen branches under open woodland. Grows back slowly.
 handler: resource.harvest
-required_tool: ITM-TOL-012   # a hatchet
+required_tool: hatchet
 duration_action_seconds: 75   # a first guess; the catalog gives no time
 renewal:
   mode: world_event
@@ -14,9 +15,9 @@ renewal:
   max_batches: 3   # a placeholder for balance
   every_game_hours: 24   # a placeholder for balance
 yields:
-  - item: ITM-CRF-006   # dry tinder
+  - item: dry-tinder
     min_quantity: 1
     max_quantity: 3
-  - item: ITM-CRF-005   # straight branch
+  - item: straight-branch
     min_quantity: 0
     max_quantity: 2

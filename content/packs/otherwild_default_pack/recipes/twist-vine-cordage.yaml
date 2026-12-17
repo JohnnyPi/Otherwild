@@ -1,12 +1,13 @@
 schema: otherwild.content/v1
 kind: recipe
-id: RCP-022
+id: twist-vine-cordage
+catalog: RCP-022
 name: Twist Vine Cordage
 handler: process.transform
-station: STN-HAND
+station: hand
 duration_action_seconds: 140   # about 23 game minutes on the world clock (60 action seconds = 10 game minutes)
 inputs:
-  - item: ITM-CRF-004
+  - item: vine-fiber
     quantity: 3
     mode: consume
 tools:
@@ -14,7 +15,7 @@ tools:
     quantity: 1
     mode: retain
 outputs:
-  - item: ITM-MAT-006
+  - item: cordage-spool
     quantity: 1
 requirements:
   heat: none

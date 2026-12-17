@@ -45,6 +45,10 @@ public static class ItemPlan
             siteKinds.TryAdd(works.Sites[i].Name, works.Sites[i].Kind);
             siteIndex.TryAdd(works.Sites[i].Name, i);
         }
+        // a paddock's viewing station is the paddock's, as the room index has it (A32); every other room outside a
+        // facility is a lift's or monorail station's
+        foreach (Paddock paddock in works.Paddocks)
+            siteKinds.TryAdd(paddock.Name, FacilityPrograms.PaddockKind);
         FacilityAreas areas = world.Areas();
         var mapsIn = new Dictionary<int, int>(); // park maps placed so far in each area
 

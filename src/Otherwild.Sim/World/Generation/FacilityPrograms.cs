@@ -162,14 +162,17 @@ public static class FacilityPrograms
     /// <summary>The viewing station at each paddock gate.</summary>
     public static readonly BuildingSpec ViewingStation = new("Viewing station", 16, 9, [Rm("Viewing gallery", 3, Fur), Rm("Keeper's room", 1, Con)]);
 
-    /// <summary>
-    /// The kind a room outside every facility has for its loot (<see cref="ItemPlan"/>): a lift or monorail station's, and a
-    /// paddock's viewing station's.
-    /// </summary>
+    /// <summary>The kind a lift or monorail station's rooms have, for loot and the room index: they're in no facility.</summary>
     public const string TransitKind = "transit";
 
-    /// <summary>Every kind a loot row's <c>sites</c> can name (step 2.4): each programme's, and <see cref="TransitKind"/>.</summary>
-    public static IReadOnlyList<string> SiteKinds() => Programs.Keys.Append(TransitKind).ToList().AsReadOnly();
+    /// <summary>The kind a paddock's viewing station's rooms have, for loot and the room index (A32).</summary>
+    public const string PaddockKind = "paddock";
+
+    /// <summary>
+    /// Every kind a loot row's <c>sites</c> can name (step 2.4): each programme's, <see cref="PaddockKind"/> and
+    /// <see cref="TransitKind"/>.
+    /// </summary>
+    public static IReadOnlyList<string> SiteKinds() => Programs.Keys.Append(PaddockKind).Append(TransitKind).ToList().AsReadOnly();
 
     /// <summary>
     /// Every room name the island's buildings can have (step 2.4): the programmes' rooms, the viewing stations', and the

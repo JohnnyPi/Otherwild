@@ -23,7 +23,7 @@ public class LitRepairTests
     private static readonly Lazy<FeatureIndex> Features = new(() => FeatureIndex.Build(TestIslands.World(Island)));
     private static readonly Lazy<RoomIndex> Rooms = new(() => RoomIndex.Build(TestIslands.World(Island)));
     private static readonly ContentId LampService = new("lamps:service-headlamp");
-    private static readonly ContentId FibreTape = new("otherwild:ITM-CRF-046");
+    private static readonly ContentId FibreTape = new("otherwild:conductive-tape");
 
     /// <summary>The repo's packs and a mod whose recipe services a headlamp at the yard's electrical bench.</summary>
     private static readonly Lazy<ContentRegistry> WithLampService = new(() =>
@@ -32,8 +32,8 @@ public class LitRepairTests
             .Add("lamps/pack.yaml", "schema: otherwild.pack/v1\nid: lamps\nversion: 1.0.0\ndependencies: [otherwild]\ncontent_roots: [recipes]\n")
             .Add("lamps/recipes/service-headlamp.yaml",
                 "schema: otherwild.content/v1\nkind: recipe\nid: service-headlamp\nname: Service a Headlamp\nhandler: process.repair\n"
-                + "station: otherwild:STN-REPAIR\nduration_action_seconds: 120\n"
-                + "inputs:\n  - item: otherwild:ITM-CRF-046\n    quantity: 1\n    mode: consume\n"
+                + "station: otherwild:repair\nduration_action_seconds: 120\n"
+                + "inputs:\n  - item: otherwild:conductive-tape\n    quantity: 1\n    mode: consume\n"
                 + "targets:\n  - item: otherwild:headlamp\n    quantity: 1\n"
                 + "requirements:\n  heat: none\n  power: none\n");
         var folders = new[]

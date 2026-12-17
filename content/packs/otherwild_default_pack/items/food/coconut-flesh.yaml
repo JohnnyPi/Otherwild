@@ -1,7 +1,8 @@
 # The catalog's ITM-CRF-069 (P5b): the white meat of a split coconut.
 schema: otherwild.content/v1
 kind: item
-id: ITM-CRF-069
+id: coconut-flesh
+catalog: ITM-CRF-069
 name: "piece of coconut flesh"
 plural: "pieces of coconut flesh"
 glyph: "♨"

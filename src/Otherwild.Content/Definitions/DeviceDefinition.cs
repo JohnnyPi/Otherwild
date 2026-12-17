@@ -2,7 +2,7 @@
 namespace Otherwild.Content;
 
 /// <summary>
-/// <c>kind: device</c>. A type of machine that takes parts and can be activated (<c>DEV-ADM-001</c>, the main
+/// <c>kind: device</c>. A type of machine that takes parts and can be activated (<c>main-pump-power-controller</c>, the main
 /// pump's power controller). Its facts are requests to the read-only fact compiler, not permission to set state.
 /// </summary>
 public sealed record DeviceDefinition : ContentDefinition

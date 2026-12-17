@@ -5,7 +5,7 @@ kind: recipe
 id: service-hand-tool
 name: Service a Hand Tool
 handler: process.repair
-station: STN-SALVAGE
+station: salvage
 duration_action_seconds: 150   # 25 game minutes from worn
 inputs:
   - item: rag
@@ -16,7 +16,7 @@ tools:
     quantity: 1
     mode: retain
 targets:
-  - item: ITM-TOL-012
+  - item: hatchet
     quantity: 1
   - item: knife
     quantity: 1
@@ -24,7 +24,7 @@ targets:
     quantity: 1
   - item: crowbar
     quantity: 1
-  - item: ITM-TOL-011
+  - item: field-shovel
     quantity: 1
   - item: bolt-cutters
     quantity: 1
@@ -32,7 +32,7 @@ targets:
     quantity: 1
   - item: multitool
     quantity: 1
-  - item: ITM-TOL-003
+  - item: screwdriver-set
     quantity: 1
 requirements:
   heat: none

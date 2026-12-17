@@ -2,6 +2,7 @@
 # the fire burns.
 schema: otherwild.content/v1
 kind: station
-id: STN-COOK
+id: cook
+catalog: STN-COOK
 name: Cooking Fire
 description: A pot over the fire in a fire pit.

@@ -2,22 +2,23 @@
 # from the bottles and canteens you carry.
 schema: otherwild.content/v1
 kind: recipe
-id: RCP-011
+id: cook-wild-greens
+catalog: RCP-011
 name: Cook Wild Greens
 handler: process.transform
-station: STN-COOK
+station: cook
 duration_action_seconds: 150   # 25 game minutes over the fire
 inputs:
-  - item: ITM-CRF-014
+  - item: wild-greens
     quantity: 2
     mode: consume
 safe_water_ml: 250
 tools:
-  - item: ITM-SUR-005
+  - item: cooking-pot
     quantity: 1
     mode: retain
 outputs:
-  - item: ITM-CRF-022
+  - item: cooked-greens
     quantity: 2
 requirements:
   heat: available

@@ -1,7 +1,8 @@
 # The catalog's ITM-MAT-002 (P5a): what a resource source yields. What it makes comes with processing (P5b).
 schema: otherwild.content/v1
 kind: item
-id: ITM-MAT-002
+id: copper-wire
+catalog: ITM-MAT-002
 name: "coil of copper wire"
 plural: "coils of copper wire"
 description: "A bundle of salvaged copper wire."

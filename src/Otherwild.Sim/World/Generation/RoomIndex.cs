@@ -97,12 +97,12 @@ public sealed class RoomIndex
             else if (paddocks.Contains(owner))
             {
                 place = owner;
-                kind = "paddock";
+                kind = FacilityPrograms.PaddockKind;
             }
             else
             {
                 place = StationName(owner, building, siteByName);
-                kind = "transit";
+                kind = FacilityPrograms.TransitKind;
             }
             foreach (Room r in p.Rooms)
             {

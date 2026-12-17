@@ -1,7 +1,8 @@
 # The catalog's ITM-CRF-014 (P5a): what a resource source yields. Cooking and the rest come with processing (P5b).
 schema: otherwild.content/v1
 kind: item
-id: ITM-CRF-014
+id: wild-greens
+catalog: ITM-CRF-014
 name: "bunch of wild greens"
 plural: "bunches of wild greens"
 glyph: "♨"

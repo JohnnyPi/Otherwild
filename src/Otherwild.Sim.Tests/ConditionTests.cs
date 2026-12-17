@@ -16,15 +16,15 @@ namespace Otherwild.Sim.Tests;
 /// </summary>
 public class ConditionTests
 {
-    private static readonly ContentId RadioService = new("otherwild:RCP-061");
+    private static readonly ContentId RadioService = new("otherwild:service-radio-contacts");
     private static readonly ContentId ToolService = new("otherwild:service-hand-tool");
-    private static readonly ContentId Fillet = new("otherwild:RCP-007");
-    private static readonly ContentId ReefFish = new("otherwild:ITM-FOD-006");
-    private static readonly ContentId Hatchet = new("otherwild:ITM-TOL-012");
-    private static readonly ContentId Meter = new("otherwild:ITM-TOL-009");
-    private static readonly ContentId Iron = new("otherwild:ITM-TOL-008");
-    private static readonly ContentId Copper = new("otherwild:ITM-MAT-002");
-    private static readonly ContentId FibreTape = new("otherwild:ITM-CRF-046");
+    private static readonly ContentId Fillet = new("otherwild:fillet-reef-fish");
+    private static readonly ContentId ReefFish = new("otherwild:reef-fish");
+    private static readonly ContentId Hatchet = new("otherwild:hatchet");
+    private static readonly ContentId Meter = new("otherwild:multimeter");
+    private static readonly ContentId Iron = new("otherwild:soldering-iron");
+    private static readonly ContentId Copper = new("otherwild:copper-wire");
+    private static readonly ContentId FibreTape = new("otherwild:conductive-tape");
     private static readonly ContentId Rag = new("otherwild:rag");
     private static readonly ContentId ToolKit = new("otherwild:tool-kit");
 

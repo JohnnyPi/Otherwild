@@ -2,11 +2,12 @@
 # damage to the trees and hunger-driven stripping wait for the living island (P12).
 schema: otherwild.content/v1
 kind: resource_source
-id: SRC-004
+id: coconut-palm-stand
+catalog: SRC-004
 name: Coconut Palm Stand
 description: A shoreline grove. Finite fruit per tree per cycle.
 handler: resource.harvest
-required_tool: ITM-TOL-012   # a hatchet
+required_tool: hatchet
 duration_action_seconds: 90
 renewal:
   mode: world_event
@@ -17,6 +18,6 @@ yields:
   - item: coconut   # the catalog's ITM-FOD-005
     min_quantity: 1
     max_quantity: 3
-  - item: ITM-CRF-003
+  - item: palm-fronds
     min_quantity: 1
     max_quantity: 2

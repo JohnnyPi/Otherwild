@@ -8,4 +8,4 @@ name: Install and activate
 description: "The main pump's regulator, locked in a cabinet in the yard's parts store (P5d)."
 rows:
   - {room_names: ["Parts store"], sites: [yard], chance: 100, item: cabinet, level: 1, locked: true}
-  - {room_names: ["Parts store"], sites: [yard], chance: 100, item: ITM-ADM-001, inside: true}
+  - {room_names: ["Parts store"], sites: [yard], chance: 100, item: main-pump-regulator, inside: true}

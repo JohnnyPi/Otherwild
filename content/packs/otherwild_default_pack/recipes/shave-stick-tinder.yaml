@@ -4,7 +4,7 @@ kind: recipe
 id: shave-stick-tinder
 name: Shave Tinder from a Stick
 handler: process.transform
-station: STN-HAND
+station: hand
 duration_action_seconds: 30   # a first guess
 inputs:
   - item: stick
@@ -15,7 +15,7 @@ tools:
     quantity: 1
     mode: retain
 outputs:
-  - item: ITM-CRF-006   # dry tinder
+  - item: dry-tinder
     quantity: 1
 requirements:
   heat: none

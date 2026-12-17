@@ -17,29 +17,29 @@ namespace Otherwild.Sim.Tests;
 /// </summary>
 public class JobTests
 {
-    private static readonly ContentId Boil = new("otherwild:RCP-001");
-    private static readonly ContentId CookFish = new("otherwild:RCP-009");
-    private static readonly ContentId CookGreens = new("otherwild:RCP-011");
-    private static readonly ContentId FishMeal = new("otherwild:RCP-016");
-    private static readonly ContentId Salvage = new("otherwild:RCP-109");
-    private static readonly ContentId Tape = new("otherwild:RCP-114");
-    private static readonly ContentId SplitCoconut = new("otherwild:RCP-006");
+    private static readonly ContentId Boil = new("otherwild:boil-water");
+    private static readonly ContentId CookFish = new("otherwild:cook-reef-fish");
+    private static readonly ContentId CookGreens = new("otherwild:cook-wild-greens");
+    private static readonly ContentId FishMeal = new("otherwild:make-coconut-fish-meal");
+    private static readonly ContentId Salvage = new("otherwild:extract-circuit-components");
+    private static readonly ContentId Tape = new("otherwild:conductive-fibre-tape");
+    private static readonly ContentId SplitCoconut = new("otherwild:split-coconut");
 
-    private static readonly ContentId Pot = new("otherwild:ITM-SUR-005");
-    private static readonly ContentId Iron = new("otherwild:ITM-TOL-008");
-    private static readonly ContentId Driftwood = new("otherwild:ITM-CRF-007");
-    private static readonly ContentId Tinder = new("otherwild:ITM-CRF-006");
-    private static readonly ContentId Fillet = new("otherwild:ITM-CRF-019");
-    private static readonly ContentId CookedFish = new("otherwild:ITM-CRF-020");
-    private static readonly ContentId Greens = new("otherwild:ITM-CRF-014");
-    private static readonly ContentId CookedGreens = new("otherwild:ITM-CRF-022");
-    private static readonly ContentId Flesh = new("otherwild:ITM-CRF-069");
-    private static readonly ContentId Meal = new("otherwild:ITM-CRF-070");
-    private static readonly ContentId Copper = new("otherwild:ITM-MAT-002");
-    private static readonly ContentId Plastic = new("otherwild:ITM-MAT-004");
-    private static readonly ContentId Epoxy = new("otherwild:ITM-MAT-007");
-    private static readonly ContentId Ring = new("otherwild:ITM-MAT-013");
-    private static readonly ContentId FibreTape = new("otherwild:ITM-CRF-046");
+    private static readonly ContentId Pot = new("otherwild:cooking-pot");
+    private static readonly ContentId Iron = new("otherwild:soldering-iron");
+    private static readonly ContentId Driftwood = new("otherwild:driftwood");
+    private static readonly ContentId Tinder = new("otherwild:dry-tinder");
+    private static readonly ContentId Fillet = new("otherwild:raw-fish-fillet");
+    private static readonly ContentId CookedFish = new("otherwild:cooked-reef-fish");
+    private static readonly ContentId Greens = new("otherwild:wild-greens");
+    private static readonly ContentId CookedGreens = new("otherwild:cooked-greens");
+    private static readonly ContentId Flesh = new("otherwild:coconut-flesh");
+    private static readonly ContentId Meal = new("otherwild:coconut-fish-meal");
+    private static readonly ContentId Copper = new("otherwild:copper-wire");
+    private static readonly ContentId Plastic = new("otherwild:plastic-sheeting");
+    private static readonly ContentId Epoxy = new("otherwild:epoxy-pack");
+    private static readonly ContentId Ring = new("otherwild:insulator-ring");
+    private static readonly ContentId FibreTape = new("otherwild:conductive-tape");
 
     private const string Island = "Default";
 
@@ -456,7 +456,7 @@ public class JobTests
     {
         // A26: the spot was the beach tile nearest the water, awash at high tide
         IslandWorld world = TestIslands.World(Island);
-        var planned = SourcePlan.Build(world, TestContent.Registry).All.Where(s => s.Kind.Id.Local == "SRC-006").Take(3).ToList();
+        var planned = SourcePlan.Build(world, TestContent.Registry).All.Where(s => s.Kind.Id.Local == "beach-driftwood-line").Take(3).ToList();
         Assert.NotEmpty(planned);
         int aboveTide = 0;
         foreach (SourceInstance source in planned)

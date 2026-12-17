@@ -4,10 +4,10 @@ kind: recipe
 id: shave-branch-tinder
 name: Shave Tinder from a Branch
 handler: process.transform
-station: STN-HAND
+station: hand
 duration_action_seconds: 45   # a first guess
 inputs:
-  - item: ITM-CRF-005   # straight branch
+  - item: straight-branch
     quantity: 1
     mode: consume
 tools:
@@ -15,7 +15,7 @@ tools:
     quantity: 1
     mode: retain
 outputs:
-  - item: ITM-CRF-006   # dry tinder
+  - item: dry-tinder
     quantity: 2
 requirements:
   heat: none

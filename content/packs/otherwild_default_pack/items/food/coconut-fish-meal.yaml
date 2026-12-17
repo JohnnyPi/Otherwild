@@ -1,7 +1,8 @@
 # The catalog's ITM-CRF-070 (P5b-2): fish and coconut stewed in safe water (RCP-016), the slice's best meal.
 schema: otherwild.content/v1
 kind: item
-id: ITM-CRF-070
+id: coconut-fish-meal
+catalog: ITM-CRF-070
 name: "portion of coconut fish meal"
 plural: "portions of coconut fish meal"
 glyph: "♨"

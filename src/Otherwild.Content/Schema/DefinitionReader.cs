@@ -65,6 +65,7 @@ internal static class DefinitionReader
             f.Strings("tags", false, IsTag, "a tag (text of 1 to 64 characters, no spaces at either end)"),
             f.Strings("source_ids", false, IdRules.IsCatalogId, "a catalog ID such as ITM-TOL-018"),
             map.Line);
+        string? catalog = f.Pattern("catalog", false, IdRules.IsCatalogId, "a catalog code such as RCP-006");
 
         ContentDefinition definition = kind switch
         {
@@ -77,6 +78,8 @@ internal static class DefinitionReader
             ContentKinds.LootTable => ReadLootTable(f, ctx, common),
             _ => ReadNarrative(f, ctx, common),
         };
+        if (catalog is not null)
+            definition = definition with { Catalog = catalog };
         f.Finish();
         return definition;
     }

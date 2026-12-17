@@ -27,8 +27,8 @@ public class WaterRecipeTests
     private static readonly ContentId MixDrink = new("drinks:mix-rehydration-drink");
     private static readonly ContentId RinseParts = new("drinks:rinse-parts");
     private static readonly ContentId Drink = new("drinks:rehydration-drink");
-    private static readonly ContentId CoconutWater = new("otherwild:ITM-CRF-018");
-    private static readonly ContentId Copper = new("otherwild:ITM-MAT-002");
+    private static readonly ContentId CoconutWater = new("otherwild:coconut-water");
+    private static readonly ContentId Copper = new("otherwild:copper-wire");
 
     private static readonly Loadout WithPack = new("tester", Skills.None, new[] { (OtherwildItems.Daypack, 1) });
 
@@ -43,15 +43,15 @@ public class WaterRecipeTests
             .Add("drinks/items/rehydration-drink.yaml", TestPacks.Item("rehydration-drink"))
             .Add("drinks/recipes/mix-rehydration-drink.yaml",
                 "schema: otherwild.content/v1\nkind: recipe\nid: mix-rehydration-drink\nname: Mix a Rehydration Drink\nhandler: process.transform\n"
-                + "station: otherwild:STN-HAND\nduration_action_seconds: 30\nsafe_water_ml: 250\n"
-                + "inputs:\n  - {item: otherwild:ITM-CRF-018, quantity: 1}\n"
+                + "station: otherwild:hand\nduration_action_seconds: 30\nsafe_water_ml: 250\n"
+                + "inputs:\n  - {item: otherwild:coconut-water, quantity: 1}\n"
                 + "outputs:\n  - {item: rehydration-drink, quantity: 1}\n"
                 + "requirements:\n  heat: none\n  power: none\n")
             .Add("drinks/recipes/rinse-parts.yaml",
                 "schema: otherwild.content/v1\nkind: recipe\nid: rinse-parts\nname: Rinse Parts\nhandler: process.transform\n"
-                + "station: otherwild:STN-REPAIR\nduration_action_seconds: 120\nsafe_water_ml: 250\nwater: any\n"
-                + "inputs:\n  - {item: otherwild:ITM-MAT-002, quantity: 1}\n"
-                + "outputs:\n  - {item: otherwild:ITM-MAT-013, quantity: 1}\n"
+                + "station: otherwild:repair\nduration_action_seconds: 120\nsafe_water_ml: 250\nwater: any\n"
+                + "inputs:\n  - {item: otherwild:copper-wire, quantity: 1}\n"
+                + "outputs:\n  - {item: otherwild:insulator-ring, quantity: 1}\n"
                 + "requirements:\n  heat: none\n  power: none\n");
         var folders = new[]
         {
@@ -103,8 +103,8 @@ public class WaterRecipeTests
         Assert.True(RecipeWith("safe_water_ml: 250\nwater: any").TakesAnyWater);
 
         // the default pack's two cooking recipes take any water; nothing in it says water: yet
-        Assert.Equal("any", TestContent.Registry.Get<RecipeDefinition>("otherwild:RCP-011").Water);
-        Assert.Equal("any", TestContent.Registry.Get<RecipeDefinition>("otherwild:RCP-016").Water);
+        Assert.Equal("any", TestContent.Registry.Get<RecipeDefinition>("otherwild:cook-wild-greens").Water);
+        Assert.Equal("any", TestContent.Registry.Get<RecipeDefinition>("otherwild:make-coconut-fish-meal").Water);
         Assert.All(TestContent.Registry.All<RecipeDefinition>(), r => Assert.Equal(RecipeDefinition.DefaultWater(r.Heat), r.Water));
     }
 

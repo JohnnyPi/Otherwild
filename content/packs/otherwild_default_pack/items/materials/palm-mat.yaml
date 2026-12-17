@@ -2,7 +2,8 @@
 # rest comes later.
 schema: otherwild.content/v1
 kind: item
-id: ITM-CRF-025
+id: palm-mat
+catalog: ITM-CRF-025
 name: "woven palm mat"
 plural: "woven palm mats"
 description: "Palm fronds woven tight and bound with vine: a mat to lie on, off the wet ground."

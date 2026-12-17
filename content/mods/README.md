@@ -49,10 +49,15 @@ content_roots: [items, recipes]
 - **New content:** write IDs bare. `id: braided-rope` in pack `my-mod` is `my-mod:braided-rope`.
 - **Using the default pack's content:** write the ID in full, `otherwild:multitool`, and list `otherwild` as a
   dependency. A bare `multitool` inside your pack means `my-mod:multitool`.
-- **Overriding:** a definition with another pack's full ID (`id: otherwild:ITM-CRF-004`) replaces that pack's
+- **Overriding:** a definition with another pack's full ID (`id: otherwild:vine-fiber`) replaces that pack's
   definition. The whole definition is replaced, so write every field, not just the ones you change; references inside
   it name other packs' IDs in full (`only: [otherwild:battery-d]`). You must depend on the pack you override. Listing
   the ID under `replaces:` in `pack.yaml` is optional.
+- **Renaming:** to give a definition a new kebab-case ID, keep the old code with `catalog:` (`id: split-coconut`,
+  `catalog: RCP-006`). The old ID, `my-mod:RCP-006`, then becomes an alias, so saves that use it can be brought up to
+  date. Content must still use the new ID: an old ID in a reference is an error that names the new one. An alias
+  can't be any definition's ID, and two definitions can't keep the same code (OW-CONTENT-025). An override keeps
+  the alias of the definition it replaces.
 - Several mods may override the same ID; the last one in the load order is used, and the report shows the chain
   (`otherwild → example-cordage → example-hardship`).
 
@@ -118,7 +123,7 @@ The default pack's loot is in `content/packs/otherwild_default_pack/loot/` (seve
 |---|---|
 | `rooms` | Room groups (`kind: room_group`); another pack's are named in full, `otherwild:workshops`. |
 | `room_names` | Room names as the facility programmes give them; `Bunk room*` matches every name starting "Bunk room". At least one of `rooms` and `room_names`. A name no room has is an error. |
-| `sites` | Facility kinds (`genetics`, `yard`, `docks`, `raptors`…, and `transit` for stations and paddock viewing stations); any facility if left out. A kind the island doesn't have is an error. |
+| `sites` | Facility kinds (`genetics`, `yard`, `docks`, `raptors`…, `paddock` for paddock viewing stations, and `transit` for lift and monorail stations); any facility if left out. A kind the island doesn't have is an error. |
 | `chance` | Percent, 1 to 100, rolled for each matching room. |
 | `item`, `count` | What, and how many (1 to 100). |
 | `inside` | Into the room's last container (a desk, a locker), or on the floor if there's none. |

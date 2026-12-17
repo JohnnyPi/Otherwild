@@ -1,4 +1,5 @@
 using Otherwild.Content;
+using Otherwild.Sim.Actors;
 using Otherwild.Sim.ContentIntegration;
 using Otherwild.Sim.World.Generation;
 
@@ -37,6 +38,7 @@ public class PlaceCheckTests
         foreach (var site in world.Works.Sites)
             Assert.True(places.HasSite(site.Kind), $"{site.Name} is a {site.Kind}, which the places don't know.");
         Assert.True(places.HasSite(FacilityPrograms.TransitKind));
+        Assert.True(places.HasSite(FacilityPrograms.PaddockKind));
         RoomIndex rooms = RoomIndex.Build(world);
         Assert.NotEmpty(rooms.Rooms);
         foreach (IndexedRoom room in rooms.Rooms)
@@ -50,8 +52,8 @@ public class PlaceCheckTests
     }
 
     [Theory]
-    [InlineData("loot/zzz-extra.yaml", "{room_names: [\"Store\"], chance: 100, item: otherwild:ITM-CRF-004}", "\"Store\"", "\"Stor\"", "room_names has 'Stor'")]
-    [InlineData("loot/zzz-extra.yaml", "{room_names: [\"Store\"], sites: [yard], chance: 100, item: otherwild:ITM-CRF-004}", "[yard]", "[yrd]", "sites has 'yrd'")]
+    [InlineData("loot/zzz-extra.yaml", "{room_names: [\"Store\"], chance: 100, item: otherwild:vine-fiber}", "\"Store\"", "\"Stor\"", "room_names has 'Stor'")]
+    [InlineData("loot/zzz-extra.yaml", "{room_names: [\"Store\"], sites: [yard], chance: 100, item: otherwild:vine-fiber}", "[yard]", "[yrd]", "sites has 'yrd'")]
     [InlineData("room-groups/benches.yaml", "[\"Workshop floor\", \"Electrical bench\"]", "\"Workshop floor\"", "\"Workshop flor\"", "room 'Workshop flor'")]
     public void AMisspelledPlace_IsALoadError_NotZeroLoot(string path, string good, string word, string misspelled, string message)
     {
@@ -78,5 +80,34 @@ public class PlaceCheckTests
         TestPacks.AssertLoads(TestPacks.Load(TestPacks.DefaultPack(files)));
         var options = ContentLoadOptions.Authoring with { Places = SimContent.Places };
         Assert.Contains("room_names has 'Stor'", TestPacks.AssertError(TestPacks.Load(TestPacks.DefaultPack(files), options), DiagnosticCodes.UnknownPlace).Message);
+    }
+
+    [Fact]
+    public void AViewingStationsRooms_ArePaddockRooms_ForLoot_AsTheRoomIndexHasThem()
+    {
+        // A32: loot rolled a paddock's viewing station as transit while the room index called it paddock
+        IslandWorld world = TestIslands.World("Default");
+        Assert.NotEmpty(world.Works.Paddocks);
+        var stations = RoomIndex.Build(world).Rooms.Where(r => r.Name is "Viewing gallery" or "Keeper's room").ToList();
+        Assert.NotEmpty(stations);
+        Assert.All(stations, r => Assert.Equal(FacilityPrograms.PaddockKind, r.Kind));
+
+        int InViewingStations(string sites)
+        {
+            ModLoadReport report = LoadWith("loot/zzz-extra.yaml",
+                LootRow("{room_names: [\"Viewing gallery\", \"Keeper's room\"], sites: [" + sites + "], chance: 100, item: otherwild:vine-fiber, count: 7}"));
+            Assert.True(report.Succeeded, ModReportText.Write(report));
+            Assert.Equal(PackStatus.Loaded, report.Find("places")?.Status);
+            var marker = new ContentId("otherwild:vine-fiber");
+            return ItemPlan.Build(world, runSeed: 1, items: ItemCatalog.For(report.Registry!)).All
+                .Where(l => stations.Any(r => r.Contains(l.X, l.Y)))
+                .SelectMany(l => l.Item.SelfAndNested())
+                .Where(i => i.Kind == marker)
+                .Sum(i => i.Amount);
+        }
+
+        int asPaddock = InViewingStations(FacilityPrograms.PaddockKind);
+        int asTransit = InViewingStations(FacilityPrograms.TransitKind);
+        Assert.True(asPaddock > asTransit, $"a row for paddocks put {asPaddock} in viewing stations, a row for transit {asTransit}");
     }
 }

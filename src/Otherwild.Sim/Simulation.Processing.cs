@@ -6,7 +6,7 @@ using Otherwild.Sim.World;
 namespace Otherwild.Sim;
 
 /// <summary>
-/// Processing (P5b): recipes from the content packs. P5b-1 brings the hand recipes (<c>STN-HAND</c>): worked at
+/// Processing (P5b): recipes from the content packs. P5b-1 brings the hand recipes (station <c>hand</c>): worked at
 /// once, wherever you are, with what you carry: split a coconut, fillet a fish, twist cordage, weave a mat. Inputs
 /// are used up (and the water the recipe takes, step 2.3), tools kept, outputs and byproducts made. Timed jobs at a station (cooking and boiling at a fire pit,
 /// salvage and tape at the yard's benches) are in Simulation.Jobs (P5b-2).
@@ -14,7 +14,7 @@ namespace Otherwild.Sim;
 public sealed partial class Simulation
 {
     /// <summary>Your own hands: the station of every recipe worked at once, anywhere.</summary>
-    public static readonly ContentId HandStation = new("otherwild:STN-HAND");
+    public static readonly ContentId HandStation = new("otherwild:hand");
 
     /// <summary>The handler of a recipe that makes new things from others.</summary>
     public const string TransformHandler = "process.transform";

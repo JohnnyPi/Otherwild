@@ -2,11 +2,12 @@
 # protected species wait for the living island (P12); today a speargun and time bring fish.
 schema: otherwild.content/v1
 kind: resource_source
-id: SRC-011
+id: reef-fishing-ground
+catalog: SRC-011
 name: Sheltered Reef Fishing Ground
 description: Reef shallows you can wade. The fish come back as the reef restocks.
 handler: resource.harvest
-required_tool: ITM-RNG-006   # a speargun
+required_tool: speargun
 duration_action_seconds: 240
 renewal:
   mode: world_event
@@ -14,6 +15,6 @@ renewal:
   max_batches: 3
   every_game_hours: 48   # a placeholder for balance
 yields:
-  - item: ITM-FOD-006
+  - item: reef-fish
     min_quantity: 1
     max_quantity: 3

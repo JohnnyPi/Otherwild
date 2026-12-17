@@ -4,10 +4,10 @@ kind: recipe
 id: shred-coconut-husk
 name: Shred Coconut Husk
 handler: process.transform
-station: STN-HAND
+station: hand
 duration_action_seconds: 25   # a first guess
 inputs:
-  - item: ITM-CRF-010   # coconut husk
+  - item: coconut-husk
     quantity: 1
     mode: consume
 tools:
@@ -15,7 +15,7 @@ tools:
     quantity: 1
     mode: retain
 outputs:
-  - item: ITM-CRF-006   # dry tinder
+  - item: dry-tinder
     quantity: 2
 requirements:
   heat: none

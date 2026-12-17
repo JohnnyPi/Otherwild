@@ -4,20 +4,21 @@
 # the pack's two-way radio.
 schema: otherwild.content/v1
 kind: recipe
-id: RCP-061
+id: service-radio-contacts
+catalog: RCP-061
 name: Service Radio Contacts
 handler: process.repair
-station: STN-REPAIR
+station: repair
 duration_action_seconds: 240   # 40 game minutes from worn; longer from damaged, failing or broken
 inputs:
-  - item: ITM-MAT-002
+  - item: copper-wire
     quantity: 1
     mode: consume
-  - item: ITM-CRF-046
+  - item: conductive-tape
     quantity: 1
     mode: consume
 tools:
-  - item: ITM-TOL-009
+  - item: multimeter
     quantity: 1
     mode: retain
 targets:

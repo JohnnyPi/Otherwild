@@ -17,11 +17,11 @@ namespace Otherwild.Sim.Tests;
 /// </summary>
 public class DemoSurvivalTests
 {
-    private static readonly ContentId Driftwood = new("otherwild:ITM-CRF-007");
-    private static readonly ContentId Tinder = new("otherwild:ITM-CRF-006");
-    private static readonly ContentId Hatchet = new("otherwild:ITM-TOL-012");
-    private static readonly ContentId Pot = new("otherwild:ITM-SUR-005");
-    private static readonly ContentId Husk = new("otherwild:ITM-CRF-010");
+    private static readonly ContentId Driftwood = new("otherwild:driftwood");
+    private static readonly ContentId Tinder = new("otherwild:dry-tinder");
+    private static readonly ContentId Hatchet = new("otherwild:hatchet");
+    private static readonly ContentId Pot = new("otherwild:cooking-pot");
+    private static readonly ContentId Husk = new("otherwild:coconut-husk");
 
     /// <summary>A bot on a small plain map of grass, in full light (or at an hour of the night), with a kit and needs.</summary>
     private static (Simulation Sim, Actor You, SurvivorBot Bot, List<DecisionRecord> Trace) OnMap(WorldMap map, TilePos at,

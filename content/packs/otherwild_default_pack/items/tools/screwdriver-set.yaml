@@ -1,7 +1,8 @@
 # The catalog's ITM-TOL-003 (P5a): the tool a resource source needs.
 schema: otherwild.content/v1
 kind: item
-id: ITM-TOL-003
+id: screwdriver-set
+catalog: ITM-TOL-003
 name: "screwdriver set"
 plural: "screwdriver sets"
 glyph: "("

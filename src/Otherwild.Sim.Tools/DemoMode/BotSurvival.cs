@@ -11,15 +11,15 @@ namespace Otherwild.Sim.DemoMode;
 /// </summary>
 internal static class BotKit
 {
-    public static readonly ContentId Hatchet = new("otherwild:ITM-TOL-012");
-    public static readonly ContentId Pot = new("otherwild:ITM-SUR-005");
-    public static readonly ContentId RawFish = new("otherwild:ITM-FOD-006");
-    public static readonly ContentId Fillet = new("otherwild:ITM-CRF-019");
-    public static readonly ContentId Greens = new("otherwild:ITM-CRF-014");
-    public static readonly ContentId BoilWater = new("otherwild:RCP-001");
-    public static readonly ContentId CookFish = new("otherwild:RCP-009");
-    public static readonly ContentId CookGreens = new("otherwild:RCP-011");
-    public static readonly ContentId FilletFish = new("otherwild:RCP-007");
+    public static readonly ContentId Hatchet = new("otherwild:hatchet");
+    public static readonly ContentId Pot = new("otherwild:cooking-pot");
+    public static readonly ContentId RawFish = new("otherwild:reef-fish");
+    public static readonly ContentId Fillet = new("otherwild:raw-fish-fillet");
+    public static readonly ContentId Greens = new("otherwild:wild-greens");
+    public static readonly ContentId BoilWater = new("otherwild:boil-water");
+    public static readonly ContentId CookFish = new("otherwild:cook-reef-fish");
+    public static readonly ContentId CookGreens = new("otherwild:cook-wild-greens");
+    public static readonly ContentId FilletFish = new("otherwild:fillet-reef-fish");
 
     /// <summary>
     /// The hand recipes that make tinder with a knife (D2b), in the order it tries them: a coconut husk (poor fuel) first,

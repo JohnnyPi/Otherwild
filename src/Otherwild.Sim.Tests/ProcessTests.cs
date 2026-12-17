@@ -12,25 +12,25 @@ namespace Otherwild.Sim.Tests;
 /// </summary>
 public class ProcessTests
 {
-    private static readonly ContentId SplitCoconut = new("otherwild:RCP-006");
-    private static readonly ContentId FilletFish = new("otherwild:RCP-007");
-    private static readonly ContentId CoconutCordage = new("otherwild:RCP-023");
-    private static readonly ContentId PalmMat = new("otherwild:RCP-029");
+    private static readonly ContentId SplitCoconut = new("otherwild:split-coconut");
+    private static readonly ContentId FilletFish = new("otherwild:fillet-reef-fish");
+    private static readonly ContentId CoconutCordage = new("otherwild:twist-coconut-cordage");
+    private static readonly ContentId PalmMat = new("otherwild:weave-palm-mat");
     private static readonly ContentId ShredHusk = new("otherwild:shred-coconut-husk");
     private static readonly ContentId ShaveStick = new("otherwild:shave-stick-tinder");
     private static readonly ContentId ShaveBranch = new("otherwild:shave-branch-tinder");
 
-    private static readonly ContentId CoconutWater = new("otherwild:ITM-CRF-018");
-    private static readonly ContentId CoconutFlesh = new("otherwild:ITM-CRF-069");
-    private static readonly ContentId Husk = new("otherwild:ITM-CRF-010");
-    private static readonly ContentId ReefFish = new("otherwild:ITM-FOD-006");
-    private static readonly ContentId Fillet = new("otherwild:ITM-CRF-019");
-    private static readonly ContentId Cordage = new("otherwild:ITM-MAT-006");
-    private static readonly ContentId Frond = new("otherwild:ITM-CRF-003");
-    private static readonly ContentId VineFiber = new("otherwild:ITM-CRF-004");
-    private static readonly ContentId Mat = new("otherwild:ITM-CRF-025");
-    private static readonly ContentId Branch = new("otherwild:ITM-CRF-005");
-    private static readonly ContentId DryTinder = new("otherwild:ITM-CRF-006");
+    private static readonly ContentId CoconutWater = new("otherwild:coconut-water");
+    private static readonly ContentId CoconutFlesh = new("otherwild:coconut-flesh");
+    private static readonly ContentId Husk = new("otherwild:coconut-husk");
+    private static readonly ContentId ReefFish = new("otherwild:reef-fish");
+    private static readonly ContentId Fillet = new("otherwild:raw-fish-fillet");
+    private static readonly ContentId Cordage = new("otherwild:cordage-spool");
+    private static readonly ContentId Frond = new("otherwild:palm-fronds");
+    private static readonly ContentId VineFiber = new("otherwild:vine-fiber");
+    private static readonly ContentId Mat = new("otherwild:palm-mat");
+    private static readonly ContentId Branch = new("otherwild:straight-branch");
+    private static readonly ContentId DryTinder = new("otherwild:dry-tinder");
 
     /// <summary>Does its actions in order, then waits.</summary>
     private sealed class Script(params ActorAction[] actions) : IActorController
@@ -61,8 +61,8 @@ public class ProcessTests
         var (sim, _) = Field();
         Assert.Equal(new[]
             {
-                "otherwild:RCP-006", "otherwild:RCP-007", "otherwild:RCP-022", "otherwild:RCP-023", "otherwild:RCP-029",
-                "otherwild:shave-branch-tinder", "otherwild:shave-stick-tinder", "otherwild:shred-coconut-husk",
+                "otherwild:fillet-reef-fish", "otherwild:shave-branch-tinder", "otherwild:shave-stick-tinder", "otherwild:shred-coconut-husk",
+                "otherwild:split-coconut", "otherwild:twist-coconut-cordage", "otherwild:twist-vine-cordage", "otherwild:weave-palm-mat",
             },
             sim.HandRecipes.Select(r => r.Id.Value));
     }

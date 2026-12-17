@@ -2,7 +2,8 @@
 # observation blind). The title is new; the CSV has none.
 schema: otherwild.content/v1
 kind: narrative
-id: MEN-01-N01
+id: men-01-n01
+catalog: MEN-01-N01
 form: document
 presentation: journal
 status: ready

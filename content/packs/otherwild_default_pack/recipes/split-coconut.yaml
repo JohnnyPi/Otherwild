@@ -1,10 +1,11 @@
 # The fixture's RCP-006 (P5b): a hand recipe, worked at once wherever you are (STN-HAND).
 schema: otherwild.content/v1
 kind: recipe
-id: RCP-006
+id: split-coconut
+catalog: RCP-006
 name: Split Coconut
 handler: process.transform
-station: STN-HAND
+station: hand
 duration_action_seconds: 35   # about 6 game minutes
 inputs:
   - item: coconut   # the catalog's ITM-FOD-005
@@ -15,12 +16,12 @@ tools:
     quantity: 1
     mode: retain
 outputs:
-  - item: ITM-CRF-018
+  - item: coconut-water
     quantity: 1
-  - item: ITM-CRF-069
+  - item: coconut-flesh
     quantity: 1
 byproducts:
-  - item: ITM-CRF-010
+  - item: coconut-husk
     quantity: 1
 requirements:
   heat: none

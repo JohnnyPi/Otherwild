@@ -22,7 +22,7 @@ public class RepoModTests
 
     static ModLoadReport Load(params string[] order) => SimContent.LoadModSet(Folders(), new LoadOrder(order));
 
-    static int FiberMass(ModLoadReport report) => report.Registry!.Get<ItemDefinition>("otherwild:ITM-CRF-004").MassG;
+    static int FiberMass(ModLoadReport report) => report.Registry!.Get<ItemDefinition>("otherwild:vine-fiber").MassG;
 
     [Fact]
     public void TheDefaultLoadOrder_IsTheGameAsItWas()
@@ -47,7 +47,7 @@ public class RepoModTests
 
         // Both override the vine fiber; example-hardship is later, so it wins.
         Assert.Equal(250, FiberMass(report));
-        ContentOverride fiber = Assert.Single(report.Overrides, o => o.Id.Value == "otherwild:ITM-CRF-004");
+        ContentOverride fiber = Assert.Single(report.Overrides, o => o.Id.Value == "otherwild:vine-fiber");
         Assert.Equal("otherwild → example-cordage → example-hardship", fiber.Chain);
         Assert.Equal("example-hardship", Assert.Single(report.Overrides, o => o.Id.Value == "otherwild:flashlight").Winner);
         Assert.Equal(2, report.Overrides.Count);
@@ -57,7 +57,7 @@ public class RepoModTests
         Assert.True(report.Registry!.Contains(new ContentId("example-cordage:braid-rope")));
         var session = new WorldSession(report.Registry!);
         Assert.Equal(ItemCatalog.For(RepoContent.Registry).All.Count + 1, session.Catalog.All.Count);
-        Assert.Equal(250, session.Catalog.Of(new ContentId("otherwild:ITM-CRF-004")).Grams);
+        Assert.Equal(250, session.Catalog.Of(new ContentId("otherwild:vine-fiber")).Grams);
 
         // example-cordage's loot table rolls after all of the default pack's (M1a).
         LootTable loot = LootTable.For(report.Registry!);
@@ -110,6 +110,6 @@ public class RepoModTests
         Assert.True(report.Succeeded, ModReportText.Write(report));
         Assert.Equal(100, FiberMass(report));
         Assert.Equal("otherwild → example-hardship → example-cordage",
-            Assert.Single(report.Overrides, o => o.Id.Value == "otherwild:ITM-CRF-004").Chain);
+            Assert.Single(report.Overrides, o => o.Id.Value == "otherwild:vine-fiber").Chain);
     }
 }

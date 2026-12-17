@@ -7,11 +7,11 @@ id: loot-050-station-gear
 name: Gear for the station recipes
 description: "The cooking pot, soldering iron, epoxy and field shovel the station recipes need (P5b-2)."
 rows:
-  - {rooms: [kitchens], chance: 30, item: ITM-SUR-005}
-  - {room_names: ["Store"], sites: [yard], chance: 85, item: ITM-SUR-005}
-  - {room_names: ["Electrical bench"], sites: [yard], chance: 85, item: ITM-TOL-008}
-  - {rooms: [workshops], chance: 10, item: ITM-TOL-008, inside: true}
-  - {room_names: ["Parts store"], sites: [yard], chance: 75, item: ITM-MAT-007, count: 2}
-  - {rooms: [workshops], chance: 15, item: ITM-MAT-007, inside: true}
-  - {rooms: [workshops], chance: 12, item: ITM-TOL-011, inside: true}
-  - {room_names: ["Store"], sites: [yard], chance: 60, item: ITM-TOL-011}
+  - {rooms: [kitchens], chance: 30, item: cooking-pot}
+  - {room_names: ["Store"], sites: [yard], chance: 85, item: cooking-pot}
+  - {room_names: ["Electrical bench"], sites: [yard], chance: 85, item: soldering-iron}
+  - {rooms: [workshops], chance: 10, item: soldering-iron, inside: true}
+  - {room_names: ["Parts store"], sites: [yard], chance: 75, item: epoxy-pack, count: 2}
+  - {rooms: [workshops], chance: 15, item: epoxy-pack, inside: true}
+  - {rooms: [workshops], chance: 12, item: field-shovel, inside: true}
+  - {room_names: ["Store"], sites: [yard], chance: 60, item: field-shovel}

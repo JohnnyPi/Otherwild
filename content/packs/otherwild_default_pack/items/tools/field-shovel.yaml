@@ -2,7 +2,8 @@
 # machete does) and digs a pit in half the time.
 schema: otherwild.content/v1
 kind: item
-id: ITM-TOL-011
+id: field-shovel
+catalog: ITM-TOL-011
 name: "field shovel"
 plural: "field shovels"
 glyph: ")"

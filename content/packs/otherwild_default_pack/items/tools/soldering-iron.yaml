@@ -2,7 +2,8 @@
 # bench with the job.
 schema: otherwild.content/v1
 kind: item
-id: ITM-TOL-008
+id: soldering-iron
+catalog: ITM-TOL-008
 name: "soldering iron"
 plural: "soldering irons"
 glyph: "("

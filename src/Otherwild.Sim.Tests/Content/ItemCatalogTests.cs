@@ -116,7 +116,7 @@ public class ItemCatalogTests
     {
         ContentRegistry registry = RepoContent.Registry;
         var named = typeof(OtherwildItems).GetFields().Select(f => (ContentId)f.GetValue(null)!).ToList();
-        Assert.Equal(91, named.Count);
+        Assert.Equal(51, named.Count); // of the code's 91 kinds, the ones still named (step 2.5 trimmed the rest)
         Assert.Equal(named.Count, named.Distinct().Count());
         foreach (ContentId id in named)
             Assert.True(registry.TryGet(id, out ItemDefinition? _), $"OtherwildItems names {id}, which content/packs doesn't have.");

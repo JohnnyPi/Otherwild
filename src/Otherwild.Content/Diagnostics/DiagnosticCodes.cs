@@ -63,6 +63,10 @@ public static class DiagnosticCodes
     /// <summary>A narrative entry that isn't finished (no title, no body). An error for ready entries, a warning for drafts.</summary>
     public const string Incomplete = "OW-CONTENT-024";
 
+    // Aliases: 025.
+    /// <summary>A <c>catalog:</c> alias that names a definition's ID, or that two definitions both claim (step 2.5).</summary>
+    public const string AliasClash = "OW-CONTENT-025";
+
     // Packs: 030-039.
     /// <summary>No pack manifest found, or a manifest that can't be read.</summary>
     public const string Manifest = "OW-CONTENT-030";

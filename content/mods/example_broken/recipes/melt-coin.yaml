@@ -3,7 +3,7 @@ kind: recipe
 id: melt-coin
 name: Melt Coin
 handler: process.transform
-station: otherwild:STN-HAND
+station: otherwild:hand
 duration_action_seconds: 60
 inputs:
   - item: odd-coin

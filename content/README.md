@@ -6,8 +6,9 @@ The game's authored content, as YAML packs that `src/Otherwild.Content` loads (P
 - `packs/otherwild_default_pack/` is the game's own pack. Its IDs are the `otherwild` namespace.
 - `mods/` holds example mods (M0): `example_cordage` and `example_hardship` both override the same item, and
   `example_broken` is rejected on purpose. See `mods/README.md` for how mods, load order and overrides work.
-- `tooling/crosswalk.csv` is the offline record of catalog IDs that became existing `otherwild:` kinds (contracts §1):
-  `old,new,reason`. Nothing reads it at run time. The tests check it against the definitions' `source_ids`.
+- `tooling/crosswalk.csv` is the offline record of catalog IDs that became existing `otherwild:` kinds (contracts §1),
+  and of the 55 renamed to kebab-case in step 2.5 (each keeps its code in `catalog:`):
+  `old,new,reason`. Nothing reads it at run time. The tests check it against the definitions' `source_ids` and `catalog`.
 
 Check the packs:
 

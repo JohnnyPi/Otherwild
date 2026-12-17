@@ -2,7 +2,8 @@
 # comes: it's sealed in the shell until you open it.
 schema: otherwild.content/v1
 kind: item
-id: ITM-CRF-018
+id: coconut-water
+catalog: ITM-CRF-018
 name: "drink of coconut water"
 plural: "drinks of coconut water"
 glyph: "♨"

@@ -2,7 +2,8 @@
 # with the job and comes back when you take the food or water.
 schema: otherwild.content/v1
 kind: item
-id: ITM-SUR-005
+id: cooking-pot
+catalog: ITM-SUR-005
 name: "metal cooking pot"
 plural: "metal cooking pots"
 glyph: "("

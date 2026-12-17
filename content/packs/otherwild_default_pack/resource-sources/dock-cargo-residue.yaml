@@ -2,7 +2,8 @@
 # Finite. The catalog's fuel canister waits for an item; its torn utility cloth is the existing rag.
 schema: otherwild.content/v1
 kind: resource_source
-id: SRC-036
+id: dock-cargo-residue
+catalog: SRC-036
 name: Dock Cargo Residue
 description: What's left of an old shipment.
 handler: resource.harvest
@@ -12,10 +13,10 @@ renewal:
   mode: finite
   max_batches: 2
 yields:
-  - item: ITM-MAT-004
+  - item: plastic-sheeting
     min_quantity: 0
     max_quantity: 2
-  - item: ITM-MAT-006
+  - item: cordage-spool
     min_quantity: 0
     max_quantity: 2
   - item: rag   # the catalog's ITM-CRF-028

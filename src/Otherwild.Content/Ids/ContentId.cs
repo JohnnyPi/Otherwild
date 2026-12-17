@@ -20,7 +20,7 @@ public readonly record struct ContentId(string Value) : IComparable<ContentId>
 
     public override string ToString() => Value;
 
-    /// <summary>Parses a qualified ID (<c>otherwild:ITM-CRF-004</c>). Unqualified text fails.</summary>
+    /// <summary>Parses a qualified ID (<c>otherwild:vine-fiber</c>). Unqualified text fails.</summary>
     public static bool TryParse(string? text, out ContentId id)
     {
         id = default;

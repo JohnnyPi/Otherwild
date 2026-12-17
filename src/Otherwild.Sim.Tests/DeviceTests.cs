@@ -19,8 +19,8 @@ namespace Otherwild.Sim.Tests;
 /// </summary>
 public class DeviceTests
 {
-    private static readonly ContentId Regulator = new("otherwild:ITM-ADM-001");
-    private static readonly ContentId Controller = new("otherwild:DEV-ADM-001");
+    private static readonly ContentId Regulator = new("otherwild:main-pump-regulator");
+    private static readonly ContentId Controller = new("otherwild:main-pump-power-controller");
     private static readonly ContentId Cabinet = new("otherwild:cabinet");
 
     private const string Island = "Default";

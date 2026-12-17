@@ -2,27 +2,28 @@
 # electrical bench.
 schema: otherwild.content/v1
 kind: recipe
-id: RCP-114
+id: conductive-fibre-tape
+catalog: RCP-114
 name: Prepare Conductive Fibre Tape
 handler: process.transform
-station: STN-REPAIR
+station: repair
 duration_action_seconds: 260   # about 43 game minutes
 inputs:
-  - item: ITM-MAT-002
+  - item: copper-wire
     quantity: 1
     mode: consume
-  - item: ITM-MAT-004
+  - item: plastic-sheeting
     quantity: 1
     mode: consume
-  - item: ITM-MAT-007
+  - item: epoxy-pack
     quantity: 1
     mode: consume
 tools:
-  - item: ITM-TOL-008
+  - item: soldering-iron
     quantity: 1
     mode: retain
 outputs:
-  - item: ITM-CRF-046
+  - item: conductive-tape
     quantity: 2
 requirements:
   heat: none

@@ -155,14 +155,14 @@ public static class ConditionRules
     /// </summary>
     public static WearAction ActionOf(ContentId tool) => tool.Value switch
     {
-        "otherwild:ITM-TOL-012" => WearAction.Chop,
+        "otherwild:hatchet" => WearAction.Chop,
         "otherwild:knife" or "otherwild:machete" or "otherwild:bolt-cutters" or "otherwild:wire-cutters" => WearAction.Cut,
-        "otherwild:ITM-TOL-011" => WearAction.Dig,
+        "otherwild:field-shovel" => WearAction.Dig,
         "otherwild:crowbar" => WearAction.Pry,
-        "otherwild:ITM-TOL-008" => WearAction.Solder,
-        "otherwild:ITM-TOL-009" => WearAction.Measure,
-        "otherwild:ITM-SUR-005" => WearAction.Cook,
-        "otherwild:ITM-RNG-006" => WearAction.Shoot,
+        "otherwild:soldering-iron" => WearAction.Solder,
+        "otherwild:multimeter" => WearAction.Measure,
+        "otherwild:cooking-pot" => WearAction.Cook,
+        "otherwild:speargun" => WearAction.Shoot,
         "otherwild:fire-extinguisher" => WearAction.Spray,
         _ => WearAction.Fasten,
     };

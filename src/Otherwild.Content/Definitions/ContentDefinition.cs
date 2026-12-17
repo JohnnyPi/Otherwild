@@ -27,6 +27,13 @@ public abstract record ContentDefinition
     /// <summary>Provenance: the catalog IDs this definition stands for (<c>source_ids: [ITM-TOL-018]</c>).</summary>
     public IReadOnlyList<string> SourceIds { get; init; } = [];
 
+    /// <summary>
+    /// The catalog code this definition was known by before IDs became kebab-case (<c>catalog: RCP-006</c>; step 2.5).
+    /// Null for none. It makes an alias: <c>namespace:catalog</c> still finds this definition in an old save
+    /// (<see cref="ContentRegistry.Aliases"/>). Written to the fingerprint only when given.
+    /// </summary>
+    public string? Catalog { get; init; }
+
     /// <summary>The C# handler keys this definition names. Each must be known and implemented to be runtime-ready.</summary>
     public IReadOnlyList<string> Handlers { get; init; } = [];
 
@@ -43,6 +50,8 @@ public abstract record ContentDefinition
         w.SetField("tags", Tags);
         w.SetField("source_ids", SourceIds);
         w.SetField("handlers", Handlers);
+        if (Catalog is not null)
+            w.Field("catalog", Catalog);
         WriteFields(w);
     }
 

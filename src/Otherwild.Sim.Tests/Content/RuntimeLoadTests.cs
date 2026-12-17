@@ -32,8 +32,8 @@ public class RuntimeLoadTests
 
     /// <summary>A recipe that turns the default pack's vine fiber into <paramref name="output"/>, by hand.</summary>
     static string Recipe(string id, string output, string handler) =>
-        TestPacks.Recipe(id, input: "otherwild:ITM-CRF-004", output: output, handler: handler)
-            .Replace("station: STN-HAND", "station: otherwild:STN-HAND");
+        TestPacks.Recipe(id, input: "otherwild:vine-fiber", output: output, handler: handler)
+            .Replace("station: STN-HAND", "station: otherwild:hand");
 
     /// <summary>One definition of this kind, runtime-ready or not: a misspelled handler, or a draft.</summary>
     static (string Path, string Yaml, string Id) Definition(string kind, bool ready) => kind switch
@@ -46,7 +46,7 @@ public class RuntimeLoadTests
             name: Odd Thicket
             handler: {{(ready ? "resource.harvest" : "resource.harvst")}}
             renewal: {mode: finite, max_batches: 1}
-            yields: [{item: otherwild:ITM-CRF-004, min_quantity: 2, max_quantity: 5}]
+            yields: [{item: otherwild:vine-fiber, min_quantity: 2, max_quantity: 5}]
             """.ReplaceLineEndings("\n"), "odd:SRC-900"),
         "device" => ("devices/d.yaml", $$"""
             schema: otherwild.content/v1
@@ -54,7 +54,7 @@ public class RuntimeLoadTests
             id: DEV-900
             name: Odd Controller
             handler: {{(ready ? "device.install_and_activate" : "device.install_and_activat")}}
-            required_parts: [{item: otherwild:ITM-ADM-001, quantity: 1}]
+            required_parts: [{item: otherwild:main-pump-regulator, quantity: 1}]
             requirements: {power: available}
             states: [offline, ready, active]
             facts_when_active:

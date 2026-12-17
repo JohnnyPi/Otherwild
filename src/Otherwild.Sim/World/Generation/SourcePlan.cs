@@ -20,26 +20,31 @@ namespace Otherwild.Sim.World.Generation;
 /// </summary>
 public static class SourcePlan
 {
-    /// <summary>One natural kind: its terrain, how many per 100 km² of land, the least distance between two, and how far from the yard the camp's may be.</summary>
-    private sealed record NaturalKind(string Local, SourceTerrain Terrain, double Per100Km2, double Spacing, double CampWithinM);
+    /// <summary>
+    /// One natural kind: its definition, its key, its terrain, how many per 100 km² of land, the least distance between
+    /// two, and how far from the yard the camp's may be. The key seeds where they go and names their
+    /// <c>WorldInstanceId</c>s. It's the catalog code the kind had before step 2.5 gave it a kebab-case ID, so the
+    /// rename moved no source on any island and changed no instance ID in a save.
+    /// </summary>
+    private sealed record NaturalKind(string Local, string Key, SourceTerrain Terrain, double Per100Km2, double Spacing, double CampWithinM);
 
     private static readonly NaturalKind[] Natural =
     [
-        new("SRC-004", SourceTerrain.ShorelineGrove, 2.0, 700, 3000),
-        new("SRC-006", SourceTerrain.Beach, 1.5, 900, 3000),
-        new("SRC-005", SourceTerrain.ForestEdge, 2.5, 700, 4000),
-        new("SRC-009", SourceTerrain.ForestMargin, 2.0, 700, 4000),
-        new("SRC-011", SourceTerrain.ReefShallows, 1.0, 1000, 5000),
-        new("SRC-007", SourceTerrain.DryWoodland, 3.5, 600, 3000), // D2b: the commonest, so a camp usually has deadfall near
+        new("coconut-palm-stand", "SRC-004", SourceTerrain.ShorelineGrove, 2.0, 700, 3000),
+        new("beach-driftwood-line", "SRC-006", SourceTerrain.Beach, 1.5, 900, 3000),
+        new("vine-thicket", "SRC-005", SourceTerrain.ForestEdge, 2.5, 700, 4000),
+        new("edible-greens-patch", "SRC-009", SourceTerrain.ForestMargin, 2.0, 700, 4000),
+        new("reef-fishing-ground", "SRC-011", SourceTerrain.ReefShallows, 1.0, 1000, 5000),
+        new("dry-forest-understory", "SRC-007", SourceTerrain.DryWoodland, 3.5, 600, 3000), // D2b: the commonest, so a camp usually has deadfall near
     ];
 
-    /// <summary>One salvage kind: the rooms it's in, at which kinds of facility, and the room at the yard that gets one too.</summary>
-    private sealed record IndoorKind(string Local, string[] Rooms, string[] Sites, string YardRoom);
+    /// <summary>One salvage kind: its definition, its key (as a natural kind's), the rooms it's in, at which kinds of facility, and the room at the yard that gets one too.</summary>
+    private sealed record IndoorKind(string Local, string Key, string[] Rooms, string[] Sites, string YardRoom);
 
     private static readonly IndoorKind[] Indoor =
     [
-        new("SRC-023", ["Laboratory", "Observation room"], ["orgone"], "Electrical bench"),
-        new("SRC-036", ["Cargo hall", "Cargo room"], ["docks"], "Store"),
+        new("disabled-lab-electronics", "SRC-023", ["Laboratory", "Observation room"], ["orgone"], "Electrical bench"),
+        new("dock-cargo-residue", "SRC-036", ["Cargo hall", "Cargo room"], ["docks"], "Store"),
     ];
 
     /// <summary>The pack the plan's kinds come from (P11 moves the table into it).</summary>
@@ -73,7 +78,7 @@ public static class SourcePlan
         (double X, double Y) AnchorOf(NaturalKind natural, int cellAt) =>
             natural.Terrain is SourceTerrain.Beach or SourceTerrain.ReefShallows && Shore(s, height, cellAt) is { } edge
                 ? edge
-                : Anchor(seed, natural.Local, cellAt, s);
+                : Anchor(seed, natural.Key, cellAt, s);
 
         foreach (NaturalKind kind in Natural)
         {
@@ -103,7 +108,7 @@ public static class SourcePlan
                 }
             }
             // then the rest in the seed's order, kept apart
-            foreach (int i in candidates.OrderBy(c => new StateHasher().Add(seed).Add("sources.place").Add(kind.Local).Add(c).Value).ThenBy(c => c))
+            foreach (int i in candidates.OrderBy(c => new StateHasher().Add(seed).Add("sources.place").Add(kind.Key).Add(c).Value).ThenBy(c => c))
             {
                 if (picked.Count >= wanted)
                     break;
@@ -112,7 +117,7 @@ public static class SourcePlan
                     picked.Add((x, y));
             }
             for (int slot = 0; slot < picked.Count; slot++)
-                ledger.Add(IslandGen.InstanceId(world.Params.Seed, $"source.{kind.Local}:{slot}"), definition, kind.Terrain,
+                ledger.Add(IslandGen.InstanceId(world.Params.Seed, $"source.{kind.Key}:{slot}"), definition, kind.Terrain,
                     picked[slot].X, picked[slot].Y, fixedSpot: null);
         }
 
@@ -124,8 +129,8 @@ public static class SourcePlan
             foreach (var (room, free) in Rooms(works, kind))
             {
                 // a free tile of the room, by the seed: the source's fixed spot
-                var at = free[(int)(new StateHasher().Add(seed).Add("sources.place").Add(kind.Local).Add(room).Value % (ulong)free.Count)];
-                ledger.Add(IslandGen.InstanceId(world.Params.Seed, $"source.{kind.Local}:{slot}"), definition, SourceTerrain.Indoor,
+                var at = free[(int)(new StateHasher().Add(seed).Add("sources.place").Add(kind.Key).Add(room).Value % (ulong)free.Count)];
+                ledger.Add(IslandGen.InstanceId(world.Params.Seed, $"source.{kind.Key}:{slot}"), definition, SourceTerrain.Indoor,
                     at.X + 0.5, at.Y + 0.5, fixedSpot: (at.X, at.Y));
                 slot++;
             }

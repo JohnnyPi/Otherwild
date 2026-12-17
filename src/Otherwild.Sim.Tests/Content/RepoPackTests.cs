@@ -42,8 +42,9 @@ public class RepoPackTests
     [Fact]
     public void TheCrosswalk_AndTheSourceIds_Agree()
     {
-        // content/tooling/crosswalk.csv: old,new,reason. Every row's new ID exists and lists the old one in source_ids;
-        // every source_id in the packs is either the definition's own ID or a row of the crosswalk.
+        // content/tooling/crosswalk.csv: old,new,reason. Every row's new ID exists and lists the old one in source_ids or
+        // keeps it as its catalog code (step 2.5); every source_id and catalog code in the packs is either the
+        // definition's own ID or a row of the crosswalk.
         ContentRegistry registry = RepoContent.Registry;
         var rows = File.ReadAllLines(Path.Combine(Root, "content", "tooling", "crosswalk.csv"))
             .Skip(1).Where(line => line.Trim().Length > 0)
@@ -53,13 +54,39 @@ public class RepoPackTests
         foreach (string[] row in rows)
         {
             Assert.True(registry.TryGet<ContentDefinition>(new ContentId(row[1]), out var definition), $"crosswalk: {row[1]} isn't defined.");
-            Assert.Contains(row[0], definition!.SourceIds);
+            Assert.True(definition!.SourceIds.Contains(row[0]) || definition.Catalog == row[0],
+                $"crosswalk: {row[1]} has neither {row[0]} in its source_ids nor catalog: {row[0]}.");
         }
         var mapped = rows.Select(row => (Old: row[0], New: row[1])).ToHashSet();
         foreach (ContentDefinition d in registry.Definitions)
             foreach (string old in d.SourceIds)
                 Assert.True(d.Id.Local == old || mapped.Contains((old, d.Id.Value)),
                     $"{d.Id} lists {old} in source_ids, but content/tooling/crosswalk.csv has no {old},{d.Id} row.");
+        foreach (ContentDefinition d in registry.Definitions)
+            if (d.Catalog is { } code)
+                Assert.True(mapped.Contains((code, d.Id.Value)), $"{d.Id} has catalog: {code}, but content/tooling/crosswalk.csv has no {code},{d.Id} row.");
+    }
+
+    [Fact]
+    public void EveryIdInThePack_IsKebabCase_AndTheOldCodesAreAliases()
+    {
+        // step 2.5: no catalog codes as IDs any more; the 55 that were keep them in catalog:, and each is an alias
+        ContentRegistry registry = RepoContent.Registry;
+        var kebab = new System.Text.RegularExpressions.Regex(@"^[a-z0-9]+(-[a-z0-9]+)*\z");
+        Assert.All(registry.Definitions, d => Assert.True(kebab.IsMatch(d.Id.Local), $"{d.Id} isn't kebab-case."));
+        var renamed = registry.Definitions.Where(d => d.Catalog is not null).ToList();
+        Assert.Equal(55, renamed.Count);
+        Assert.Equal(55, registry.Aliases.Count);
+        foreach (ContentDefinition d in renamed)
+        {
+            var old = new ContentId("otherwild:" + d.Catalog);
+            Assert.Equal(d.Id, registry.Resolve(old));
+            Assert.False(registry.Contains(old));
+        }
+        Assert.Equal(new ContentId("otherwild:vine-fiber"), registry.Resolve(new ContentId("otherwild:ITM-CRF-004")));
+        Assert.Equal(new ContentId("otherwild:hand"), registry.Resolve(new ContentId("otherwild:STN-HAND")));
+        Assert.Equal(new ContentId("otherwild:make-coconut-fish-meal"), registry.Resolve(new ContentId("otherwild:RCP-016")));
+        Assert.Equal(new ContentId("otherwild:coconut-fish-meal"), registry.Resolve(new ContentId("otherwild:ITM-CRF-070")));
     }
 
     [Fact]

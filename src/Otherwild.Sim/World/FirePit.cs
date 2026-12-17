@@ -67,7 +67,7 @@ public static class PitRules
     public static bool ClearableWithTool(CoverType cover) => cover == CoverType.SparseJungle;
 
     /// <summary>The Field Shovel (the catalog's ITM-TOL-011): it clears sparse jungle, and digs a pit in half the time.</summary>
-    public static readonly ContentId Shovel = new("otherwild:ITM-TOL-011");
+    public static readonly ContentId Shovel = new("otherwild:field-shovel");
 
     /// <summary>What clears sparse jungle for a pit: a machete or a shovel.</summary>
     public static readonly IReadOnlyList<ContentId> ClearingTools = [OtherwildItems.Machete, Shovel];
@@ -85,13 +85,13 @@ public static class PitRules
     /// </summary>
     public static readonly IReadOnlyDictionary<ContentId, (int Steps, bool Tinder)> Fuels = new Dictionary<ContentId, (int, bool)>
     {
-        [new ContentId("otherwild:ITM-CRF-007")] = (300, false), // a piece of driftwood
-        [new ContentId("otherwild:ITM-CRF-005")] = (150, false), // a straight branch
+        [new ContentId("otherwild:driftwood")] = (300, false), // a piece of driftwood
+        [new ContentId("otherwild:straight-branch")] = (150, false), // a straight branch
         [OtherwildItems.Stick] = (90, false),
-        [new ContentId("otherwild:ITM-CRF-010")] = (45, false), // a coconut husk
-        [new ContentId("otherwild:ITM-CRF-003")] = (20, false), // a palm frond
+        [new ContentId("otherwild:coconut-husk")] = (45, false), // a coconut husk
+        [new ContentId("otherwild:palm-fronds")] = (20, false), // a palm frond
         [OtherwildItems.Rag] = (20, true), // a dry rag catches from a lighter (D2b)
-        [new ContentId("otherwild:ITM-CRF-006")] = (10, true), // a handful of dry tinder
+        [new ContentId("otherwild:dry-tinder")] = (10, true), // a handful of dry tinder
     };
 
     /// <summary>The fuel value of an item kind, or null if it doesn't go in a pit.</summary>

@@ -67,10 +67,13 @@ public sealed class ContentLoader : IContentLoader
         var overrides = new List<ContentOverride>();
         var table = BuildTable(order, definitions, diagnostics, overrides);
 
+        // Phase 5b: the old IDs that catalog codes keep (step 2.5).
+        var aliases = BuildAliases(definitions, table, diagnostics);
+
         // Phase 6: references, then handlers and readiness.
         var packsById = order.ToDictionary(p => p.Id, StringComparer.Ordinal);
         foreach (PendingReference r in references)
-            Resolve(r, table, packsById, diagnostics);
+            Resolve(r, table, aliases, packsById, diagnostics);
         if (options.Places is { } places)
             CheckPlaces(table.Values, places, diagnostics);
         var notReady = CheckHandlers(table.Values, options, diagnostics);
@@ -81,7 +84,7 @@ public sealed class ContentLoader : IContentLoader
             return null;
 
         // Phases 7 and 8: freeze, and fingerprint.
-        return new ContentRegistry(order, table.Values, notReady, options.Handlers, overrides);
+        return new ContentRegistry(order, table.Values, notReady, options.Handlers, overrides, aliases);
     }
 
     static bool IsSafePath(string path) =>
@@ -269,8 +272,48 @@ public sealed class ContentLoader : IContentLoader
         return table;
     }
 
+    /// <summary>
+    /// Every catalog code as an alias in its definition's namespace (step 2.5). An override keeps the alias of the
+    /// definition it replaces, and may add its own. An alias can't be a definition's ID, nor name two definitions.
+    /// </summary>
+    static Dictionary<ContentId, ContentId> BuildAliases(List<ContentDefinition> definitions,
+        Dictionary<ContentId, ContentDefinition> table, DiagnosticBag diagnostics)
+    {
+        var aliases = new Dictionary<ContentId, ContentId>();
+        var claimedBy = new Dictionary<ContentId, ContentDefinition>();
+        foreach (ContentDefinition def in definitions)
+        {
+            if (def.Catalog is null || !table.ContainsKey(def.Id))
+                continue;
+            if (!ContentId.TryResolve(def.Catalog, def.Id.Namespace, out ContentId alias))
+                continue; // a catalog code always makes a valid ID; this only guards a namespace too long for it
+            string at = def.Id.Value;
+            if (table.TryGetValue(alias, out ContentDefinition? named))
+            {
+                diagnostics.Error(DiagnosticCodes.AliasClash, def.SourcePath, def.SourceLine, 1, at,
+                    alias == def.Id
+                        ? $"{def.Id} has catalog: {def.Catalog}, which is its own ID; leave catalog out, or give it a kebab-case ID."
+                        : $"{def.Id} has catalog: {def.Catalog}, but {alias} is the ID of {named.SourcePath}:{named.SourceLine}; an old ID can't name two things.");
+                continue;
+            }
+            if (aliases.TryGetValue(alias, out ContentId already))
+            {
+                if (already != def.Id)
+                {
+                    ContentDefinition first = claimedBy[alias];
+                    diagnostics.Error(DiagnosticCodes.AliasClash, def.SourcePath, def.SourceLine, 1, at,
+                        $"{def.Id} has catalog: {def.Catalog}, but {already} ({first.SourcePath}:{first.SourceLine}) has it too; an old ID can't name two things.");
+                }
+                continue;
+            }
+            aliases.Add(alias, def.Id);
+            claimedBy.Add(alias, def);
+        }
+        return aliases;
+    }
+
     static void Resolve(PendingReference r, Dictionary<ContentId, ContentDefinition> table,
-        Dictionary<string, PackManifest> packs, DiagnosticBag diagnostics)
+        Dictionary<ContentId, ContentId> aliases, Dictionary<string, PackManifest> packs, DiagnosticBag diagnostics)
     {
         string ns = r.Target.Namespace;
         if (ns != r.FromPack && packs.TryGetValue(r.FromPack, out PackManifest? referrer) && !referrer.DependsOn(ns))
@@ -281,8 +324,10 @@ public sealed class ContentLoader : IContentLoader
         }
         if (!table.TryGetValue(r.Target, out ContentDefinition? target))
         {
+            // An old ID is still an error in content (only saves go through aliases), but the message names the new one.
+            string renamed = aliases.TryGetValue(r.Target, out ContentId current) ? $"; it was renamed {current}" : "";
             diagnostics.Error(DiagnosticCodes.UnresolvedReference, r.File, r.Line, r.Column, r.From,
-                $"{r.From} references unregistered {ContentKinds.Label(r.ExpectedKind)} {r.Target} ({r.Field}).");
+                $"{r.From} references unregistered {ContentKinds.Label(r.ExpectedKind)} {r.Target} ({r.Field}){renamed}.");
             return;
         }
         if (target.Kind != r.ExpectedKind)

@@ -4,10 +4,10 @@ kind: recipe
 id: braid-rope
 name: Braid Rope
 handler: process.transform
-station: otherwild:STN-HAND
+station: otherwild:hand
 duration_action_seconds: 240   # 40 game minutes
 inputs:
-  - item: otherwild:ITM-MAT-006
+  - item: otherwild:cordage-spool
     quantity: 3
     mode: consume
 tools:

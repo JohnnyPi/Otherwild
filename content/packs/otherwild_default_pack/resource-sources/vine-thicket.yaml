@@ -2,7 +2,8 @@
 # sentient Glass Orchard plant (the catalog's constraint): the orchard's plants are inside its compound.
 schema: otherwild.content/v1
 kind: resource_source
-id: SRC-005
+id: vine-thicket
+catalog: SRC-005
 name: Vine Thicket
 description: Found at forest edges. Grows back.
 handler: resource.harvest
@@ -14,9 +15,9 @@ renewal:
   max_batches: 3   # a placeholder for balance; the catalog gives no number
   every_game_hours: 72   # a placeholder for balance
 yields:
-  - item: ITM-CRF-004
+  - item: vine-fiber
     min_quantity: 2
     max_quantity: 5
-  - item: ITM-CRF-005
+  - item: straight-branch
     min_quantity: 0
     max_quantity: 1

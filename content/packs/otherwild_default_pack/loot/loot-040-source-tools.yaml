@@ -7,9 +7,9 @@ id: loot-040-source-tools
 name: Tools for the resource sources
 description: "The hatchet, screwdriver set, knife and speargun the natural and salvage sources need (P5a)."
 rows:
-  - {rooms: [workshops], chance: 15, item: ITM-TOL-012, inside: true}
-  - {rooms: [workshops], chance: 15, item: ITM-TOL-003, inside: true}
-  - {room_names: ["Store"], sites: [yard], chance: 85, item: ITM-TOL-012}
-  - {room_names: ["Electrical bench"], sites: [yard], chance: 85, item: ITM-TOL-003}
+  - {rooms: [workshops], chance: 15, item: hatchet, inside: true}
+  - {rooms: [workshops], chance: 15, item: screwdriver-set, inside: true}
+  - {room_names: ["Store"], sites: [yard], chance: 85, item: hatchet}
+  - {room_names: ["Electrical bench"], sites: [yard], chance: 85, item: screwdriver-set}
   - {room_names: ["Workshop floor"], sites: [yard], chance: 70, item: knife}
-  - {room_names: ["Dive lockers", "Boat bays"], chance: 45, item: ITM-RNG-006}
+  - {room_names: ["Dive lockers", "Boat bays"], chance: 45, item: speargun}

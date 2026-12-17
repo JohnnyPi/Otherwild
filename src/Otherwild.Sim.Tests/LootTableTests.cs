@@ -310,35 +310,35 @@ internal static class LegacyLootTable
         // the tools the resource sources need (P5a): now and then in any workshop, and nearly always at the coastal
         // service yard, the slice's own workshop; spearguns where divers and boats were kept. Last, so every row
         // before them rolls as it always has (a room's rolls go by row number).
-        new(Workshops, 15, ">ITM-TOL-012"),
-        new(Workshops, 15, ">ITM-TOL-003"),
-        new(["Store"], 85, "ITM-TOL-012", ["yard"]),
-        new(["Electrical bench"], 85, "ITM-TOL-003", ["yard"]),
+        new(Workshops, 15, ">hatchet"),
+        new(Workshops, 15, ">screwdriver-set"),
+        new(["Store"], 85, "hatchet", ["yard"]),
+        new(["Electrical bench"], 85, "screwdriver-set", ["yard"]),
         new(["Workshop floor"], 70, "knife", ["yard"]),
-        new(["Dive lockers", "Boat bays"], 45, "ITM-RNG-006"),
+        new(["Dive lockers", "Boat bays"], 45, "speargun"),
 
         // what the station recipes need (P5b-2): a cooking pot in kitchens now and then and nearly always in the coastal
         // service yard's stores; the soldering iron on the yard's electrical bench, now and then in other workshops;
         // epoxy in the yard's parts store; the field shovel in workshops and the yard's stores. Last again, so every row
         // before them rolls as it always has.
-        new(Kitchens, 30, "ITM-SUR-005"),
-        new(["Store"], 85, "ITM-SUR-005", ["yard"]),
-        new(["Electrical bench"], 85, "ITM-TOL-008", ["yard"]),
-        new(Workshops, 10, ">ITM-TOL-008"),
-        new(["Parts store"], 75, "ITM-MAT-007 x2", ["yard"]),
-        new(Workshops, 15, ">ITM-MAT-007"),
-        new(Workshops, 12, ">ITM-TOL-011"),
-        new(["Store"], 60, "ITM-TOL-011", ["yard"]),
+        new(Kitchens, 30, "cooking-pot"),
+        new(["Store"], 85, "cooking-pot", ["yard"]),
+        new(["Electrical bench"], 85, "soldering-iron", ["yard"]),
+        new(Workshops, 10, ">soldering-iron"),
+        new(["Parts store"], 75, "epoxy-pack x2", ["yard"]),
+        new(Workshops, 15, ">epoxy-pack"),
+        new(Workshops, 12, ">field-shovel"),
+        new(["Store"], 60, "field-shovel", ["yard"]),
 
         // condition and repair (P5c): the multimeter the radio's service needs, and the fixture's radio-01, a two-way
         // radio on the yard's electrical bench, ten years old and damaged (25)
-        new(["Electrical bench"], 85, "ITM-TOL-009", ["yard"]),
-        new(Workshops, 10, ">ITM-TOL-009"),
+        new(["Electrical bench"], 85, "multimeter", ["yard"]),
+        new(Workshops, 10, ">multimeter"),
         new(["Electrical bench"], 100, "radio", ["yard"]) { Condition = 25, Age = 10 },
 
         // install and activate (P5d): the main pump's regulator, the one on the island and never made, locked away in a
         // cabinet in the yard's parts store (a yard keycard opens it, or a crowbar forces it). Last again.
         new(["Parts store"], 100, "cabinet locked level=1", ["yard"]),
-        new(["Parts store"], 100, ">ITM-ADM-001", ["yard"]),
+        new(["Parts store"], 100, ">main-pump-regulator", ["yard"]),
     ];
 }
