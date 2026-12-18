@@ -19,7 +19,8 @@ public static class IdRules
     static readonly Regex Handler = new(@"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+\z", RegexOptions.CultureInvariant);
     static readonly Regex EventName = new(@"^[a-z][a-z0-9_-]*(\.[a-z][a-z0-9_-]*)+\z", RegexOptions.CultureInvariant);
     static readonly Regex Token = new(@"^[a-z][a-z0-9_]*\z", RegexOptions.CultureInvariant);
-    static readonly Regex Fact = new(@"^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*\z", RegexOptions.CultureInvariant);
+    static readonly Regex FactName = new(@"^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*\z", RegexOptions.CultureInvariant);
+    static readonly Regex FactArg = new(@"^[A-Za-z0-9._:-]{1,64}\z", RegexOptions.CultureInvariant);
     static readonly Regex Node = new(@"^[A-Za-z][A-Za-z0-9_-]{0,40}\z", RegexOptions.CultureInvariant);
     static readonly Regex Reference = new(@"^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}\z", RegexOptions.CultureInvariant);
     static readonly Regex Facility = new(@"^[A-Z]{2,4}\z", RegexOptions.CultureInvariant);
@@ -42,8 +43,38 @@ public static class IdRules
     /// <summary>A plain lower-case token: categories, states, predicates.</summary>
     public static bool IsToken(string text) => Token.IsMatch(text);
 
-    /// <summary>A knowledge fact ID: <c>FACT-MEN-ANIMAL-FOREKNOWLEDGE</c>.</summary>
-    public static bool IsFact(string text) => text.Length <= ContentId.MaxLength && Fact.IsMatch(text);
+    /// <summary>The longest fact, its arguments included.</summary>
+    public const int MaxFactLength = 256;
+
+    /// <summary>
+    /// A fact, in the one form narrative and devices share (step 2.6): a name, and optionally arguments in brackets,
+    /// as the quest planner (WIL) writes them. The name is a knowledge fact ID (<c>FACT-MEN-ANIMAL-FOREKNOWLEDGE</c>) or a
+    /// lower-case predicate (<c>lit</c>, <c>installed</c>); each argument is a <see cref="IsFactArgument"/>, joined by
+    /// commas with no spaces: <c>lit(wi:0000000c:g2:device.DEV-ADM-001:0)</c>, <c>installed(item:7,wi:…)</c>. A name
+    /// with no arguments is written bare, never as <c>name()</c>.
+    /// </summary>
+    public static bool IsFact(string text)
+    {
+        if (text.Length > MaxFactLength)
+            return false;
+        int open = text.IndexOf('(');
+        if (open < 0)
+            return IsFactName(text);
+        if (!text.EndsWith(')') || !IsFactName(text[..open]))
+            return false;
+        string inside = text[(open + 1)..^1];
+        return inside.Length > 0 && inside.Split(',').All(IsFactArgument);
+    }
+
+    /// <summary>A fact's name: a fact ID (at most 64 characters) or a lower-case predicate such as <c>lit</c>.</summary>
+    public static bool IsFactName(string text) =>
+        text.Length <= ContentId.MaxLength && (FactName.IsMatch(text) || IsToken(text));
+
+    /// <summary>
+    /// One argument of a fact: 1 to 64 letters, digits, '.', '_', ':' or '-', so a <c>WorldInstanceId</c>, an item
+    /// reference (<c>item:7</c>), a content ID or <c>self</c>; no brackets, commas or spaces.
+    /// </summary>
+    public static bool IsFactArgument(string text) => FactArg.IsMatch(text);
 
     /// <summary>A dialogue node or choice ID, local to its dialogue.</summary>
     public static bool IsNodeId(string text) => Node.IsMatch(text);

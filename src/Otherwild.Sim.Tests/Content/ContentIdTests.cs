@@ -47,6 +47,35 @@ public class ContentIdTests
         Assert.False(ContentId.TryParse("otherwild:" + local + "a", out _)); // 65
     }
 
+    [Theory]
+    [InlineData("FACT-MEN-ANIMAL-FOREKNOWLEDGE")]              // a narrative fact
+    [InlineData("FACT-MEN-001")]
+    [InlineData("lit")]                                        // a predicate with no arguments, written bare
+    [InlineData("lit(wi:0000000c:g2:device.DEV-ADM-001:0)")]   // a device's fact (step 2.6)
+    [InlineData("installed(item:7,wi:0000000c:g2:device.DEV-ADM-001:0)")]
+    [InlineData("lit(self)")]
+    [InlineData("FACT-ADM-PUMP(otherwild:main-pump-power-controller)")]
+    public void IsFact_AcceptsTheOneFactForm(string text)
+    {
+        Assert.True(IdRules.IsFact(text));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("fact.men.foreknowledge")]   // dots are for arguments, not names
+    [InlineData("Lit(self)")]                // a name is a fact ID or lower case
+    [InlineData("lit()")]                    // no arguments: write the bare name
+    [InlineData("lit(a, b)")]                // no spaces
+    [InlineData("lit(a,,b)")]
+    [InlineData("lit(a(b))")]
+    [InlineData("lit(self")]
+    [InlineData("lit self")]
+    [InlineData("lit(self)\n")]
+    public void IsFact_RejectsEverythingElse(string text)
+    {
+        Assert.False(IdRules.IsFact(text));
+    }
+
     [Fact]
     public void TryResolve_QualifiesBareIdsWithThePackNamespace()
     {

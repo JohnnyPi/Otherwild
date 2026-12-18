@@ -41,6 +41,8 @@ const RX={
   kebab:/^[a-z0-9]+(-[a-z0-9]+)*$/,
   catalog:/^[A-Z]{2,4}(-[A-Z0-9]+)+$/,
   fact:/^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$/,
+  predicate:/^[a-z][a-z0-9_]*$/,
+  factArg:/^[A-Za-z0-9._:-]{1,64}$/,
   node:/^[A-Za-z][A-Za-z0-9_-]{0,40}$/,
   facility:/^[A-Z]{2,4}$/,
   binding:/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/,
@@ -49,7 +51,9 @@ const RX={
 const MAX_ID=64,MAX_PACK=40,END='__end__';
 const isPackId=s=>typeof s==='string'&&s.length<=MAX_PACK&&RX.namespace.test(s);
 const isLocalId=s=>RX.kebab.test(s)||RX.catalog.test(s);
-const isFact=s=>s.length<=MAX_ID&&RX.fact.test(s);
+const isFactName=s=>s.length<=MAX_ID&&(RX.fact.test(s)||RX.predicate.test(s));
+// one fact form for narrative and devices (step 2.6): NAME or name(arg,arg), as IdRules.IsFact
+const isFact=s=>{if(s.length>256)return false;const o=s.indexOf('(');if(o<0)return isFactName(s);if(!s.endsWith(')')||!isFactName(s.slice(0,o)))return false;const inside=s.slice(o+1,-1);return inside.length>0&&inside.split(',').every(a=>RX.factArg.test(a));};
 const isTag=s=>s.length>0&&s.length<=64&&s.trim()===s;
 const ID_HELP='a catalog ID (2 to 4 capitals, then parts of capitals and digits, like MEN-01-N01) or kebab-case (like north-enclosure-note)';
 function idProblem(id,pack){if(!isLocalId(id))return `ID must be ${ID_HELP}.`;if((pack+':'+id).length>MAX_ID)return `ID is too long: with the pack ID (${pack}:) it must be at most ${MAX_ID} characters.`;return null}
@@ -95,7 +99,7 @@ function issuesFor(e){let out=[],err=(s)=>out.push({level:'error',text:s}),warn=
 const idp=idProblem(e.id,store.packId);if(idp)err(idp);if(store.entries.filter(x=>x.id===e.id).length>1)err('Duplicate ID in this workspace.');if(!e.title.trim())(req?err:warn)('Add a title.');
 if(e.facility&&!RX.facility.test(e.facility))err(`Facility '${e.facility}' must be 2 to 4 capitals (MEN, ADM), or empty.`);
 const tagSeen=new Set();for(const t of e.tags){if(!isTag(t))err(`Keyword '${t}' must be 1 to 64 characters.`);else if(tagSeen.has(t))err(`Keyword '${t}' is listed twice.`);tagSeen.add(t)}
-const checkFacts=(list,where)=>{const seen=new Set();for(const f of list){if(!isFact(f))err(`${where}: '${f}' isn't a fact ID (capitals, digits and hyphens, like FACT-MEN-001).`);else if(seen.has(f))err(`${where}: '${f}' is listed twice.`);seen.add(f)}};
+const checkFacts=(list,where)=>{const seen=new Set();for(const f of list){if(!isFact(f))err(`${where}: '${f}' isn't a fact (a fact ID like FACT-MEN-001, or a predicate with arguments like lit(self)).`);else if(seen.has(f))err(`${where}: '${f}' is listed twice.`);seen.add(f)}};
 checkFacts(e.requires_facts,'Requires facts');checkFacts(e.reveals_facts,'Reveals facts');
 const ref=String(e.source.ref||'').trim();if(e.source.kind!=='unbound'&&e.source.kind!=='broadcast'&&!ref)(req?err:warn)('Source reference is missing for this placement.');if(e.source.kind==='unbound')warn('No discovery source assigned; this entry will not appear in-game until a runtime system binds it.');
 if(ref){if(isContentRef(e.source.kind)){const p=refProblem(ref);if(p)err(`Source reference '${ref}' isn't a content ID: ${p}.`)}else if(!RX.binding.test(ref))err(`Source reference '${ref}' may only use letters, digits, '.', '_', ':' and '-', up to 64 characters.`)}

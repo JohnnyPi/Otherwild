@@ -193,11 +193,14 @@ public sealed partial class Simulation
         }
     }
 
-    /// <summary>A fact as the projection writes it: <c>lit(wi:…)</c>.</summary>
+    /// <summary>
+    /// A fact as the projection writes it, in the form narrative facts share (<see cref="IdRules.IsFact"/>, step 2.6):
+    /// <c>lit(wi:…)</c>, or the bare name when there are no arguments.
+    /// </summary>
     public static string Fact(string predicate, params string[] args)
     {
         ArgumentNullException.ThrowIfNull(args);
-        return $"{predicate}({string.Join(",", args)})";
+        return args.Length == 0 ? predicate : $"{predicate}({string.Join(",", args)})";
     }
 
     /// <summary>

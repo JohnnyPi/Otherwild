@@ -11,7 +11,7 @@ v1.0, which was kept outside the repo. What changed from v1.0:
   also passes `content validate`'s ID checks:
   - entry IDs are catalog IDs (`MEN-01-N01`) or kebab-case, at most 64 characters with the pack ID;
   - pack IDs are lower case, dot-separated segments, at most 40 characters;
-  - fact IDs (`FACT-MEN-001`), facility codes (2 to 4 capitals), node and reply IDs, tags and references are
+  - facts (`FACT-MEN-001`, or a predicate with arguments such as `lit(self)`, the form devices project), facility codes (2 to 4 capitals), node and reply IDs, tags and references are
     checked too.
 
   The examples use `EXM-…` IDs; v1.0's `EXAMPLE-…` ones didn't fit.

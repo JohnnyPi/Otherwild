@@ -158,6 +158,32 @@ public class SchemaTests
     }
 
     [Theory]
+    [InlineData("[self]", true)]
+    [InlineData("[self, otherwild:main-pump-regulator]", true)]
+    [InlineData("['a,b']", false)]   // a comma would split the fact (step 2.6)
+    [InlineData("['a b']", false)]
+    [InlineData("['(self)']", false)]
+    public void ADevicesFactArguments_KeepItsFactsInTheOneForm(string args, bool loads)
+    {
+        string device = $"""
+            schema: otherwild.content/v1
+            kind: device
+            id: DEV-900
+            name: Odd Controller
+            handler: device.install_and_activate
+            states: [offline, active]
+            facts_when_active:
+              - predicate: lit
+                args: {args}
+            """.ReplaceLineEndings("\n");
+        var result = TestPacks.LoadDefaultPack(TestPacks.Slice().With(("devices/odd.yaml", device)));
+        if (loads)
+            TestPacks.AssertLoads(result);
+        else
+            Assert.Contains("fact argument", TestPacks.AssertError(result, DiagnosticCodes.BadValue).Message);
+    }
+
+    [Theory]
     [InlineData("mass_g: \"150\"")]   // numbers are never quoted
     [InlineData("mass_g: -1")]
     [InlineData("mass_g: 1.5")]

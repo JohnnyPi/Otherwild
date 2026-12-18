@@ -266,6 +266,9 @@ public class DeviceTests
         Assert.False(device.Running);
         Assert.DoesNotContain(Lit(device), sim.Facts());
         Assert.Contains(sim.Facts(), f => f.StartsWith("installed(", StringComparison.Ordinal)); // the regulator stays in
+        Do(sim, drive, new SwitchDeviceAction(device.Index, true));
+        Assert.Contains(Lit(device), sim.Facts());
+        Assert.All(sim.Facts(), f => Assert.True(IdRules.IsFact(f), $"{f} isn't in the one fact form")); // step 2.6
         Assert.Equal("the main pump power controller is already off", sim.SwitchRefusal(you, device, on: false));
     }
 

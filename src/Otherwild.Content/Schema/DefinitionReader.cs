@@ -392,7 +392,8 @@ internal static class DefinitionReader
         foreach (FieldReader p in f.Maps("facts_when_active", false))
         {
             string predicate = p.Pattern("predicate", true, IdRules.IsToken, "a lower-case predicate such as lit") ?? "";
-            IReadOnlyList<string> args = p.Strings("args", false, a => a.Length is > 0 and <= 64, "an argument (1 to 64 characters)", unique: false);
+            IReadOnlyList<string> args = p.Strings("args", false, IdRules.IsFactArgument,
+                "a fact argument (1 to 64 letters, digits, '.', '_', ':' or '-'), such as self", unique: false);
             p.Finish();
             facts.Add(new FactProjection(predicate, args));
         }
@@ -497,8 +498,8 @@ internal static class DefinitionReader
                 ctx.Incomplete(ready, src.Node, $"{ctx.Who} is presented through a {kind} but source.ref is empty.");
             binding = new NarrativeBinding(kind, reference);
         }
-        IReadOnlyList<string> requires = f.Strings("requires_facts", false, IdRules.IsFact, "a fact ID such as FACT-MEN-001");
-        IReadOnlyList<string> reveals = f.Strings("reveals_facts", false, IdRules.IsFact, "a fact ID such as FACT-MEN-001");
+        IReadOnlyList<string> requires = f.Strings("requires_facts", false, IdRules.IsFact, "a fact such as FACT-MEN-001 or lit(self)");
+        IReadOnlyList<string> reveals = f.Strings("reveals_facts", false, IdRules.IsFact, "a fact such as FACT-MEN-001 or lit(self)");
 
         NarrativeDocument? document = null;
         NarrativeDialogue? dialogue = null;
@@ -554,8 +555,8 @@ internal static class DefinitionReader
                 string choiceId = ch.Pattern("id", true, IdRules.IsNodeId, "a choice ID such as c1") ?? "";
                 string choiceText = ch.String("text") ?? "";
                 string to = ch.String("to", required: true) ?? End;
-                IReadOnlyList<string> requires = ch.Strings("requires_facts", false, IdRules.IsFact, "a fact ID such as FACT-MEN-001");
-                IReadOnlyList<string> reveals = ch.Strings("reveals_facts", false, IdRules.IsFact, "a fact ID such as FACT-MEN-001");
+                IReadOnlyList<string> requires = ch.Strings("requires_facts", false, IdRules.IsFact, "a fact such as FACT-MEN-001 or lit(self)");
+                IReadOnlyList<string> reveals = ch.Strings("reveals_facts", false, IdRules.IsFact, "a fact such as FACT-MEN-001 or lit(self)");
                 ch.Finish();
                 if (choiceId.Length > 0 && !choiceIds.Add(choiceId))
                     ctx.Error(DiagnosticCodes.DialogueGraph, ch.At("id"), $"Node {id} has two choices with ID {choiceId}.");
