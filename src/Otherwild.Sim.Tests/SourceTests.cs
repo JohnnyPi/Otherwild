@@ -43,12 +43,17 @@ public class SourceTests
     {
         IslandWorld world = TestIslands.World(Island);
         string prefix = $"wi:{world.Params.Seed:x8}:g2:source.";
-        foreach (string local in new[] { "coconut-palm-stand", "vine-thicket", "beach-driftwood-line", "dry-forest-understory", "edible-greens-patch", "reef-fishing-ground", "disabled-lab-electronics", "dock-cargo-residue" })
+        // the instance IDs keep the kinds' old catalog codes, so step 2.5's rename changed none (SourcePlan's keys)
+        foreach (var (local, key) in new[]
+        {
+            ("coconut-palm-stand", "SRC-004"), ("vine-thicket", "SRC-005"), ("beach-driftwood-line", "SRC-006"), ("dry-forest-understory", "SRC-007"),
+            ("edible-greens-patch", "SRC-009"), ("reef-fishing-ground", "SRC-011"), ("disabled-lab-electronics", "SRC-023"), ("dock-cargo-residue", "SRC-036"),
+        })
         {
             var placed = OfKind(Plan.Value, local).ToList();
             Assert.True(placed.Count > 0, $"No {local} on {Island}.");
             for (int slot = 0; slot < placed.Count; slot++)
-                Assert.Equal($"{prefix}{local}:{slot}", placed[slot].Id);
+                Assert.Equal($"{prefix}{key}:{slot}", placed[slot].Id);
         }
         Assert.Equal(Plan.Value.Count, Plan.Value.All.Select(s => s.Id).Distinct().Count());
         Assert.All(Plan.Value.All, s => Assert.Same(s, Plan.Value.Find(s.Id)));
